@@ -196,11 +196,11 @@ body {
 .guy.sleep .body > :is(.face, .photo, .face-hit, .sweat) {
   translate: 6.5px 0;
 }
-/* Arms slide in toward the body's center line until only stubs are left: the top arm keeps a small
-   bump past the torso, the one underneath goes in flush with the ground. (translate, not transform,
-   so it adds to the 8-degree tilt each arm has in guys.js instead of replacing it.) */
+/* Arms slide in toward the body's center line: the top arm all the way into the torso, the one
+   underneath until it's flush with the ground. (translate, not transform, so it adds to the 8-degree
+   tilt each arm has in guys.js instead of replacing it.) */
 .guy.sleep .arm rect {
-  translate: -4.5px 0;
+  translate: -7px 0;
 }
 .guy.sleep .arm-back rect {
   translate: 6.5px 0;
