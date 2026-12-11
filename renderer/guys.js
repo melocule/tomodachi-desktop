@@ -275,9 +275,10 @@ class Guy {
       // Still holding the laptop if they were sitting at it: that arm keeps hold of it.
       this.el.classList.toggle('carrying', this.mode === 'sit');
       this.setMode('held');
-      // Picking it up changes its pose (a sleeper stands up), so hold it by where the head is now.
+      // Hold it by the top of its head, wherever on the head you pressed. Measured after setMode,
+      // since picking it up changes its pose (a sleeper stands up).
       const head = this.el.querySelector('.face-hit').getBoundingClientRect();
-      const at = toGround({ clientX: head.left + head.width / 2, clientY: head.top + head.height / 2 }, this.el);
+      const at = toGround({ clientX: head.left + head.width / 2, clientY: head.top }, this.el);
       this.press.dx = at.x - this.x;
       this.press.dUp = at.up - this.lift;
     }
