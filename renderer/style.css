@@ -152,6 +152,23 @@ body {
 .guy.walk .leg-r {
   animation-delay: -0.25s;
 }
+/* The torso's bottom corners ride along with the legs, so each side still ends on its leg's outer
+   edge (see the torso in guys.js). Same clock and easing as shuffle: the left leg runs shuffle from
+   the start, the right one half a step later, so at 25% the legs have closed in and at 75% spread out. */
+.guy.walk .torso {
+  animation: torso-shuffle 0.5s ease-in-out infinite;
+}
+@keyframes torso-shuffle {
+  0%, 50%, 100% {
+    d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L35 54 Q35 58.5 30.5 58.5 L19.5 58.5 Q15 58.5 15 54 Z');
+  }
+  25% {
+    d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L33.7 54 Q33.7 58.5 29.2 58.5 L20.8 58.5 Q16.3 58.5 16.3 54 Z');
+  }
+  75% {
+    d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.3 54 Q36.3 58.5 31.8 58.5 L18.2 58.5 Q13.7 58.5 13.7 54 Z');
+  }
+}
 @keyframes shuffle {
   0% { transform: translate(0, 0); }
   25% { transform: translate(1.3px, 0); }
@@ -486,11 +503,18 @@ html.dragging body {
 .guy.held {
   z-index: 10; /* the one you're holding goes in front of everyone */
 }
-/* Limbs wiggle: legs swing from the hip, arms from the shoulder line, all slightly out of step. */
+/* Limbs wiggle: legs swing from the hip, arms from the shoulder line, all slightly out of step.
+   Each leg swings about the point where the torso's side meets its outer edge, so they stay joined. */
 .guy.held .leg {
   animation: wiggle-leg 0.18s ease-in-out infinite alternate;
-  transform-box: fill-box;
-  transform-origin: 50% 0;
+}
+.guy:is(.held, .ghost) .leg-l {
+  transform-box: view-box;
+  transform-origin: 15px 54px;
+}
+.guy:is(.held, .ghost) .leg-r {
+  transform-box: view-box;
+  transform-origin: 35px 54px;
 }
 .guy.held .leg-r {
   animation-delay: -0.09s;
@@ -612,9 +636,7 @@ html.dragging body {
   display: inline; /* ghosts get the drawn face back, X eyes and all */
 }
 .guy.ghost .leg {
-  animation: ghost-legs 0.6s ease-in-out infinite alternate;
-  transform-box: fill-box;
-  transform-origin: 50% 0;
+  animation: ghost-legs 0.6s ease-in-out infinite alternate; /* about the hips, as when held */
 }
 @keyframes ghost-away {
   0% { translate: 0 0; opacity: 0.95; }
