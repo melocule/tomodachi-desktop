@@ -6,11 +6,16 @@ const stage = document.getElementById('stage');
 const poseStyle = document.getElementById('sleep-pose');
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-// Start from your last experiment, if any, on top of the app's pose (so new fields get defaults).
+// Start from your last experiment, if any, but only while the app's pose is still the one it started
+// from: once sleep-pose.js changes (Set pose, or an edit to the file), an older experiment would
+// quietly undo that change if you set it.
+const BASE = JSON.stringify(SLEEP_POSE);
 let pose = clone(SLEEP_POSE);
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
-  for (const key of Object.keys(pose)) Object.assign(pose[key], saved?.[key]);
+  if (saved?.base === BASE) {
+    for (const key of Object.keys(pose)) Object.assign(pose[key], saved.pose?.[key]);
+  }
 } catch {}
 
 // ---------- the dachi ----------
@@ -88,7 +93,7 @@ function apply({ from } = {}) {
   }
   for (const control of controls) if (control !== from) control.show();
   document.getElementById('output').value = poseText();
-  localStorage.setItem(STORE_KEY, JSON.stringify(pose));
+  localStorage.setItem(STORE_KEY, JSON.stringify({ base: BASE, pose }));
 }
 
 function poseText() {
