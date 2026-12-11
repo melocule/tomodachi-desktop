@@ -17,28 +17,31 @@ const PARTS = `
 // Face settings, as percentages. Set PUPIL_WIDTH / EYE_SPACING in .env; tune live with ?tune=1.
 //   pupil: pupil width as a % of the eyelid's width
 //   eyes:  distance between the two eyes' centers as a % of the head's width
-const EYELID_WIDTH = 8;
+const EYELID_WIDTH = 10;
 const HEAD_WIDTH = 36;
 const EYE_Y = 24.3;
+const PUPIL_TALL = 1.12; // pupils are slightly taller than wide
 const query = new URLSearchParams(location.search);
 const faceSettings = {
-  pupil: Number(query.get('pupil')) || 95,
+  pupil: Number(query.get('pupil')) || 60,
   eyes: Number(query.get('eyes')) || 50,
 };
 
-// One eye, drawn around (0,0) and moved into place by applyFace. Its eyelid slopes up toward the
-// nose; the clip covers everything below the lid's top edge, so the pupil (an outline that moves
-// around inside it) never shows above the lid.
+// One eye, drawn around (0,0) and moved into place by applyFace. The pupil is clipped below the
+// lid's top edge, so as it moves around it never shows above the lid.
 function eyeSvg(side) {
   const tilt = side === 'l' ? 0.3 : -0.3;
-  const top = (x) => (-tilt / 4) * x - 0.95; // the lid line's top edge (half its 1.9 stroke above it)
+  // An arch wider than the pupil: ends level with the pupil's upper half, peak grazing its top.
+  const half = EYELID_WIDTH / 2;
+  const [y0, y1, peak] = [-0.4 + tilt, -0.4 - tilt, -6.4];
+  const lid = (dy) => `${-half} ${y0 + dy} Q0 ${peak + dy} ${half} ${y1 + dy}`;
   return `
     <g class="eye-${side}">
       <clipPath id="under-lid-${side}-__N__">
-        <polygon points="-6,${top(-6)} 6,${top(6)} 6,12 -6,12"/>
+        <path d="M-8 12 L-8 ${y0 - 0.95} L${lid(-0.95)} L8 ${y1 - 0.95} L8 12 Z"/>
       </clipPath>
-      <g clip-path="url(#under-lid-${side}-__N__)"><g class="pupils"><circle cx="0" cy="0"/></g></g>
-      <path class="eyelid" d="M-4 ${tilt} L4 ${-tilt}"/>
+      <g clip-path="url(#under-lid-${side}-__N__)"><g class="pupils"><ellipse cx="0" cy="0.2"/></g></g>
+      <path class="eyelid" d="M${lid(0)}"/>
     </g>`;
 }
 
@@ -49,8 +52,11 @@ function applyFace(root) {
       eye.setAttribute('transform', `translate(${25 + dx} ${EYE_Y})`);
     }
   }
-  const r = ((EYELID_WIDTH * faceSettings.pupil) / 200).toFixed(2);
-  for (const c of root.querySelectorAll('.pupils circle')) c.setAttribute('r', r);
+  const rx = (EYELID_WIDTH * faceSettings.pupil) / 200;
+  for (const e of root.querySelectorAll('.pupils ellipse')) {
+    e.setAttribute('rx', rx.toFixed(2));
+    e.setAttribute('ry', (rx * PUPIL_TALL).toFixed(2));
+  }
 }
 
 const CHIBI_SVG = `

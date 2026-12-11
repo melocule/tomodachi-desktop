@@ -128,7 +128,7 @@ if (params.get('tune')) {
   document.body.style.background = '#7a8a9a';
   ground.style.zoom = '2.5';
   const sliders = [
-    { key: 'pupil', label: 'Pupil width', unit: '% of eyelid', min: 20, max: 150, step: 5, start: 95 },
+    { key: 'pupil', label: 'Pupil width', unit: '% of eyelid', min: 20, max: 150, step: 5, start: 60 },
     { key: 'eyes', label: 'Eye spacing', unit: '% of head', min: 10, max: 70, step: 1, start: 50 },
   ];
   const panel = document.createElement('div');
