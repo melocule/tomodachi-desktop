@@ -163,6 +163,24 @@ body {
   from { transform: translateY(0); }
   to { transform: translateY(-1.2px); }
 }
+/* The arms lift 1° in time with the bob: highest body, highest arms. The front arm points right, so
+   raising it turns it counter-clockwise (-); the back arm points left, so it turns clockwise (+). */
+.guy.walk .arm,
+.guy.walk .arm-back {
+  transform-origin: 25px 44.5px; /* the arms' root on the body's center line */
+  animation: arm-bob-front 0.25s ease-in-out infinite alternate;
+}
+.guy.walk .arm-back {
+  animation-name: arm-bob-back;
+}
+@keyframes arm-bob-front {
+  from { rotate: 0deg; }
+  to { rotate: -1deg; }
+}
+@keyframes arm-bob-back {
+  from { rotate: 0deg; }
+  to { rotate: 1deg; }
+}
 
 /* sitting at the laptop: legs tucked, typing jiggle on the front arm, eyes on the screen.
    The jiggle only runs while they're actually typing (app.js sets .typing); otherwise it holds still. */
