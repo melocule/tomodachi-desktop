@@ -183,13 +183,24 @@ body {
   50% { transform: translateY(1.2px); }
 }
 
-/* sleeping (away): tipped over, eyes shut (just the lids) */
+/* sleeping (away): tipped over, eyes shut */
 .guy.sleep svg.body {
   transform: translate(-6px, -16px) rotate(-80deg);
   transform-origin: 25px 66px;
 }
-.guy.sleep .pupils {
+/* Eyes shut: a flat line, level with where the lid's arch ends, instead of the arch and pupil. */
+.guy.sleep .pupils,
+.guy.sleep .eyelid {
   display: none;
+}
+.body .shut-eye {
+  display: none;
+  stroke: var(--line);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+.guy.sleep .shut-eye {
+  display: inline;
 }
 /* Asleep: the torso breathes, swelling and settling back (eased both ways, so it tweens smoothly
    instead of ticking). Lying down, the torso's left edge (x=13.5) is on the ground and its right

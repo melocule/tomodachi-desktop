@@ -42,6 +42,7 @@ function eyeSvg(side) {
       </clipPath>
       <g clip-path="url(#under-lid-${side}-__N__)"><g class="pupils"><ellipse cx="0" cy="0.2"/></g></g>
       <path class="eyelid" d="M${lid(0)}"/>
+      <path class="shut-eye" d="M${-half + 1} -0.4 L${half - 1} -0.4"/>
       <path class="x-eye" d="M-2.6 -2.6 L2.6 2.6 M2.6 -2.6 L-2.6 2.6"/>
     </g>`;
 }
