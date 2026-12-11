@@ -32,12 +32,13 @@ const pose = () => poses[selected];
 // the sitting one has its laptop to the right, the sleeping one lies off to the left of its box.
 const LAYOUT = {
   standing: { left: 8 },
-  sitting: { left: 68 },
-  sleeping: { left: 200 },
-  hopping: { left: 220 },
-  held: { left: 272, lift: 14 },
+  walking: { left: 58 },
+  sitting: { left: 118 },
+  sleeping: { left: 250 },
+  hopping: { left: 270 },
+  held: { left: 322, lift: 14 },
 };
-const STAGE_WIDTH = 330;
+const STAGE_WIDTH = 380;
 
 const dachi = {};
 for (const state of STATES) {

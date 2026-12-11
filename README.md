@@ -72,7 +72,7 @@ npm run pose
 ```
 
 This starts a small helper on your computer (Ctrl+C stops it) and opens a customizer in your browser
-with one dachi per state: standing, sitting at the laptop, sleeping, hopping and held. The one you're
+with one dachi per state: standing, walking, sitting at the laptop, sleeping, hopping and held. The one you're
 editing is solid and the others are faded; click a faded one to edit it. Drag any body part to move
 it, or use the sliders to move and turn the whole body, head, torso, each arm and each leg. Drag an eye
 to move both eyes (they stay mirror images) and tilt them with a slider; sleeping dachi's shut eyes can

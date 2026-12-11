@@ -27,6 +27,17 @@ const POSES = {
     eyes: { x: 0, y: 0, angle: 0, curve: 0 },
     tag: { x: 30, y: 84 },
   },
+  walking: {
+    body: { x: 0, y: 0, angle: 0 },
+    head: { x: 0, y: 0, angle: 0 },
+    torso: { x: 0, y: 0, angle: 0 },
+    armRight: { x: 0, y: 0, angle: 0 },
+    armLeft: { x: 0, y: 0, angle: 0 },
+    legRight: { x: 0, y: 0, angle: 0 },
+    legLeft: { x: 0, y: 0, angle: 0 },
+    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    tag: { x: 30, y: 84 },
+  },
   sitting: {
     body: { x: 0, y: 0, angle: 0 },
     head: { x: 0, y: 0, angle: 0 },
@@ -74,9 +85,11 @@ const POSES = {
 };
 
 // The states, and which dachi each one applies to (the classes guys.js puts on a dachi).
-// A hopping dachi is standing (walk mode) with .jump; a held one may still have .jump.
+// A walking dachi has .walk (a standing one doesn't); a hopping dachi is standing with .jump; a held
+// one may still have .jump.
 const POSE_STATES = {
-  standing: { label: 'Standing', selector: '.guy:not(.sit, .sleep, .jump, .held)', classes: '' },
+  standing: { label: 'Standing', selector: '.guy:not(.walk, .sit, .sleep, .jump, .held)', classes: '' },
+  walking: { label: 'Walking', selector: '.guy.walk:not(.sit, .sleep, .jump, .held)', classes: 'walk' },
   sitting: { label: 'Sitting', selector: '.guy.sit', classes: 'sit' },
   sleeping: { label: 'Sleeping', selector: '.guy.sleep', classes: 'sleep' },
   hopping: { label: 'Hopping', selector: '.guy.jump:not(.held)', classes: 'jump' },
