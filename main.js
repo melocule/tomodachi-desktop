@@ -116,7 +116,15 @@ app.whenReady().then(() => {
   };
   let claudeLast = '';
   let seenAt = 0; // the "done" you've already looked at
+  let claudeWasFront = null;
   const claudeTick = async () => {
+    const claudeFront = (await frontApp()) === CLAUDE_APP;
+    // Switching to the Claude app wakes the chibi (like clicking it); it stays up while you're there.
+    if (claudeFront !== claudeWasFront && !win.isDestroyed()) {
+      claudeWasFront = claudeFront;
+      win.webContents.send('claude-front', claudeFront);
+    }
+
     let status = { state: 'idle', at: 0 };
     try {
       status = JSON.parse(fs.readFileSync(CLAUDE_STATUS, 'utf8'));
@@ -125,7 +133,7 @@ app.whenReady().then(() => {
     if (state === 'done') {
       const doneFor = Date.now() - status.at * 1000;
       if (status.at <= seenAt) state = 'idle';
-      else if (doneFor > MIN_HOP_MS && (await frontApp()) === CLAUDE_APP) {
+      else if (doneFor > MIN_HOP_MS && claudeFront) {
         seenAt = status.at;
         state = 'idle';
       }
@@ -139,6 +147,7 @@ app.whenReady().then(() => {
   win.webContents.on('did-finish-load', () => {
     last = '';
     claudeLast = '';
+    claudeWasFront = null;
     tick();
     claudeTick();
   });

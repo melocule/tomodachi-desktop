@@ -88,30 +88,82 @@ if (inElectron) {
   });
 }
 
-// ---------- Claude: an NPC that types while Claude Code works, then hops until you check ----------
+// ---------- Claude: an NPC that types while Claude Code works, hops when done, naps otherwise ----------
 const CLAUDE_STATES = {
   thinking: { kind: 'app', app: 'Claude', label: 'thinking…' },
   done: { kind: 'idle', label: 'done! check the chat', done: true },
-  idle: { kind: 'idle', label: 'waiting for you' },
+  idle: { kind: 'away', label: 'napping · click to wake', nap: true },
+  waking: { kind: 'idle', label: 'awake!', done: true },
+  awake: { kind: 'idle', label: 'ready when you are' },
 };
+const WAKE_HOP_MS = 1200; // the hop when it wakes up
+const STAY_AWAKE_MS = 30000; // how long it stays up once you leave the Claude app
 const claudeBot = { name: 'Claude', color: '#d97757', npc: true, activity: CLAUDE_STATES.idle };
 bots.set('npc-claude', claudeBot);
-function setClaude(state) {
-  claudeBot.activity = CLAUDE_STATES[state] || CLAUDE_STATES.idle;
+
+let claudeState = 'idle'; // what Claude Code last reported: thinking, done or idle
+let claudeFront = false; // is the Claude app the active window?
+let awakeUntil = 0;
+let hopUntil = 0;
+let shown = '';
+// Work news wins; otherwise it hops awake, stays up while you're in Claude (and a while after), then naps.
+function claudeView(now) {
+  if (claudeState === 'thinking' || claudeState === 'done') return claudeState;
+  if (now < hopUntil) return 'waking';
+  if (claudeFront || now < awakeUntil) return 'awake';
+  return 'idle';
+}
+function updateClaude() {
+  const view = claudeView(Date.now());
+  if (view === shown) return;
+  shown = view;
+  claudeBot.activity = CLAUDE_STATES[view];
   render();
 }
+setInterval(updateClaude, 500);
+
+function setClaude(state) {
+  // You just read what it finished: stay up with you instead of dozing straight off.
+  if (claudeState === 'done' && state === 'idle') awakeUntil = Date.now() + STAY_AWAKE_MS;
+  claudeState = state;
+  updateClaude();
+}
+function wakeClaude() {
+  const now = Date.now();
+  if (shown === 'idle') hopUntil = now + WAKE_HOP_MS;
+  awakeUntil = Math.max(awakeUntil, now + WAKE_HOP_MS + STAY_AWAKE_MS);
+  updateClaude();
+}
+function setClaudeFront(front) {
+  claudeFront = front;
+  if (front) wakeClaude();
+  else awakeUntil = Math.max(awakeUntil, Date.now() + STAY_AWAKE_MS);
+  updateClaude();
+}
+document.addEventListener('npc-click', ({ detail: id }) => {
+  if (id !== 'npc-claude') return;
+  window.tomodachi?.focusClaude();
+  wakeClaude();
+});
+
 if (inElectron) {
   window.tomodachi.onClaude(setClaude);
+  window.tomodachi.onClaudeFront(setClaudeFront);
 } else {
   // In a browser there's no Claude Code to watch: act it out.
-  let thinking = false;
-  const flip = () => {
-    thinking = !thinking;
-    setClaude(thinking ? 'thinking' : 'done');
-    setTimeout(flip, thinking ? 9000 : 5000);
+  const cycle = [['thinking', 9000], ['done', 5000], ['idle', 8000]];
+  let i = -1;
+  const next = () => {
+    i = (i + 1) % cycle.length;
+    setClaude(cycle[i][0]);
+    // Skip the "stay up with you" pause after done, so the demo shows the nap.
+    if (cycle[i][0] === 'idle') awakeUntil = 0;
+    updateClaude();
+    setTimeout(next, cycle[i][1]);
   };
-  setTimeout(flip, 1500);
+  setTimeout(next, 1500);
 }
+updateClaude();
 
 // ---------- demo friends (no Supabase yet, or DEMO_FRIENDS=1) ----------
 const SCRIPT = [

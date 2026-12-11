@@ -379,11 +379,11 @@ html.dragging body {
 }
 
 /* Claude finished: hop in place, arms waving, looking at you, until you check the chat. */
-.guy.jump {
+.guy.jump:not(.held) {
   animation: hop 0.55s ease-in-out infinite;
-  cursor: pointer;
 }
-.guy.jump .face-hit {
+.guy.clickable,
+.guy.clickable .face-hit {
   cursor: pointer;
 }
 .guy.jump .arm,

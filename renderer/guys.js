@@ -199,7 +199,7 @@ class Guy {
     this.el.querySelector('.face-hit').addEventListener('mousedown', (e) => this.grab(e));
     // A click on the body (the head's clicks go through grab/release).
     this.el.addEventListener('click', (e) => {
-      if (this.activity.done && !e.target.closest('.face-hit')) this.answer();
+      if (this.wantsClick() && !e.target.closest('.face-hit')) this.answer();
     });
   }
 
@@ -236,7 +236,7 @@ class Guy {
     document.documentElement.classList.remove('dragging');
     captureMouse(this.el.matches(':hover'));
     if (!this.press.moved) {
-      if (this.activity.done) this.answer();
+      if (this.wantsClick()) this.answer();
       else if (this.el.classList.contains('mine')) window.tomodachi?.openCamera();
       return;
     }
@@ -244,9 +244,13 @@ class Guy {
     this.setMode('fall'); // keeps wiggling on the way down
   }
 
-  // A hopping NPC wants you: Claude's opens the Claude app.
+  // An NPC that's hopping for you, or napping, reacts to a click (app.js decides how).
+  wantsClick() {
+    return Boolean(this.activity.done || this.activity.nap);
+  }
+
   answer() {
-    if (this.id === 'npc-claude') window.tomodachi?.focusClaude();
+    document.dispatchEvent(new CustomEvent('npc-click', { detail: this.id }));
   }
 
   land(now) {
@@ -278,6 +282,7 @@ class Guy {
       this.el.querySelector('.screen').innerHTML = screenFor(activity, color);
       this.el.classList.toggle('incognito', activity.kind === 'incognito');
       this.el.classList.toggle('jump', Boolean(activity.done));
+      this.el.classList.toggle('clickable', Boolean(activity.done || activity.nap));
       this.nextDecision = 0; // react right away
     }
   }
