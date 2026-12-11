@@ -308,11 +308,24 @@ body {
   outline: 1px solid #3ddc84;
 }
 
-/* hover name tag */
+/* hover name tag: centered over the dachi (not its box, which has room for the laptop on the right),
+   a little above its head. The head is centered at x=30px with its top 67px up when upright; lying
+   asleep, the body spans x=-41..27px (mirrored when facing left) with its top 49px up. */
+.guy {
+  --tag-x: 30px;
+  --tag-y: 84px;
+}
+.guy.sleep {
+  --tag-x: -7px;
+  --tag-y: 66px;
+}
+.guy.sleep.left {
+  --tag-x: 67px;
+}
 .tag {
   position: absolute;
-  left: 50%;
-  bottom: 92px;
+  left: var(--tag-x);
+  bottom: var(--tag-y);
   transform: translateX(-50%);
   white-space: nowrap;
   font-size: 11px;
@@ -340,8 +353,8 @@ body {
 /* your own dachi gets a crossed-out eye just above its tag that hides it */
 .hide-me {
   position: absolute;
-  left: 50%;
-  bottom: 114px;
+  left: var(--tag-x);
+  bottom: calc(var(--tag-y) + 24px);
   transform: translateX(-50%);
   display: grid;
   place-items: center;
