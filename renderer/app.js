@@ -88,6 +88,31 @@ if (inElectron) {
   });
 }
 
+// ---------- Claude: an NPC that types while Claude Code works, then hops until you check ----------
+const CLAUDE_STATES = {
+  thinking: { kind: 'app', app: 'Claude', label: 'thinking…' },
+  done: { kind: 'idle', label: 'done! check the chat', done: true },
+  idle: { kind: 'idle', label: 'waiting for you' },
+};
+const claudeBot = { name: 'Claude', color: '#d97757', npc: true, activity: CLAUDE_STATES.idle };
+bots.set('npc-claude', claudeBot);
+function setClaude(state) {
+  claudeBot.activity = CLAUDE_STATES[state] || CLAUDE_STATES.idle;
+  render();
+}
+if (inElectron) {
+  window.tomodachi.onClaude(setClaude);
+} else {
+  // In a browser there's no Claude Code to watch: act it out.
+  let thinking = false;
+  const flip = () => {
+    thinking = !thinking;
+    setClaude(thinking ? 'thinking' : 'done');
+    setTimeout(flip, thinking ? 9000 : 5000);
+  };
+  setTimeout(flip, 1500);
+}
+
 // ---------- demo friends (no Supabase yet, or DEMO_FRIENDS=1) ----------
 const SCRIPT = [
   { kind: 'web', app: 'Chrome', host: 'youtube.com', label: 'watching YouTube' },
@@ -102,7 +127,6 @@ const SCRIPT = [
 if (demo) {
   const cast = [
     ['Mika', '#ff7ab6'],
-    ['Bao', '#4aa3ff'],
     ['Juno', '#7bd389'],
   ];
   cast.forEach(([name, color], i) => {

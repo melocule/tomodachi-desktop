@@ -7,4 +7,6 @@ contextBridge.exposeInMainWorld('tomodachi', {
   openCamera: () => ipcRenderer.send('open-camera'),
   saveFace: (dataUrl) => ipcRenderer.send('save-face', dataUrl),
   onFace: (cb) => ipcRenderer.on('face', (_e, dataUrl) => cb(dataUrl)),
+  onClaude: (cb) => ipcRenderer.on('claude', (_e, state) => cb(state)),
+  focusClaude: () => ipcRenderer.send('focus-claude'),
 });

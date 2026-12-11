@@ -1,13 +1,21 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { app, BrowserWindow, screen, ipcMain, powerMonitor, systemPreferences } = require('electron');
-const { detect } = require('./activity');
+const os = require('node:os');
+const { execFile } = require('node:child_process');
+const { detect, frontApp } = require('./activity');
 const calendar = require('./calendar');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
 if (process.env.HIDDEN) app.setPath('userData', `${app.getPath('userData')}-${process.env.NAME || 'friend'}`);
 
 const POLL_MS = 3000;
+
+// Claude Code hooks (scripts/claude-hook.sh) write {state, at} here: "thinking" or "done".
+const CLAUDE_STATUS = path.join(os.homedir(), '.tomodachi', 'claude.json');
+// "done" lasts until you switch to the Claude app (after a short hop, so you always see it).
+const CLAUDE_APP = 'Claude';
+const MIN_HOP_MS = 1500;
 
 // Tiny .env loader so there's no extra dependency. Real env vars win over the file.
 function loadEnv() {
@@ -66,6 +74,9 @@ app.whenReady().then(() => {
   calendar.start(process.env.CALENDAR_ICS_URL);
 
   const win = createWindow();
+  // Clicking the hopping Claude chibi brings the Claude app forward (which also counts as seen).
+  ipcMain.on('focus-claude', () => execFile('open', ['-a', CLAUDE_APP]));
+
   ipcMain.on('set-ignore-mouse', (_e, ignore) => {
     win.setIgnoreMouseEvents(ignore, { forward: true });
   });
@@ -103,11 +114,36 @@ app.whenReady().then(() => {
       win.webContents.send('activity', activity);
     }
   };
+  let claudeLast = '';
+  let seenAt = 0; // the "done" you've already looked at
+  const claudeTick = async () => {
+    let status = { state: 'idle', at: 0 };
+    try {
+      status = JSON.parse(fs.readFileSync(CLAUDE_STATUS, 'utf8'));
+    } catch {}
+    let state = status.state;
+    if (state === 'done') {
+      const doneFor = Date.now() - status.at * 1000;
+      if (status.at <= seenAt) state = 'idle';
+      else if (doneFor > MIN_HOP_MS && (await frontApp()) === CLAUDE_APP) {
+        seenAt = status.at;
+        state = 'idle';
+      }
+    }
+    if (state !== claudeLast && !win.isDestroyed()) {
+      claudeLast = state;
+      win.webContents.send('claude', state);
+    }
+  };
+
   win.webContents.on('did-finish-load', () => {
     last = '';
+    claudeLast = '';
     tick();
+    claudeTick();
   });
   setInterval(tick, POLL_MS);
+  setInterval(claudeTick, 1000);
 });
 
 app.on('window-all-closed', () => app.quit());

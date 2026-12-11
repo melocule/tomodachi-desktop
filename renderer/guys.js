@@ -6,20 +6,20 @@
 const PARTS = `
   <rect class="leg leg-l" x="15" y="52" width="9" height="14" rx="4.5"/>
   <rect class="leg leg-r" x="26" y="52" width="9" height="14" rx="4.5"/>
-  <!-- Stubby arms rooted at the body's center line (x=25), tilted up 8 degrees, as high as they
-       can sit while their outline stays clear of the head's. The torso hides the inner part. -->
-  <g class="arm-back"><rect x="7" y="44.7" width="18" height="6.6" rx="3.3" transform="rotate(8 25 48)"/></g>
-  <g class="arm"><rect x="25" y="44.7" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 48)"/></g>
+  <!-- Stubby arms rooted at the body's center line (x=25), tilted up 8 degrees, level with the
+       shoulders where the torso meets the head. The torso hides the inner part. -->
+  <g class="arm-back"><rect x="7" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(8 25 44.5)"/></g>
+  <g class="arm"><rect x="25" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 44.5)"/></g>
   <!-- Torso: round on top (under the head), boxy with small rounded corners at the bottom. -->
   <path d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.5 54 Q36.5 58.5 32 58.5 L18 58.5 Q13.5 58.5 13.5 54 Z"/>
-  <circle cx="25" cy="23" r="18"/>`;
+  <circle cx="25" cy="21" r="18"/>`;
 
 // Face settings, as percentages. Set PUPIL_WIDTH / EYE_SPACING in .env; tune live with ?tune=1.
 //   pupil: pupil width as a % of the eyelid's width
 //   eyes:  distance between the two eyes' centers as a % of the head's width
 const EYELID_WIDTH = 10;
 const HEAD_WIDTH = 36;
-const EYE_Y = 24.3;
+const EYE_Y = 22.3;
 const PUPIL_TALL = 1.12; // pupils are slightly taller than wide
 const query = new URLSearchParams(location.search);
 const faceSettings = {
@@ -64,9 +64,9 @@ const CHIBI_SVG = `
   <g class="outline">${PARTS}</g>
   <g class="fill">${PARTS}</g>
   <g class="face">${eyeSvg('l')}${eyeSvg('r')}</g>
-  <image class="photo" x="9" y="7" width="32" height="32"/>
-  <circle class="face-hit" cx="25" cy="23" r="18" fill="transparent"/>
-  <path class="sweat" d="M42 13 q2 4 0 5 q-2 -1 0 -5z"/>
+  <image class="photo" x="9" y="5" width="32" height="32"/>
+  <circle class="face-hit" cx="25" cy="21" r="18" fill="transparent"/>
+  <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
 </svg>`;
 
 // Logos for the headline examples; everything else falls back to the site's favicon or a letter tile.
@@ -83,6 +83,7 @@ const SITE_ICONS = {
   'reddit.com': '<span class="tile">👽</span>',
 };
 const APP_ICONS = {
+  Claude: ['✻', '#d97757'],
   Code: ['</>', '#2f80ed'],
   'Visual Studio Code': ['</>', '#2f80ed'],
   Cursor: ['</>', '#111'],
@@ -196,6 +197,10 @@ class Guy {
     this.el.addEventListener('mouseenter', () => captureMouse(true));
     this.el.addEventListener('mouseleave', () => captureMouse(Boolean(held)));
     this.el.querySelector('.face-hit').addEventListener('mousedown', (e) => this.grab(e));
+    // A click on the body (the head's clicks go through grab/release).
+    this.el.addEventListener('click', (e) => {
+      if (this.activity.done && !e.target.closest('.face-hit')) this.answer();
+    });
   }
 
   // Only your own chibi opens the camera when you click (rather than drag) its face.
@@ -231,11 +236,17 @@ class Guy {
     document.documentElement.classList.remove('dragging');
     captureMouse(this.el.matches(':hover'));
     if (!this.press.moved) {
-      if (this.el.classList.contains('mine')) window.tomodachi?.openCamera();
+      if (this.activity.done) this.answer();
+      else if (this.el.classList.contains('mine')) window.tomodachi?.openCamera();
       return;
     }
     this.vy = 0;
     this.setMode('fall'); // keeps wiggling on the way down
+  }
+
+  // A hopping NPC wants you: Claude's opens the Claude app.
+  answer() {
+    if (this.id === 'npc-claude') window.tomodachi?.focusClaude();
   }
 
   land(now) {
@@ -247,8 +258,9 @@ class Guy {
     this.nextDecision = now + 1500; // stand there a moment before wandering off
   }
 
-  update({ name, color: requested, activity, face }) {
-    const color = bodyColor(name, requested);
+  update({ name, color: requested, activity, face, npc }) {
+    // NPCs (like Claude) keep their own color; people get one from the palette.
+    const color = npc ? requested : bodyColor(name, requested);
     this.el.style.setProperty('--c', color);
     // Faces come from other people's apps: accept only an embedded image, never a URL to fetch.
     const safeFace = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(face || '') ? face : '';
@@ -265,6 +277,7 @@ class Guy {
     if (changed) {
       this.el.querySelector('.screen').innerHTML = screenFor(activity, color);
       this.el.classList.toggle('incognito', activity.kind === 'incognito');
+      this.el.classList.toggle('jump', Boolean(activity.done));
       this.nextDecision = 0; // react right away
     }
   }
@@ -289,6 +302,14 @@ class Guy {
         this.lift -= this.vy * dt;
         if (this.lift <= 0) this.land(now);
       }
+      this.place();
+      return;
+    }
+    if (this.activity.done) {
+      // Finished something for you: stand still and hop until you look.
+      if (this.mode !== 'walk') this.setMode('walk');
+      this.el.classList.remove('walk');
+      this.target = this.x;
       this.place();
       return;
     }

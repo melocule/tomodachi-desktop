@@ -85,4 +85,4 @@ async function detect() {
   return { kind: 'app', app, label: `using ${app}` };
 }
 
-module.exports = { detect };
+module.exports = { detect, frontApp };

@@ -51,16 +51,24 @@ selfie asks for the camera: click OK / Allow both times.
 npm run demo
 ```
 
-This runs three fake friends (Mika, Bao, Juno) cycling through every state.
+This runs two fake friends (Mika, Juno) cycling through every state.
 
-### Two friends on one laptop (for the demo)
+### Claude, as an NPC
 
-```bash
-npm start
-```
+An orange **Claude** chibi types while Claude Code is working, then hops up and down when it finishes
+(or needs your permission) until you switch to the Claude app. Claude Code tells it what's happening
+through [hooks](https://docs.anthropic.com/en/docs/claude-code/hooks) that run
+`scripts/claude-hook.sh`, which writes `~/.tomodachi/claude.json`. Add this to `~/.claude/settings.json`
+(use the full path to your copy of the script):
 
-```bash
-npm run friend2
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/path/to/tomodachi-desktop/scripts/claude-hook.sh thinking" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "/path/to/tomodachi-desktop/scripts/claude-hook.sh done" }] }],
+    "Notification": [{ "hooks": [{ "type": "command", "command": "/path/to/tomodachi-desktop/scripts/claude-hook.sh done" }] }]
+  }
+}
 ```
 
 ## Demo script (≈60s)

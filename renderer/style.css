@@ -152,7 +152,7 @@ body {
   position: absolute;
   z-index: 0;
   left: var(--laptop-x, 36px);
-  bottom: var(--laptop-y, 19px);
+  bottom: var(--laptop-y, 22.5px);
   width: 46px;
   display: none;
   transition: left 0.4s ease-in-out;
@@ -343,7 +343,7 @@ html.dragging body {
 .guy.held .arm,
 .guy.held .arm-back {
   animation: wiggle-arm 0.22s ease-in-out infinite alternate;
-  transform-origin: 25px 48px; /* the arms' root on the body's center line */
+  transform-origin: 25px 44.5px; /* the arms' root on the body's center line */
 }
 .guy.held .arm-back {
   animation-delay: -0.11s;
@@ -365,7 +365,7 @@ html.dragging body {
 .guy.carrying .laptop {
   display: block;
   left: 44.6px; /* the hand: center of the typing arm's rounded tip */
-  bottom: 24px;
+  bottom: 27.5px;
   transform-origin: 0 100%; /* the keyboard's near corner */
   transform: rotate(68deg);
   transition: none;
@@ -376,4 +376,25 @@ html.dragging body {
 .guy.held .pupils {
   transform: none;
   animation: none;
+}
+
+/* Claude finished: hop in place, arms waving, looking at you, until you check the chat. */
+.guy.jump {
+  animation: hop 0.55s ease-in-out infinite;
+  cursor: pointer;
+}
+.guy.jump .face-hit {
+  cursor: pointer;
+}
+.guy.jump .arm,
+.guy.jump .arm-back {
+  animation: wiggle-arm 0.22s ease-in-out infinite alternate;
+  transform-origin: 25px 44.5px;
+}
+.guy.jump .pupils {
+  transform: none;
+}
+@keyframes hop {
+  0%, 100% { translate: 0 0; }
+  45% { translate: 0 -16px; }
 }
