@@ -152,7 +152,6 @@ body {
   bottom: var(--laptop-y, 22.5px);
   width: 46px;
   display: none;
-  transition: left 0.4s ease-in-out;
 }
 .guy.sit .laptop {
   display: block;
@@ -200,27 +199,13 @@ body {
   line-height: 1;
 }
 
-/* incognito: the lid spins around to hide the screen and the guy panics */
-/* ...and the laptop slides behind them: its near edge stops at the body's narrowest point over the
-   laptop's height (the neck), so it never peeks out the other side. */
-.guy.incognito .laptop {
-  left: 18px;
-}
-.guy.incognito .lid {
-  background: linear-gradient(135deg, #b9bcc7, #8d919e);
-  transform: perspective(60px) rotateY(180deg) skewX(4deg);
-  transition: transform 0.4s;
-}
-.guy.incognito .lid::after {
-  content: '🕶️';
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-}
+/* incognito: the screen shows the incognito icon (hat and glasses) and the guy panics */
 .guy.incognito .screen {
-  visibility: hidden;
+  background: #3c3f4a;
+}
+.screen .incognito-icon {
+  width: 26px;
+  height: 18px;
 }
 .guy.incognito .pupils {
   animation: shifty 1.1s ease-in-out infinite;

@@ -139,6 +139,13 @@ function screenFor(activity, color) {
       const [t, c] = APP_ICONS[activity.app] || [escapeHtml((activity.app || '?').slice(0, 2)), '#555'];
       return tile(t, c);
     }
+    case 'incognito':
+      // A hat and glasses: someone's browsing privately.
+      return `<svg class="incognito-icon" viewBox="0 0 26 18" fill="#e8e9ee">
+        <path d="M5 8 L8 2 Q13 0 18 2 L21 8 Z"/><rect x="1" y="8" width="24" height="2" rx="1"/>
+        <circle cx="8" cy="14" r="3" fill="none" stroke="#e8e9ee" stroke-width="1.6"/>
+        <circle cx="18" cy="14" r="3" fill="none" stroke="#e8e9ee" stroke-width="1.6"/>
+        <path d="M11 14 Q13 12.6 15 14" fill="none" stroke="#e8e9ee" stroke-width="1.4"/></svg>`;
     default:
       return '';
   }
