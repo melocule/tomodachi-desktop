@@ -1,0 +1,80 @@
+# Tomodachi Desktop
+
+Tiny chibi friends hang out along the bottom of your screen. Each one is a friend, and what
+they're doing mirrors what that friend is doing right now:
+
+| Your friend is…              | Their chibi…                                                    |
+| ---------------------------- | --------------------------------------------------------------- |
+| on a website (e.g. YouTube)  | sits at a laptop showing that site's logo                       |
+| using an app (VS Code, Slack…) | sits at a laptop showing the app's icon                       |
+| in incognito                 | spins the laptop away (🕶️ on the lid), eyes darting, sweating   |
+| in a meeting (Zoom/Meet/Teams, or a calendar event) | laptop shows a fake Zoom grid of NPC chibis |
+| idle for 3+ min / screen locked | lies down and sleeps (zzz)                                   |
+| doing nothing in particular  | wanders around                                                  |
+
+Hover a chibi to see who it is and what they're up to. Click **your own** chibi's face to take a selfie:
+it's cropped to a circle and becomes your chibi's face on every friend's screen (sent as a ~5 KB image
+alongside your activity, and saved on your computer so it survives restarts).
+
+## How it works
+
+- **Electron** draws a transparent, always-on-top, click-through strip along the bottom of the screen.
+- **Activity detection (macOS)**: `lsappinfo` for the frontmost app (no permission needed),
+  AppleScript for the browser tab's URL and incognito mode (Chrome, Chrome Canary, Arc, Brave, Edge, Safari),
+  Electron's `powerMonitor` for idle/locked. Only the app name and site **hostname** are shared, never full URLs.
+- **Supabase Realtime Presence** is the "server": every friend group is one Realtime channel
+  (`tomodachi:<GROUP>`). Each app `track()`s its own state; everyone gets the merged list on every change.
+  Nobody has to host anything, and you disappear automatically when you quit.
+- **Calendar (optional)**: paste your Google Calendar's secret iCal URL and you show as "in a meeting"
+  during events (only yes/no is shared, never titles).
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env   # then fill in SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY
+npm start
+```
+
+Get the URL and publishable key from your Supabase project → Project Settings → API Keys. Never put the secret key in this app: it ships to every friend and bypasses all security rules. No tables or SQL needed.
+
+`npm start` launches the app through macOS (like double-clicking it) so it gets its own camera and
+browser permissions; logs go to `tomodachi.log`. `npm run stop` quits every copy. `npm run dev` runs it in
+the terminal with live logs, but then macOS charges camera access to your terminal app instead.
+
+The first time you're in a browser, macOS asks whether Electron may control that browser, and the first
+selfie asks for the camera: click OK / Allow both times.
+
+### Try it without Supabase
+
+```bash
+npm run demo
+```
+
+This runs three fake friends (Mika, Bao, Juno) cycling through every state.
+
+### Two friends on one laptop (for the demo)
+
+```bash
+npm start
+```
+
+```bash
+npm run friend2
+```
+
+## Demo script (≈60s)
+
+1. `npm start` on two laptops with the same `GROUP`. Two chibis appear on both screens.
+2. Open YouTube on laptop A → A's chibi sits down, YouTube logo on the screen, on both laptops.
+3. Open an incognito window → the chibi panics and turns its laptop around.
+4. Join a Google Meet → fake Zoom grid with tiny NPC chibis.
+5. Quit the app on A → A's chibi vanishes from B's screen (Presence handles leave).
+
+## Next up
+
+- Mobile: same Presence channel, rendered as an apartment tower (one room per friend).
+- Permission levels per friend group (e.g. coworkers see "in a meeting", close friends see the site).
+- Location ("at the gym", "at a café").
+- Recurring calendar events (the MVP parser only sees one-off events).
+- Favicons for unknown sites come from DuckDuckGo's icon service, which sees the hostname.

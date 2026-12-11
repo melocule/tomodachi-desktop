@@ -1,0 +1,20 @@
+{
+  "name": "tomodachi-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tiny chibi friends crawling along the bottom of your screen, showing what your friends are up to.",
+  "main": "main.js",
+  "scripts": {
+    "start": "open -n -a \"$PWD/node_modules/electron/dist/Electron.app\" --stdout \"$PWD/tomodachi.log\" --stderr \"$PWD/tomodachi.log\" --args \"$PWD\"",
+    "demo": "open -n -a \"$PWD/node_modules/electron/dist/Electron.app\" --stdout \"$PWD/tomodachi.log\" --stderr \"$PWD/tomodachi.log\" --env DEMO_FRIENDS=1 --args \"$PWD\"",
+    "friend2": "open -n -a \"$PWD/node_modules/electron/dist/Electron.app\" --stdout \"$PWD/tomodachi.log\" --stderr \"$PWD/tomodachi.log\" --env HIDDEN=1 --env NAME=Bao --env COLOR=#b6e3c4 --args \"$PWD\"",
+    "stop": "pkill -f tomodachi-desktop/node_modules/electron/dist/Electron.app || true",
+    "dev": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}

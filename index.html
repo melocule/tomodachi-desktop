@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tomodachi Desktop: your friends, living on your screen</title>
+    <meta
+      name="description"
+      content="Tiny chibi friends walk along the bottom of your screen and act out what each friend is doing right now: typing, watching YouTube, nervously hiding an incognito tab, or stuck in a meeting. Built with Electron and Supabase Realtime Presence."
+    />
+    <style>
+      :root { --ink: #363333; --paper: #fffdf6; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 17px/1.55 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+      main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+      h1 { font-size: 44px; line-height: 1.1; margin: 0 0 8px; }
+      .lede { font-size: 20px; margin: 0 0 28px; }
+      .desk { position: relative; height: 300px; border: 4px solid var(--ink); border-radius: 18px; overflow: hidden;
+        background: linear-gradient(160deg, #b6e3c4 0%, #e0ee99 45%, #fbb4c7 100%); }
+      .desk .window { position: absolute; left: 28px; top: 24px; width: 260px; height: 120px; background: #fff;
+        border: 3px solid var(--ink); border-radius: 10px; opacity: 0.85; }
+      .desk .window::before { content: "● ● ●"; display: block; font-size: 10px; letter-spacing: 2px; padding: 4px 8px;
+        border-bottom: 3px solid var(--ink); color: #f6a7a7; }
+      .desk iframe { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+      .hint { font-size: 14px; opacity: 0.75; margin: 8px 0 36px; text-align: center; }
+      h2 { margin: 36px 0 8px; font-size: 24px; }
+      ul { padding-left: 22px; }
+      li { margin: 4px 0; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+      .card { border: 3px solid var(--ink); border-radius: 14px; padding: 12px 16px; background: #fff; }
+      .card b { display: block; margin-bottom: 2px; }
+      code { background: #f1efe6; padding: 1px 5px; border-radius: 5px; font-size: 15px; }
+      a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tomodachi Desktop</h1>
+      <p class="lede">
+        Your friends, living along the bottom of your screen. Each tiny chibi is a friend in your group, and it acts out
+        what that friend is doing right now.
+      </p>
+
+      <div class="desk">
+        <div class="window"></div>
+        <iframe src="renderer/index.html?name=You" title="Live chibi demo"></iframe>
+      </div>
+      <p class="hint">Live demo with pretend friends. Grab a chibi by the head and drop it somewhere else.</p>
+
+      <h2>What the chibis show</h2>
+      <div class="grid">
+        <div class="card"><b>💻 On their computer</b>They sit at a laptop and type. The screen shows the app or site, like a YouTube play button.</div>
+        <div class="card"><b>🕶️ In incognito</b>They spin the laptop around, hide it behind themselves, glance side to side, and sweat.</div>
+        <div class="card"><b>📹 In a meeting</b>The laptop shows a fake video call full of little NPC chibis.</div>
+        <div class="card"><b>😴 Away</b>Idle for a few minutes or screen locked: they lie down and snooze.</div>
+        <div class="card"><b>📸 Your own face</b>Click your chibi's face to take a selfie. It's cropped to a circle and becomes its face.</div>
+        <div class="card"><b>✋ Pick them up</b>Drag a friend by the head. Their limbs wiggle, and a laptop dangles from one hand.</div>
+      </div>
+
+      <h2>How it works</h2>
+      <ul>
+        <li>
+          <b>Desktop app (Electron):</b> a transparent, always-on-top window covers the screen. Clicks pass through to
+          your apps except when you're over a chibi.
+        </li>
+        <li>
+          <b>Activity detection (macOS):</b> every 3 seconds it reads the front app, the browser tab's site and whether
+          it's incognito, idle time, and optionally a calendar feed. Only a short label (like <code>youtube.com</code>)
+          is shared, never full URLs.
+        </li>
+        <li>
+          <b>Supabase Realtime Presence:</b> everyone in a group joins the channel <code>tomodachi:&lt;group&gt;</code>
+          and shares their name, color, activity and face. No server to run and no database tables. Whoever is online
+          sees everyone else live, and a friend disappears when they quit.
+        </li>
+      </ul>
+
+      <h2>Run it yourself</h2>
+      <p>
+        Clone the repo, run <code>npm install</code>, copy <code>.env.example</code> to <code>.env</code> with your
+        Supabase project URL and publishable key, and run <code>npm start</code>. Everyone who uses the same
+        <code>GROUP</code> shows up on each other's screens.
+      </p>
+      <p><a href="https://github.com/melocule/tomodachi-desktop">Source on GitHub</a></p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,371 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif;
+  user-select: none;
+  pointer-events: none;
+}
+
+#ground {
+  position: absolute;
+  inset: 0;
+}
+
+#status {
+  position: absolute;
+  left: 8px;
+  bottom: 4px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(20, 20, 30, 0.55);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+/* ---------- a guy ---------- */
+.guy {
+  --line: #363333; /* every line on the character */
+  position: absolute;
+  bottom: 2px;
+  transform: scale(1.35);
+  transform-origin: bottom left;
+  width: 110px;
+  height: 120px;
+  pointer-events: auto;
+}
+.guy .rig {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 110px;
+  height: 90px;
+  transform-origin: 30px 50%;
+}
+.guy.left .rig {
+  transform: scaleX(-1);
+}
+.guy svg.body {
+  position: absolute;
+  z-index: 1; /* in front of the laptop */
+  bottom: 0;
+  left: 5px;
+  width: 50px;
+  height: 70px;
+  overflow: visible;
+}
+.body .outline {
+  fill: var(--line);
+  stroke: var(--line);
+  stroke-width: 4.4; /* half of it shows outside the fill copy: a ~2.2px outline */
+  stroke-linejoin: round;
+}
+/* Bodies come in the palette colors (picked in guys.js). */
+.body .fill {
+  fill: var(--c);
+}
+.body .eyelid {
+  stroke: var(--line);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  fill: none;
+}
+.body .pupils {
+  fill: none; /* hollow: just an outline */
+  stroke: var(--line);
+  stroke-width: 1.3;
+}
+
+/* walking: legs never rotate. Each one shuffles forward and back, lifting a little only at the
+   forward end; the two legs run half a step apart, and the body bobs each time a foot lifts. */
+.guy.walk svg.body {
+  animation: bob 0.25s ease-in-out infinite alternate;
+}
+.guy.walk .leg {
+  animation: shuffle 0.5s ease-in-out infinite;
+}
+.guy.walk .leg-r {
+  animation-delay: -0.25s;
+}
+@keyframes shuffle {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(1.3px, -1.1px); }
+  50% { transform: translate(0, 0); }
+  75% { transform: translate(-1.3px, 0); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.2px); }
+}
+
+/* sitting at the laptop: legs tucked, typing jiggle on the front arm, eyes on the screen */
+.guy.sit .arm {
+  animation: type 0.25s steps(2) infinite;
+}
+.guy.sit .arm-back {
+  display: none; /* only the typing arm shows at the laptop */
+}
+.guy.sit .leg {
+  transform: translateY(-3px);
+}
+.guy.sit .pupils {
+  transform: translate(1.1px, 0.3px);
+}
+@keyframes type {
+  50% { transform: translateY(1.2px); }
+}
+
+/* sleeping (away): tipped over, eyes shut (just the lids) */
+.guy.sleep svg.body {
+  transform: translate(-6px, -16px) rotate(-80deg);
+  transform-origin: 25px 66px;
+}
+.guy.sleep .pupils {
+  display: none;
+}
+.zzz {
+  position: absolute;
+  left: 40px;
+  bottom: 52px;
+  font-weight: 800;
+  color: #cfd8ff;
+  text-shadow: 0 1px 2px #000a;
+  display: none;
+  animation: float 2.4s ease-in-out infinite;
+}
+.guy.sleep .zzz {
+  display: block;
+}
+@keyframes float {
+  0% { transform: translateY(6px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}
+
+/* ---------- laptop ---------- */
+.laptop {
+  /* Behind the chibi, floating so the keyboard sits right under the front arm. */
+  position: absolute;
+  z-index: 0;
+  left: var(--laptop-x, 36px);
+  bottom: var(--laptop-y, 19px);
+  width: 46px;
+  display: none;
+  transition: left 0.4s ease-in-out;
+}
+.guy.sit .laptop {
+  display: block;
+}
+.lid {
+  width: 42px;
+  height: 30px;
+  margin: 0 auto;
+  background: #2b2d36;
+  border-radius: 4px 4px 1px 1px;
+  padding: 3px;
+  box-sizing: border-box;
+  transform: skewX(-4deg);
+}
+.screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background: #f4f4f8;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  /* Un-flip the screen so text and logos read correctly when the guy faces left. */
+}
+.guy.left .screen {
+  transform: scaleX(-1);
+}
+.base {
+  width: 46px;
+  height: 4px;
+  background: #9ea3b0;
+  border-radius: 0 0 3px 3px;
+}
+.screen img {
+  width: 20px;
+  height: 20px;
+}
+.tile {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* incognito: the lid spins around to hide the screen and the guy panics */
+/* ...and the laptop slides behind them: its near edge stops at the body's narrowest point over the
+   laptop's height (the neck), so it never peeks out the other side. */
+.guy.incognito .laptop {
+  left: 18px;
+}
+.guy.incognito .lid {
+  background: linear-gradient(135deg, #b9bcc7, #8d919e);
+  transform: perspective(60px) rotateY(180deg) skewX(4deg);
+  transition: transform 0.4s;
+}
+.guy.incognito .lid::after {
+  content: '🕶️';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.guy.incognito .screen {
+  visibility: hidden;
+}
+.guy.incognito .pupils {
+  animation: shifty 1.1s ease-in-out infinite;
+}
+.guy.incognito .sweat {
+  display: block;
+}
+.sweat {
+  display: none;
+  fill: #8fd3ff;
+  animation: drip 1.4s ease-in infinite;
+}
+@keyframes shifty {
+  0%, 100% { transform: translate(-1.3px, 0); }
+  45% { transform: translate(-1.3px, 0); }
+  55% { transform: translate(1.3px, 0); }
+  90% { transform: translate(1.3px, 0); }
+}
+@keyframes drip {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(8px); opacity: 0; }
+}
+
+/* meeting: a fake zoom grid of NPC chibis */
+.zoom {
+  width: 100%;
+  height: 100%;
+  background: #1c1f2b;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  padding: 1px;
+  box-sizing: border-box;
+}
+.zoom span {
+  background: #343a4f;
+  border-radius: 1px;
+  position: relative;
+}
+.zoom span::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 8px;
+  height: 9px;
+  margin-left: -4px;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--npc, #9aa0b4);
+}
+.zoom span.talking {
+  outline: 1px solid #3ddc84;
+}
+
+/* hover name tag */
+.tag {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  background: rgba(20, 20, 30, 0.85);
+  color: #fff;
+  padding: 3px 8px;
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.tag b {
+  color: var(--c);
+}
+.guy:hover .tag {
+  opacity: 1;
+}
+
+/* selfie face: the photo replaces the drawn face, inside the head outline */
+.body .photo {
+  display: none;
+}
+.guy.has-face .photo {
+  display: block;
+}
+.guy.has-face .face {
+  display: none;
+}
+.guy.mine .face-hit {
+  cursor: pointer;
+}
+.guy.mine:hover .face-hit {
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.guy.sleep.has-face .photo {
+  filter: grayscale(0.6) brightness(0.8);
+}
+
+/* ---------- picked up by the head ---------- */
+/* While dragging, let the page itself receive the mouse so a fast drag can't slip away. */
+html.dragging,
+html.dragging body {
+  pointer-events: auto;
+  cursor: grabbing;
+}
+.guy .face-hit {
+  cursor: grab;
+}
+.guy.held {
+  z-index: 10; /* the one you're holding goes in front of everyone */
+}
+/* Limbs wiggle: legs swing from the hip, arms from the shoulder line, all slightly out of step. */
+.guy.held .leg {
+  animation: wiggle-leg 0.18s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.guy.held .leg-r {
+  animation-delay: -0.09s;
+}
+.guy.held .arm,
+.guy.held .arm-back {
+  animation: wiggle-arm 0.22s ease-in-out infinite alternate;
+  transform-origin: 25px 48px; /* the arms' root on the body's center line */
+}
+.guy.held .arm-back {
+  animation-delay: -0.11s;
+}
+@keyframes wiggle-leg {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(14deg); }
+}
+@keyframes wiggle-arm {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(12deg); }
+}
+
+/* Picked up while at the laptop: the typing arm holds still, gripping the keyboard's corner nearest
+   the body, and the laptop dangles from that corner at a steep angle. */
+.guy.carrying .arm {
+  animation: none;
+}
+.guy.carrying .laptop {
+  display: block;
+  left: 44.6px; /* the hand: center of the typing arm's rounded tip */
+  bottom: 24px;
+  transform-origin: 0 100%; /* the keyboard's near corner */
+  transform: rotate(68deg);
+  transition: none;
+}

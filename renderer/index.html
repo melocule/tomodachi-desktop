@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Tomodachi Desktop</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src https: wss:"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="ground"></div>
+    <div id="status"></div>
+    <script src="../node_modules/@supabase/supabase-js/dist/umd/supabase.js"></script>
+    <script src="guys.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

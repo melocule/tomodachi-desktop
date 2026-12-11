@@ -1,0 +1,339 @@
+// Draws one chibi per friend and moves them around the strip.
+// A chibi: soft white blob with one thick outline, big round head, nub arms, stubby legs, smug eyes.
+
+// Every body part is drawn twice, a fat black copy then a fill copy on top, so overlapping
+// parts merge into one silhouette with a single outer outline.
+const PARTS = `
+  <rect class="leg leg-l" x="15" y="52" width="9" height="14" rx="4.5"/>
+  <rect class="leg leg-r" x="26" y="52" width="9" height="14" rx="4.5"/>
+  <!-- Stubby arms rooted at the body's center line (x=25), tilted up 8 degrees, as high as they
+       can sit while their outline stays clear of the head's. The torso hides the inner part. -->
+  <g class="arm-back"><rect x="7" y="44.7" width="18" height="6.6" rx="3.3" transform="rotate(8 25 48)"/></g>
+  <g class="arm"><rect x="25" y="44.7" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 48)"/></g>
+  <!-- Torso: round on top (under the head), boxy with small rounded corners at the bottom. -->
+  <path d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.5 54 Q36.5 58.5 32 58.5 L18 58.5 Q13.5 58.5 13.5 54 Z"/>
+  <circle cx="25" cy="23" r="18"/>`;
+
+// Face settings, as percentages. Set PUPIL_WIDTH / EYE_SPACING in .env; tune live with ?tune=1.
+//   pupil: pupil width as a % of the eyelid's width
+//   eyes:  distance between the two eyes' centers as a % of the head's width
+const EYELID_WIDTH = 8;
+const HEAD_WIDTH = 36;
+const EYE_Y = 24.3;
+const query = new URLSearchParams(location.search);
+const faceSettings = {
+  pupil: Number(query.get('pupil')) || 95,
+  eyes: Number(query.get('eyes')) || 50,
+};
+
+// One eye, drawn around (0,0) and moved into place by applyFace. Its eyelid slopes up toward the
+// nose; the clip covers everything below the lid's top edge, so the pupil (an outline that moves
+// around inside it) never shows above the lid.
+function eyeSvg(side) {
+  const tilt = side === 'l' ? 0.3 : -0.3;
+  const top = (x) => (-tilt / 4) * x - 0.95; // the lid line's top edge (half its 1.9 stroke above it)
+  return `
+    <g class="eye-${side}">
+      <clipPath id="under-lid-${side}-__N__">
+        <polygon points="-6,${top(-6)} 6,${top(6)} 6,12 -6,12"/>
+      </clipPath>
+      <g clip-path="url(#under-lid-${side}-__N__)"><g class="pupils"><circle cx="0" cy="0"/></g></g>
+      <path class="eyelid" d="M-4 ${tilt} L4 ${-tilt}"/>
+    </g>`;
+}
+
+function applyFace(root) {
+  const half = ((faceSettings.eyes / 100) * HEAD_WIDTH) / 2;
+  for (const [side, dx] of [['l', -half], ['r', half]]) {
+    for (const eye of root.querySelectorAll(`.eye-${side}`)) {
+      eye.setAttribute('transform', `translate(${25 + dx} ${EYE_Y})`);
+    }
+  }
+  const r = ((EYELID_WIDTH * faceSettings.pupil) / 200).toFixed(2);
+  for (const c of root.querySelectorAll('.pupils circle')) c.setAttribute('r', r);
+}
+
+const CHIBI_SVG = `
+<svg class="body" viewBox="0 0 50 70">
+  <g class="outline">${PARTS}</g>
+  <g class="fill">${PARTS}</g>
+  <g class="face">${eyeSvg('l')}${eyeSvg('r')}</g>
+  <image class="photo" x="9" y="7" width="32" height="32"/>
+  <circle class="face-hit" cx="25" cy="23" r="18" fill="transparent"/>
+  <path class="sweat" d="M42 13 q2 4 0 5 q-2 -1 0 -5z"/>
+</svg>`;
+
+// Logos for the headline examples; everything else falls back to the site's favicon or a letter tile.
+const YOUTUBE =
+  '<svg viewBox="0 0 24 17" width="24"><rect width="24" height="17" rx="4" fill="#f00"/><path d="M9.5 4.5v8l7-4z" fill="#fff"/></svg>';
+const SITE_ICONS = {
+  'youtube.com': YOUTUBE,
+  'm.youtube.com': YOUTUBE,
+  'netflix.com': '<span class="tile" style="color:#e50914">N</span>',
+  'x.com': '<span class="tile">𝕏</span>',
+  'twitter.com': '<span class="tile">𝕏</span>',
+  'supabase.com': '<span class="tile" style="color:#3ecf8e">⚡</span>',
+  'github.com': '<span class="tile">🐙</span>',
+  'reddit.com': '<span class="tile">👽</span>',
+};
+const APP_ICONS = {
+  Code: ['</>', '#2f80ed'],
+  'Visual Studio Code': ['</>', '#2f80ed'],
+  Cursor: ['</>', '#111'],
+  Terminal: ['>_', '#222'],
+  iTerm2: ['>_', '#222'],
+  Ghostty: ['>_', '#222'],
+  Warp: ['>_', '#222'],
+  Slack: ['#', '#611f69'],
+  Spotify: ['♫', '#1db954'],
+  Figma: ['✦', '#a259ff'],
+  Messages: ['💬', '#34c759'],
+  Discord: ['🎮', '#5865f2'],
+  Notion: ['N', '#000'],
+  Claude: ['✳', '#d97757'],
+  Xcode: ['🔨', '#1575f9'],
+  Steam: ['🎮', '#1b2838'],
+};
+
+function tile(text, color) {
+  return `<span class="tile" style="color:${color}">${text}</span>`;
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function screenFor(activity, color) {
+  switch (activity.kind) {
+    case 'meeting': {
+      // Fake zoom: three NPC chibis + you; someone random is talking.
+      const talker = Math.floor(Math.random() * 4);
+      const cells = [0, 1, 2, 3].map(
+        (i) =>
+          `<span class="${i === talker ? 'talking' : ''}" ${i === 3 ? `style="--npc:${color}"` : ''}></span>`,
+      );
+      return `<div class="zoom">${cells.join('')}</div>`;
+    }
+    case 'web': {
+      const host = activity.host || '';
+      if (SITE_ICONS[host]) return SITE_ICONS[host];
+      if (host) return `<img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico" alt="">`;
+      return tile('🌐', '#333');
+    }
+    case 'app': {
+      const [t, c] = APP_ICONS[activity.app] || [escapeHtml((activity.app || '?').slice(0, 2)), '#555'];
+      return tile(t, c);
+    }
+    default:
+      return '';
+  }
+}
+
+// Chibi bodies only come in these colors. A COLOR from the palette is kept; anything else is
+// replaced by a palette color picked from the name, so every friend sees the same color for a person.
+const PALETTE = ['#b6e3c4', '#e0ee99', '#fbf39f', '#f6c7a7', '#fbb4c7'];
+function bodyColor(name, color) {
+  const wanted = String(color || '').toLowerCase();
+  if (PALETTE.includes(wanted)) return wanted;
+  let hash = 0;
+  for (const ch of String(name)) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return PALETTE[hash % PALETTE.length];
+}
+
+const SPEED = 34; // px per second
+const GRAVITY = 2200; // px per second², for chibis you drop
+const GROUND = 2; // px: where chibis stand, above the bottom of the screen
+const DRAG_THRESHOLD = 4; // px a press must move before it counts as picking up (not a click)
+
+// The chibi you're holding, if any. Document-level listeners so a fast drag can't escape it.
+let held = null;
+document.addEventListener('mousemove', (e) => held?.drag(e));
+document.addEventListener('mouseup', () => held?.release());
+
+function captureMouse(on) {
+  window.tomodachi?.setIgnoreMouse(!on);
+}
+
+// Mouse position in the ground's coordinates: x from the left, "up" from the bottom.
+// (Divides out any CSS zoom on the ground, which the ?tune=1 preview uses.)
+function toGround(e, el) {
+  const zoom = Number.parseFloat(getComputedStyle(el.parentElement).zoom) || 1;
+  return { x: e.clientX / zoom, up: (window.innerHeight - e.clientY) / zoom - GROUND };
+}
+const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting']);
+
+let guyCount = 0;
+
+class Guy {
+  constructor(id, ground) {
+    this.id = id;
+    this.el = document.createElement('div');
+    this.el.className = 'guy walk';
+    this.el.innerHTML = `
+      <div class="tag"></div>
+      <div class="rig">${CHIBI_SVG.replaceAll('__N__', String(++guyCount))}
+        <div class="laptop"><div class="lid"><div class="screen"></div></div><div class="base"></div></div>
+        <div class="zzz">z<small>z</small></div>
+      </div>`;
+    applyFace(this.el);
+    ground.appendChild(this.el);
+    this.x = 40 + Math.random() * Math.max(0, window.innerWidth - 220);
+    this.target = this.x;
+    this.mode = 'walk';
+    this.nextDecision = 0;
+    this.activity = { kind: 'idle' };
+
+    this.lift = 0; // px above the ground: > 0 while held up or falling
+    this.vy = 0;
+
+    // Clicks normally pass through the overlay; capture them only while hovering a guy (or holding one).
+    this.el.addEventListener('mouseenter', () => captureMouse(true));
+    this.el.addEventListener('mouseleave', () => captureMouse(Boolean(held)));
+    this.el.querySelector('.face-hit').addEventListener('mousedown', (e) => this.grab(e));
+  }
+
+  // Only your own chibi opens the camera when you click (rather than drag) its face.
+  makeMine() {
+    this.el.classList.add('mine');
+  }
+
+  // ---- picking up by the head ----
+  grab(e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const p = toGround(e, this.el);
+    held = this;
+    this.press = { x: p.x, up: p.up, dx: p.x - this.x, dUp: p.up - this.lift, moved: false };
+    document.documentElement.classList.add('dragging');
+  }
+
+  drag(e) {
+    const p = toGround(e, this.el);
+    if (!this.press.moved) {
+      if (Math.hypot(p.x - this.press.x, p.up - this.press.up) < DRAG_THRESHOLD) return;
+      this.press.moved = true;
+      // Still holding the laptop if they were sitting at it: that arm keeps hold of it.
+      this.el.classList.toggle('carrying', this.mode === 'sit');
+      this.setMode('held');
+    }
+    this.x = Math.min(Math.max(p.x - this.press.dx, 0), window.innerWidth - 60);
+    this.lift = Math.max(0, p.up - this.press.dUp);
+  }
+
+  release() {
+    held = null;
+    document.documentElement.classList.remove('dragging');
+    captureMouse(this.el.matches(':hover'));
+    if (!this.press.moved) {
+      if (this.el.classList.contains('mine')) window.tomodachi?.openCamera();
+      return;
+    }
+    this.vy = 0;
+    this.setMode('fall'); // keeps wiggling on the way down
+  }
+
+  land(now) {
+    this.lift = 0;
+    const carrying = this.el.classList.contains('carrying');
+    this.el.classList.remove('carrying');
+    this.target = this.x;
+    this.setMode(carrying ? 'sit' : 'walk');
+    this.nextDecision = now + 1500; // stand there a moment before wandering off
+  }
+
+  update({ name, color: requested, activity, face }) {
+    const color = bodyColor(name, requested);
+    this.el.style.setProperty('--c', color);
+    // Faces come from other people's apps: accept only an embedded image, never a URL to fetch.
+    const safeFace = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(face || '') ? face : '';
+    if (safeFace !== this.face) {
+      this.face = safeFace;
+      this.el.querySelector('.photo').setAttribute('href', safeFace);
+      this.el.classList.toggle('has-face', Boolean(safeFace));
+    }
+    const changed = JSON.stringify(activity) !== JSON.stringify(this.activity);
+    this.activity = activity;
+    const label = activity.label || (activity.kind === 'away' ? 'away' : 'wandering around');
+    const hint = this.el.classList.contains('mine') && !this.face ? ' · click your face 📸' : '';
+    this.el.querySelector('.tag').innerHTML = `<b>${escapeHtml(name)}</b> · ${escapeHtml(label)}${hint}`;
+    if (changed) {
+      this.el.querySelector('.screen').innerHTML = screenFor(activity, color);
+      this.el.classList.toggle('incognito', activity.kind === 'incognito');
+      this.nextDecision = 0; // react right away
+    }
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    this.el.classList.toggle('walk', mode === 'walk');
+    this.el.classList.toggle('sit', mode === 'sit');
+    this.el.classList.toggle('sleep', mode === 'sleep');
+    this.el.classList.toggle('held', mode === 'held' || mode === 'fall');
+  }
+
+  pickTarget() {
+    const max = Math.max(60, window.innerWidth - 170);
+    this.target = 20 + Math.random() * max;
+  }
+
+  tick(now, dt) {
+    if (this.mode === 'held' || this.mode === 'fall') {
+      if (this.mode === 'fall') {
+        this.vy += GRAVITY * dt;
+        this.lift -= this.vy * dt;
+        if (this.lift <= 0) this.land(now);
+      }
+      this.place();
+      return;
+    }
+    const kind = this.activity.kind;
+    if (now >= this.nextDecision) {
+      if (kind === 'away') {
+        this.setMode('sleep');
+        this.nextDecision = now + 5000;
+      } else if (USES_LAPTOP.has(kind)) {
+        // Mostly sit and use the laptop; now and then stretch the legs.
+        if (this.mode === 'sit' && Math.random() < 0.35) {
+          this.pickTarget();
+          this.setMode('walk');
+        } else if (this.mode !== 'walk') {
+          this.setMode('sit');
+        }
+        this.nextDecision = now + 12000 + Math.random() * 20000;
+      } else {
+        // Idle: wander, pause, wander.
+        this.pickTarget();
+        this.setMode('walk');
+        this.nextDecision = now + 6000 + Math.random() * 8000;
+      }
+    }
+
+    if (this.mode === 'walk') {
+      const dx = this.target - this.x;
+      if (Math.abs(dx) < 2) {
+        if (USES_LAPTOP.has(kind)) this.setMode('sit');
+        else this.el.classList.remove('walk'); // stand still until the next decision
+      } else {
+        this.el.classList.add('walk');
+        this.x += Math.sign(dx) * Math.min(Math.abs(dx), SPEED * dt);
+        this.el.classList.toggle('left', dx < 0);
+      }
+    }
+    this.place();
+  }
+
+  place() {
+    this.el.style.left = `${this.x}px`;
+    this.el.style.bottom = `${GROUND + this.lift}px`;
+  }
+
+  remove() {
+    this.el.remove();
+  }
+}
+
+window.Guy = Guy;
+window.setFaceSetting = (key, value) => {
+  faceSettings[key] = value;
+  applyFace(document);
+};

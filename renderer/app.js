@@ -1,0 +1,166 @@
+// Glue: your own activity (from Electron) + your friends' (from Supabase Presence) → chibis.
+const params = new URLSearchParams(location.search);
+const me = {
+  // Keyed by name so a restart replaces your old entry instead of leaving a ghost for ~30s.
+  id: params.get('name') || 'me',
+  name: params.get('name') || 'me',
+  color: params.get('color') || '#e8442e',
+  activity: { kind: 'idle' },
+};
+// Saved per name, so a second test copy on the same laptop keeps its own face.
+const FACE_KEY = `face:${me.name}`;
+me.face = localStorage.getItem(FACE_KEY) || '';
+const group = params.get('group') || 'hackathon';
+const supabaseUrl = params.get('supabaseUrl');
+const supabaseKey = params.get('supabaseKey');
+const inElectron = Boolean(window.tomodachi);
+const demo = params.get('demo') || !supabaseUrl || !inElectron;
+
+const ground = document.getElementById('ground');
+const statusEl = document.getElementById('status');
+const guys = new Map(); // id -> Guy
+let friends = new Map(); // id -> { name, color, activity }
+const bots = new Map();
+
+function render() {
+  const everyone = new Map([[me.id, me], ...friends, ...bots]);
+  for (const [id, person] of everyone) {
+    if (!guys.has(id)) {
+      const guy = new window.Guy(id, ground);
+      if (id === me.id) guy.makeMine();
+      guys.set(id, guy);
+    }
+    guys.get(id).update(person);
+  }
+  for (const [id, guy] of guys) {
+    if (!everyone.has(id)) {
+      guy.remove();
+      guys.delete(id);
+    }
+  }
+  const online = friends.size + 1;
+  statusEl.textContent = channel
+    ? `👥 ${group} · ${online} online`
+    : `👥 ${group} · offline${demo ? ' (demo friends)' : ''}`;
+}
+
+// ---------- Supabase Presence ----------
+let channel = null;
+if (supabaseUrl && supabaseKey && window.supabase) {
+  const client = window.supabase.createClient(supabaseUrl, supabaseKey);
+  channel = client.channel(`tomodachi:${group}`, { config: { presence: { key: me.id } } });
+  channel
+    .on('presence', { event: 'sync' }, () => {
+      const state = channel.presenceState();
+      friends = new Map();
+      for (const [id, metas] of Object.entries(state)) {
+        if (id === me.id || !metas.length) continue;
+        const { name, color, activity, face } = metas[metas.length - 1];
+        friends.set(id, { name, color, activity, face });
+      }
+      render();
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') publish();
+      render();
+    });
+}
+
+function publish() {
+  if (!channel) return;
+  channel.track({ name: me.name, color: me.color, activity: me.activity, face: me.face });
+}
+
+// ---------- your own activity ----------
+function setMyActivity(activity) {
+  me.activity = activity;
+  publish();
+  render();
+}
+
+if (inElectron) {
+  window.tomodachi.onActivity(setMyActivity);
+  window.tomodachi.onFace((dataUrl) => {
+    me.face = dataUrl;
+    localStorage.setItem(FACE_KEY, dataUrl);
+    publish();
+    render();
+  });
+}
+
+// ---------- demo friends (no Supabase yet, or DEMO_FRIENDS=1) ----------
+const SCRIPT = [
+  { kind: 'web', app: 'Chrome', host: 'youtube.com', label: 'watching YouTube' },
+  { kind: 'incognito', app: 'Chrome', label: 'browsing… privately' },
+  { kind: 'meeting', app: 'zoom.us', label: 'in a meeting' },
+  { kind: 'app', app: 'Visual Studio Code', label: 'using Visual Studio Code' },
+  { kind: 'web', app: 'Chrome', host: 'supabase.com', label: 'on supabase.com' },
+  { kind: 'app', app: 'Spotify', label: 'using Spotify' },
+  { kind: 'away' },
+  { kind: 'idle' },
+];
+if (demo) {
+  const cast = [
+    ['Mika', '#ff7ab6'],
+    ['Bao', '#4aa3ff'],
+    ['Juno', '#7bd389'],
+  ];
+  cast.forEach(([name, color], i) => {
+    const bot = { name, color, activity: SCRIPT[i * 2] };
+    bots.set(`bot-${name}`, bot);
+    let step = i * 2;
+    setInterval(() => {
+      step = (step + 1) % SCRIPT.length;
+      bot.activity = SCRIPT[step];
+      render();
+    }, 9000 + i * 2500);
+  });
+  // Outside Electron (e.g. opened in a browser) there's no detector, so cycle "me" too.
+  if (!inElectron) {
+    let step = 0;
+    setMyActivity(SCRIPT[0]);
+    setInterval(() => setMyActivity(SCRIPT[(step = (step + 3) % SCRIPT.length)]), 7000);
+  }
+}
+
+// ---------- ?tune=1: live sliders for the face ----------
+if (params.get('tune')) {
+  document.body.style.background = '#7a8a9a';
+  ground.style.zoom = '2.5';
+  const sliders = [
+    { key: 'pupil', label: 'Pupil width', unit: '% of eyelid', min: 20, max: 150, step: 5, start: 95 },
+    { key: 'eyes', label: 'Eye spacing', unit: '% of head', min: 10, max: 70, step: 1, start: 50 },
+  ];
+  const panel = document.createElement('div');
+  panel.style.cssText =
+    'position:fixed;top:8px;left:50%;transform:translateX(-50%);pointer-events:auto;' +
+    'background:#fff;color:#111;padding:6px 12px;border-radius:10px;font-size:13px;' +
+    'box-shadow:0 2px 8px #0004;display:grid;grid-template-columns:auto auto auto;gap:4px 8px;' +
+    'align-items:center;white-space:nowrap';
+  for (const s of sliders) {
+    const value = Number(params.get(s.key)) || s.start;
+    const row = document.createElement('div');
+    row.style.display = 'contents';
+    row.innerHTML = `<span>${s.label}</span>
+      <input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${value}">
+      <span><b>${value}</b>${s.unit}</span>`;
+    const input = row.querySelector('input');
+    input.addEventListener('input', () => {
+      row.querySelector('b').textContent = input.value;
+      window.setFaceSetting(s.key, Number(input.value));
+    });
+    panel.appendChild(row);
+  }
+  document.body.appendChild(panel);
+}
+
+// ---------- animation loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  for (const guy of guys.values()) guy.tick(now, dt);
+  requestAnimationFrame(frame);
+}
+render();
+requestAnimationFrame(frame);
