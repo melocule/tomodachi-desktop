@@ -299,7 +299,8 @@ class Guy {
     this.nextDecision = now + 1500; // stand there a moment before wandering off
   }
 
-  update({ name, color: requested, activity, face, npc }) {
+  update({ name, color: requested, activity, face, npc, typing }) {
+    this.el.classList.toggle('typing', Boolean(typing));
     // NPCs (like Claude) keep their own color; people get one from the palette.
     const color = npc ? requested : bodyColor(name, requested);
     this.el.style.setProperty('--c', color);

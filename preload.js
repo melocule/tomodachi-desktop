@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('tomodachi', {
   onActivity: (cb) => ipcRenderer.on('activity', (_e, activity) => cb(activity)),
+  onTyping: (cb) => ipcRenderer.on('typing', (_e, typing) => cb(typing)),
   setIgnoreMouse: (ignore) => ipcRenderer.send('set-ignore-mouse', ignore),
   openCamera: () => ipcRenderer.send('open-camera'),
   saveFace: (dataUrl) => ipcRenderer.send('save-face', dataUrl),

@@ -150,9 +150,14 @@ body {
   to { transform: translateY(-1.2px); }
 }
 
-/* sitting at the laptop: legs tucked, typing jiggle on the front arm, eyes on the screen */
+/* sitting at the laptop: legs tucked, typing jiggle on the front arm, eyes on the screen.
+   The jiggle only runs while they're actually typing (app.js sets .typing); otherwise it holds still. */
 .guy.sit .arm {
   animation: type 0.25s steps(2) infinite;
+  animation-play-state: paused;
+}
+.guy.sit.typing .arm {
+  animation-play-state: running;
 }
 .guy.sit .arm-back {
   display: none; /* only the typing arm shows at the laptop */

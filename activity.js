@@ -1,7 +1,7 @@
 // Figures out what *you* are doing right now, as a small JSON blob that's safe to share.
 // Only the app's name and icon, and the website's hostname and icon, leave your machine; never full
 // URLs or page titles.
-const { execFile } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -164,4 +164,48 @@ async function detect() {
   return { kind: 'app', app, label: `using ${app}`, path: await frontAppPath() };
 }
 
-module.exports = { detect, frontApp, appIcon, siteIcon, isRunning };
+// Calls onChange(true) when you start typing and onChange(false) once no key has been pressed for
+// TYPING_DEBOUNCE_MS. One long-lived helper asks macOS "seconds since the last key press" every 0.2s
+// (CGEventSourceSecondsSinceLastEventType: no permission needed, and it never sees which keys).
+const TYPING_DEBOUNCE_MS = 1000;
+const KEY_WATCHER = `
+ObjC.import('CoreGraphics');
+ObjC.import('Foundation');
+const out = $.NSFileHandle.fileHandleWithStandardOutput;
+while (true) {
+  // 1 = the whole system's input, 10 = key down.
+  const line = $($.CGEventSourceSecondsSinceLastEventType(1, 10) + '\\n');
+  out.writeData(line.dataUsingEncoding($.NSUTF8StringEncoding));
+  delay(0.2);
+}`;
+
+function watchTyping(onChange) {
+  let typing = false;
+  let child = null;
+  let stopped = false;
+  const start = () => {
+    child = spawn('osascript', ['-l', 'JavaScript', '-e', KEY_WATCHER], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let buffered = '';
+    child.stdout.on('data', (chunk) => {
+      buffered += chunk;
+      const lines = buffered.split('\n');
+      buffered = lines.pop();
+      const seconds = Number(lines.at(-1));
+      if (!lines.length || Number.isNaN(seconds)) return;
+      const now = seconds * 1000 < TYPING_DEBOUNCE_MS;
+      if (now !== typing) onChange((typing = now));
+    });
+    // If the helper ever dies, stop typing and start a new one.
+    child.on('exit', () => {
+      if (typing) onChange((typing = false));
+      if (!stopped) setTimeout(start, 2000);
+    });
+  };
+  start();
+  return () => {
+    stopped = true;
+    child?.kill();
+  };
+}
+
+module.exports = { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping };

@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const { app, BrowserWindow, screen, ipcMain, powerMonitor, systemPreferences } = require('electron');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
-const { detect, frontApp, appIcon, siteIcon, isRunning } = require('./activity');
+const { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
 const calendar = require('./calendar');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
@@ -182,7 +182,16 @@ app.whenReady().then(() => {
       console.error(`[page ${e.level}] ${e.message} (${String(e.sourceId).split('/').pop()}:${e.lineNumber})`);
     }
   });
+  // Typing or not (only that, never what): your dachi's typing arm moves only while you type.
+  let typing = false;
+  const stopTyping = watchTyping((now) => {
+    typing = now;
+    if (!win.isDestroyed()) win.webContents.send('typing', now);
+  });
+  app.on('will-quit', stopTyping);
+
   win.webContents.on('did-finish-load', () => {
+    win.webContents.send('typing', typing);
     last = '';
     for (const w of watch.values()) Object.assign(w, { last: '', wasFront: null, wasRunning: null });
     tick();

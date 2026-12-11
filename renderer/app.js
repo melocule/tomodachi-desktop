@@ -6,6 +6,7 @@ const me = {
   name: params.get('name') || 'me',
   color: params.get('color') || '#e8442e',
   activity: { kind: 'idle' },
+  typing: false, // pressing keys right now (or within the last second)
 };
 // Saved per name, so a second test copy on the same laptop keeps its own face.
 const FACE_KEY = `face:${me.name}`;
@@ -93,8 +94,8 @@ function connect() {
       friends = new Map();
       for (const [id, metas] of Object.entries(state)) {
         if (id === me.id || !metas.length) continue;
-        const { name, color, activity, face } = metas[metas.length - 1];
-        friends.set(id, { name, color, activity, face });
+        const { name, color, activity, face, typing } = metas[metas.length - 1];
+        friends.set(id, { name, color, activity, face, typing: typing === true });
       }
       render();
     })
@@ -140,7 +141,7 @@ for (const button of statusEl.querySelectorAll('button')) {
 
 function publish() {
   if (!channel) return;
-  channel.track({ name: me.name, color: me.color, activity: me.activity, face: me.face });
+  channel.track({ name: me.name, color: me.color, activity: me.activity, face: me.face, typing: me.typing });
 }
 
 // ---------- your own activity ----------
@@ -152,6 +153,11 @@ function setMyActivity(activity) {
 
 if (inElectron) {
   window.tomodachi.onActivity(setMyActivity);
+  window.tomodachi.onTyping((typing) => {
+    me.typing = typing;
+    publish();
+    render();
+  });
   window.tomodachi.onFace((dataUrl) => {
     me.face = dataUrl;
     localStorage.setItem(FACE_KEY, dataUrl);
@@ -197,6 +203,7 @@ function makeAgentNpc({ id, name, color, app }) {
     if (v === shown) return;
     shown = v;
     bot.activity = views[v];
+    bot.typing = v === 'thinking'; // an agent at work types the whole time
     render();
   };
   const wake = () => {
@@ -285,6 +292,17 @@ if (demo) {
       render();
     }, 9000 + i * 2500);
   });
+  // Pretend typing: bursts of a few seconds, with pauses in between.
+  const fakeTyping = (person) => {
+    const flip = () => {
+      person.typing = !person.typing;
+      render();
+      setTimeout(flip, person.typing ? 1500 + Math.random() * 3000 : 1000 + Math.random() * 2500);
+    };
+    flip();
+  };
+  for (const bot of bots.values()) if (!bot.npc) fakeTyping(bot);
+  if (!inElectron) fakeTyping(me);
   // Now and then Juno quits the app (floats off as a ghost) and comes back.
   const juno = bots.get('bot-Juno');
   setInterval(() => {
