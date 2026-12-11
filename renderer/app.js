@@ -18,6 +18,8 @@ const demo = params.get('demo') || !supabaseUrl || !inElectron;
 
 const ground = document.getElementById('ground');
 const statusEl = document.getElementById('status');
+const statusText = document.getElementById('status-text');
+const statusToggle = document.getElementById('status-toggle');
 const guys = new Map(); // id -> Guy
 let friends = new Map(); // id -> { name, color, activity }
 const bots = new Map();
@@ -42,19 +44,31 @@ function render() {
     }
   }
   const online = friends.size + 1;
-  statusEl.textContent = channel
+  statusText.textContent = channel
     ? `👥 ${group} · ${online} online`
     : `👥 ${group} · offline${demo ? ' (demo friends)' : ''}`;
+  // × leaves the group; ↻ rejoins it. No button when there's no group to join at all.
+  statusToggle.hidden = !canConnect;
+  statusToggle.textContent = channel ? '×' : '↻';
+  statusToggle.title = channel ? 'Go offline (leave the group)' : 'Go back online';
 }
 
 // ---------- Supabase Presence ----------
+// Going offline is remembered per group, so the app stays offline after a restart until you rejoin.
+const OFFLINE_KEY = `offline:${group}`;
+const canConnect = Boolean(supabaseUrl && supabaseKey && window.supabase);
+let client = null;
 let channel = null;
-if (supabaseUrl && supabaseKey && window.supabase) {
-  const client = window.supabase.createClient(supabaseUrl, supabaseKey);
-  channel = client.channel(`tomodachi:${group}`, { config: { presence: { key: me.id } } });
-  channel
+
+function connect() {
+  if (!canConnect || channel) return;
+  client ??= window.supabase.createClient(supabaseUrl, supabaseKey);
+  const mine = client.channel(`tomodachi:${group}`, { config: { presence: { key: me.id } } });
+  channel = mine;
+  mine
     .on('presence', { event: 'sync' }, () => {
-      const state = channel.presenceState();
+      if (channel !== mine) return; // a late message from a channel we've already left
+      const state = mine.presenceState();
       friends = new Map();
       for (const [id, metas] of Object.entries(state)) {
         if (id === me.id || !metas.length) continue;
@@ -64,11 +78,39 @@ if (supabaseUrl && supabaseKey && window.supabase) {
       render();
     })
     .subscribe((status, err) => {
+      if (channel !== mine) return;
       if (status === 'SUBSCRIBED') publish();
       else console.warn(`Supabase channel ${status}`, err?.message || '');
       render();
     });
 }
+
+// Leave the group: friends see you float off as a ghost, and theirs float off here.
+// Your own chibi and the agent NPCs carry on as before.
+function disconnect() {
+  if (!channel) return;
+  const leaving = channel;
+  channel = null;
+  client.removeChannel(leaving);
+  friends = new Map();
+  render();
+}
+
+if (canConnect && !localStorage.getItem(OFFLINE_KEY)) connect();
+
+statusToggle.addEventListener('click', () => {
+  if (channel) {
+    localStorage.setItem(OFFLINE_KEY, '1');
+    disconnect();
+  } else {
+    localStorage.removeItem(OFFLINE_KEY);
+    connect();
+    render();
+  }
+});
+// The overlay lets clicks fall through; catch them while the pointer is over the badge's button.
+statusToggle.addEventListener('mouseenter', () => window.tomodachi?.setIgnoreMouse(false));
+statusToggle.addEventListener('mouseleave', () => window.tomodachi?.setIgnoreMouse(true));
 
 function publish() {
   if (!channel) return;

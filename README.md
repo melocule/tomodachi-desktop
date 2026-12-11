@@ -16,6 +16,10 @@ Hover a chibi to see who it is and what they're up to. Click **your own** chibi'
 it's cropped to a circle and becomes your chibi's face on every friend's screen (sent as a ~5 KB image
 alongside your activity, and saved on your computer so it survives restarts).
 
+Click the **×** on the `👥 group · N online` badge (bottom-left) to go offline: you leave the group, your
+friends' chibis float away, and your own chibi and the agent NPCs keep running just on your screen. It stays
+offline across restarts until you click **↻** to rejoin.
+
 ## How it works
 
 - **Electron** draws a transparent, always-on-top, click-through strip along the bottom of the screen.
