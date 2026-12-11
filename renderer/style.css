@@ -60,6 +60,20 @@ body {
   opacity: 0.6;
 }
 
+/* the eye: open while the dachi show, crossed out (and dimmer) while they're all hidden */
+#status-all .slash {
+  display: none;
+}
+#status #status-all.off {
+  color: #9aa0a8;
+}
+#status-all.off .slash {
+  display: inline;
+}
+#ground.all-hidden {
+  display: none;
+}
+
 /* icons: drawn with lines in the button's color */
 #status svg,
 .hide-me svg {

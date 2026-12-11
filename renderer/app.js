@@ -21,6 +21,10 @@ const ground = document.getElementById('ground');
 const statusEl = document.getElementById('status');
 const statusToggle = document.getElementById('status-toggle');
 const statusShow = document.getElementById('status-show');
+const statusAll = document.getElementById('status-all');
+// The corner eye hides every dachi on your screen (yours, friends', NPCs). Only on your screen.
+const ALL_HIDDEN_KEY = 'hidden:all';
+let allHidden = Boolean(localStorage.getItem(ALL_HIDDEN_KEY));
 // Hiding your own dachi only takes it off your screen; friends still see you. Remembered per name.
 const HIDDEN_KEY = `hidden:${me.name}`;
 let meHidden = Boolean(localStorage.getItem(HIDDEN_KEY));
@@ -59,7 +63,17 @@ function render() {
         ? `${group} · connecting… · click to go offline`
         : `${group} · offline · click to go online`;
   statusShow.hidden = !meHidden;
+  ground.classList.toggle('all-hidden', allHidden);
+  statusAll.classList.toggle('off', allHidden);
+  statusAll.title = allHidden ? 'Show the dachi' : 'Hide all the dachi (only on your screen)';
 }
+
+statusAll.addEventListener('click', () => {
+  allHidden = !allHidden;
+  if (allHidden) localStorage.setItem(ALL_HIDDEN_KEY, '1');
+  else localStorage.removeItem(ALL_HIDDEN_KEY);
+  render();
+});
 
 function setMeHidden(hidden) {
   meHidden = hidden;

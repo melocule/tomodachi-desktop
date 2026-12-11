@@ -20,7 +20,8 @@ it's cropped to a circle and becomes your chibi's face on every friend's screen 
 alongside your activity, and saved on your computer so it survives restarts).
 
 Hover your own dachi and click the crossed-out eye above its name to hide it from your screen (only yours; friends
-still see you, and everyone else's dachi stays). The eye button in the bottom-left corner brings it back.
+still see you, and everyone else's dachi stays). The person button in the bottom-left corner brings it back.
+The eye button there hides or shows every dachi at once, again only on your screen.
 
 The group button in the bottom-left corner is green while you're online and gray while you're not (hover it for
 the group's name and headcount). Click it to go offline: you leave the group, your friends' dachi float away, and
