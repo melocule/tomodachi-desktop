@@ -144,6 +144,13 @@
         color: #16a34a;
         align-self: center;
       }
+      #copied.error {
+        color: #dc2626;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
     </style>
   </head>
   <body>
@@ -164,14 +171,16 @@
       <div id="panel">
         <div id="controls"></div>
         <div class="buttons">
-          <button class="primary" id="copy">Copy pose</button>
+          <button class="primary" id="set-pose">Set pose</button>
+          <button id="copy">Copy pose</button>
           <button id="reset">Reset to the app's pose</button>
           <span id="copied"></span>
         </div>
         <textarea id="output" readonly></textarea>
         <p class="hint">
-          To use it in the app, paste this over <code>SLEEP_POSE</code> in
-          <code>renderer/sleep-pose.js</code> (or paste it to Claude), then restart the app.
+          <b>Set pose</b> saves it into <code>renderer/sleep-pose.js</code> and restarts the app
+          (opened with <code>npm run pose</code>). Or copy it and paste it over
+          <code>SLEEP_POSE</code> in that file yourself.
         </p>
       </div>
     </main>

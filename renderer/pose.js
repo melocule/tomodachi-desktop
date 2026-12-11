@@ -240,6 +240,35 @@ document.getElementById('reset').addEventListener('click', () => {
   localStorage.removeItem(STORE_KEY);
   apply();
 });
+// Set pose: hand the pose to npm run pose's little server (scripts/pose-server.js), which writes it
+// into sleep-pose.js and restarts the app. Opened any other way (say, as a file), there's no server.
+const setButton = document.getElementById('set-pose');
+if (location.protocol !== 'http:') {
+  setButton.disabled = true;
+  setButton.title = 'Open the customizer with npm run pose to use this';
+}
+setButton.addEventListener('click', async () => {
+  const note = document.getElementById('copied');
+  note.className = '';
+  note.textContent = 'Saving and restarting…';
+  setButton.disabled = true;
+  try {
+    const res = await fetch('/set-pose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pose),
+    });
+    const reply = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(reply.error || `HTTP ${res.status}`);
+    note.textContent = 'Saved! The app is restarting.';
+  } catch (err) {
+    note.className = 'error';
+    note.textContent = `Couldn't set the pose: ${err.message}`;
+  } finally {
+    setButton.disabled = false;
+  }
+});
+
 document.getElementById('copy').addEventListener('click', async () => {
   const text = poseText();
   try {
@@ -250,6 +279,7 @@ document.getElementById('copy').addEventListener('click', async () => {
     document.execCommand('copy');
   }
   const note = document.getElementById('copied');
+  note.className = '';
   note.textContent = 'Copied!';
   setTimeout(() => (note.textContent = ''), 1500);
 });
