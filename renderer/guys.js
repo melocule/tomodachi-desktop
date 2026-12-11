@@ -72,8 +72,9 @@ const CHIBI_SVG = `
 </svg>`;
 
 // Agents wear a tiny logo on their chest: white lines, no background, centered on the open part of
-// the torso below the head (CHEST). Their bodies are already in the brand color, so white shows up.
-const CHEST = { x: 25, y: 51 };
+// the chest (CHEST): level with where the arms attach, just under the head. Their bodies are already
+// in the brand color, so white shows up.
+const CHEST = { x: 25, y: 44.5 };
 const rays = (n, inner, outer, branch = 0) =>
   Array.from({ length: n }, (_, i) => {
     const a = (i * 2 * Math.PI) / n - Math.PI / 2;
@@ -83,8 +84,8 @@ const rays = (n, inner, outer, branch = 0) =>
     return `M${at(inner)} L${at(outer)} ${v}`;
   }).join(' ');
 const LOGOS = {
-  claude: `<path d="${rays(10, 0.9, 4.4)}"/>`, // a starburst
-  snowflake: `<path d="${rays(6, 0, 4.6, 0.42)}"/>`,
+  claude: `<path d="${rays(10, 0.8, 3.6)}"/>`, // a starburst
+  snowflake: `<path d="${rays(6, 0, 3.8, 0.42)}"/>`,
 };
 
 // Logos for the headline examples; everything else falls back to the site's favicon or a letter tile.
