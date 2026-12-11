@@ -191,23 +191,24 @@ body {
 .guy.sleep .pupils {
   display: none;
 }
-.zzz {
-  position: absolute;
-  left: 40px;
-  bottom: 52px;
-  font-weight: 800;
-  color: #cfd8ff;
-  text-shadow: 0 1px 2px #000a;
-  display: none;
-  animation: float 2.4s ease-in-out infinite;
+/* Asleep: the torso breathes, swelling and settling back (eased both ways, so it tweens smoothly
+   instead of ticking). Lying down, the torso's left edge (x=13.5) is on the ground and its right
+   edge faces up, so it grows in width from that left edge: all of the swell goes up, like a chest
+   rising. The chest logo rides along. */
+.guy.sleep .torso,
+.guy.sleep .body .logo {
+  transform-box: view-box;
+  transform-origin: 13.5px 58.5px;
+  animation: breathe 3.6s ease-in-out infinite;
 }
-.guy.sleep .zzz {
-  display: block;
-}
-@keyframes float {
-  0% { transform: translateY(6px); opacity: 0; }
-  30% { opacity: 1; }
-  100% { transform: translateY(-14px); opacity: 0; }
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  45% {
+    transform: scale(1.14, 1.03);
+  }
 }
 
 /* ---------- laptop ---------- */
@@ -532,7 +533,6 @@ html.dragging body {
 .guy.ghost .eyelid,
 .guy.ghost .laptop,
 .guy.ghost .tag,
-.guy.ghost .zzz,
 .guy.ghost .sweat,
 .guy.ghost .photo {
   display: none;

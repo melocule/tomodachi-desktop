@@ -11,7 +11,7 @@ const PARTS = `
   <g class="arm-back"><rect x="7" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(8 25 44.5)"/></g>
   <g class="arm"><rect x="25" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 44.5)"/></g>
   <!-- Torso: round on top (under the head), boxy with small rounded corners at the bottom. -->
-  <path d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.5 54 Q36.5 58.5 32 58.5 L18 58.5 Q13.5 58.5 13.5 54 Z"/>
+  <path class="torso" d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.5 54 Q36.5 58.5 32 58.5 L18 58.5 Q13.5 58.5 13.5 54 Z"/>
   <circle cx="25" cy="21" r="18"/>`;
 
 // Face settings, as percentages. Set PUPIL_WIDTH / EYE_SPACING in .env; tune live with ?tune=1.
@@ -215,9 +215,7 @@ class Guy {
     this.el.innerHTML = `
       <div class="tag"></div>
       <div class="rig">${CHIBI_SVG.replaceAll('__N__', String(++guyCount))}
-        <div class="laptop"><div class="lid"><div class="screen"></div></div><div class="base"></div></div>
-        <div class="zzz">z<small>z</small></div>
-      </div>`;
+        <div class="laptop"><div class="lid"><div class="screen"></div></div><div class="base"></div></div>      </div>`;
     applyFace(this.el);
     ground.appendChild(this.el);
     this.x = 40 + Math.random() * Math.max(0, window.innerWidth - 220);

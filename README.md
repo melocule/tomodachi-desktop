@@ -9,7 +9,7 @@ they're doing mirrors what that friend is doing right now:
 | using an app (VS Code, Slack…) | sits at a laptop showing the app's icon                       |
 | in incognito                 | spins the laptop away (🕶️ on the lid), eyes darting, sweating   |
 | in a meeting (Zoom/Meet/Teams, or a calendar event) | laptop shows a fake Zoom grid of NPC chibis |
-| idle for 3+ min / screen locked | lies down and sleeps (zzz)                                   |
+| idle for 3+ min / screen locked | lies down and sleeps, breathing slowly                       |
 | doing nothing in particular  | wanders around                                                  |
 
 At the laptop, a dachi's arm only types while that friend is actually typing (and for a second after); otherwise
