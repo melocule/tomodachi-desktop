@@ -383,19 +383,20 @@ body {
   border-radius: 8px;
   opacity: 0;
   transition: opacity 0.15s;
-  /* invisible tags mustn't catch the mouse (or cover another dachi's tag): only the hovered one does */
+  /* invisible tags mustn't catch the mouse (or cover another dachi's tag): only a showing one does.
+     It shows (.show-tag, set in guys.js) once the pointer is on the dachi itself. */
   pointer-events: none;
 }
-.guy:hover {
+.guy.show-tag {
   z-index: 1;
 }
-.guy:hover .tag {
+.guy.show-tag .tag {
   pointer-events: auto;
 }
 .tag b {
   color: var(--c);
 }
-.guy:hover .tag {
+.guy.show-tag .tag {
   opacity: 1;
 }
 /* your own dachi gets a crossed-out eye just above its tag that hides it */
@@ -418,7 +419,7 @@ body {
   transition: opacity 0.15s;
   pointer-events: none;
 }
-.guy:hover .hide-me {
+.guy.show-tag .hide-me {
   opacity: 1;
   pointer-events: auto;
 }

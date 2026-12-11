@@ -230,7 +230,18 @@ class Guy {
 
     // Clicks normally pass through the overlay; capture them only while hovering a guy (or holding one).
     this.el.addEventListener('mouseenter', () => captureMouse(true));
-    this.el.addEventListener('mouseleave', () => captureMouse(Boolean(held)));
+    this.el.addEventListener('mouseleave', () => {
+      captureMouse(Boolean(held));
+      this.el.classList.remove('show-tag');
+    });
+    // The name tag appears only once the pointer is on the dachi itself (one of its drawn shapes, not
+    // the empty rest of its box, which has room for the laptop and the tag), and then stays until the
+    // pointer leaves the whole box, so you can move up onto the tag without it vanishing.
+    this.el.addEventListener('mouseover', (e) => {
+      if (e.target.closest('svg.body') && !(e.target instanceof SVGSVGElement)) {
+        this.el.classList.add('show-tag');
+      }
+    });
     this.el.querySelector('.face-hit').addEventListener('mousedown', (e) => this.grab(e));
     // A click on the body (the head's clicks go through grab/release).
     this.el.addEventListener('click', (e) => {
@@ -403,8 +414,8 @@ class Guy {
 
     if (this.mode === 'walk') {
       const dx = this.target - this.x;
-      // A dachi you're hovering stands still, so its tag (and the hide button in yours) stays put.
-      if (this.el.matches(':hover')) {
+      // A dachi showing its tag stands still, so the tag (and the hide button in yours) stays put.
+      if (this.el.classList.contains('show-tag')) {
         this.el.classList.remove('walk');
       } else if (Math.abs(dx) < 2) {
         if (USES_LAPTOP.has(kind)) this.setMode('sit');
