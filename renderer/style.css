@@ -74,6 +74,9 @@ body {
 }
 .body .pupils {
   fill: var(--line);
+  /* Look where they're facing (left-facing chibis are mirrored, so this covers both ways). */
+  transform: translate(1.5px, 0);
+  transition: transform 0.2s ease-out;
 }
 
 /* walking: legs never rotate. Each one shuffles forward and back, lifting a little only at the
@@ -366,4 +369,11 @@ html.dragging body {
   transform-origin: 0 100%; /* the keyboard's near corner */
   transform: rotate(68deg);
   transition: none;
+}
+
+/* Look at you only while your cursor is on them or you're holding them. Last, so it wins. */
+.guy:hover .pupils,
+.guy.held .pupils {
+  transform: none;
+  animation: none;
 }
