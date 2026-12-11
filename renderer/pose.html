@@ -76,7 +76,9 @@
       #stage .guy.unselected * {
         cursor: pointer;
       }
-      #stage .face-hit {
+      /* Named as fully as the "svg.body *" rule above, so this one wins: the face's hit area
+         would otherwise cover the eye handles. */
+      #stage .guy svg.body .face-hit {
         pointer-events: none;
       }
       #stage .guy:not(.unselected) .body :is(.outline, .fill, .face) * {
