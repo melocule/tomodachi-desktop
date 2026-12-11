@@ -65,6 +65,18 @@ npm run demo
 
 This runs two fake friends (Mika, Juno) cycling through every state.
 
+### Tweak the sleeping pose
+
+```bash
+npm run pose
+```
+
+This opens a customizer in your browser with a big sleeping dachi. Drag any body part to move it, or use
+the sliders to move and turn the whole body, head, torso, each arm and each leg. Drag an eye to move both
+eyes (they stay mirror images), and use the sliders to tilt them and bow them into a curve. Your
+experiment is saved in the browser. When you like it, **Copy pose** and paste it over `SLEEP_POSE` in
+`renderer/sleep-pose.js`, then restart the app. The name tag's spot is worked out for you.
+
 ### AI agents as NPCs: Claude and Snowflake CoCo
 
 An orange **Claude** chibi and a blue **CoCo** (Snowflake Cortex Code) chibi type while their agent is

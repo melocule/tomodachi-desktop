@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Sleeping pose customizer</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      /* style.css is written for the see-through overlay; this is an ordinary page. */
+      html,
+      body {
+        pointer-events: auto;
+        background: #eef0f3;
+        overflow: auto;
+        height: auto;
+        margin: 0;
+        font: 13px -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #222;
+      }
+      main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding: 16px;
+        align-items: flex-start;
+      }
+      #stage-wrap {
+        position: sticky;
+        top: 16px;
+        flex: 1 1 380px;
+      }
+      #stage {
+        position: relative;
+        height: 125px;
+        zoom: 2.6;
+        background: #fff;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      #stage::after {
+        /* the ground: where standing feet touch down */
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 7.4px;
+        background: #e3e6ea;
+        border-top: 0.4px dashed #9aa0a8;
+      }
+      #stage .guy {
+        pointer-events: auto;
+        transition: none;
+      }
+      #stage .tag {
+        opacity: 1;
+        visibility: visible;
+        font-size: 5px; /* smaller than in the app, so it fits; only where it sits matters here */
+        padding: 1px 3px;
+      }
+      #sleeper {
+        left: 62px;
+      }
+      #stander {
+        left: 112px;
+        opacity: 0.35;
+        pointer-events: none;
+      }
+      #stage .face-hit {
+        pointer-events: none;
+      }
+      #stage .body :is(.outline, .fill) > *,
+      #stage .body .face {
+        cursor: move;
+      }
+      .eye-grab {
+        fill: transparent;
+        cursor: move;
+      }
+      .eye-grab:hover,
+      .eye-grab.dragging {
+        stroke: #3b82f6;
+        stroke-width: 0.35;
+      }
+      .hint {
+        color: #667;
+        margin: 8px 2px 0;
+        line-height: 1.5;
+      }
+      .options {
+        display: flex;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      #panel {
+        flex: 1 1 340px;
+        max-width: 420px;
+      }
+      fieldset {
+        border: 1px solid #d5d9df;
+        border-radius: 8px;
+        margin: 0 0 10px;
+        padding: 6px 10px 8px;
+        background: #fff;
+      }
+      legend {
+        font-weight: 600;
+        padding: 0 4px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 64px 1fr 64px;
+        gap: 8px;
+        align-items: center;
+        margin: 2px 0;
+      }
+      .row input[type='number'] {
+        width: 60px;
+      }
+      .buttons {
+        display: flex;
+        gap: 8px;
+        margin: 12px 0 6px;
+      }
+      button {
+        font: inherit;
+        padding: 5px 12px;
+        border-radius: 6px;
+        border: 1px solid #bbb;
+        background: #fff;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+      }
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        height: 230px;
+        font: 11px ui-monospace, Menlo, monospace;
+      }
+      #copied {
+        color: #16a34a;
+        align-self: center;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="stage-wrap">
+        <div id="stage"></div>
+        <p class="hint">
+          Drag a body part to move it (drag anywhere else on the body to move the whole dachi). Drag
+          an eye to move both eyes; they stay mirror images. Sliders do the same, plus turning. The
+          faded dachi shows where standing feet touch the ground.
+        </p>
+        <div class="options">
+          <label><input type="checkbox" id="breathe" checked /> Breathing</label>
+          <label><input type="checkbox" id="face-left" /> Facing left</label>
+          <label><input type="checkbox" id="show-stander" checked /> Standing dachi for reference</label>
+        </div>
+      </div>
+      <div id="panel">
+        <div id="controls"></div>
+        <div class="buttons">
+          <button class="primary" id="copy">Copy pose</button>
+          <button id="reset">Reset to the app's pose</button>
+          <span id="copied"></span>
+        </div>
+        <textarea id="output" readonly></textarea>
+        <p class="hint">
+          To use it in the app, paste this over <code>SLEEP_POSE</code> in
+          <code>renderer/sleep-pose.js</code> (or paste it to Claude), then restart the app.
+        </p>
+      </div>
+    </main>
+    <script src="sleep-pose.js"></script>
+    <script src="guys.js"></script>
+    <script src="pose.js"></script>
+  </body>
+</html>

@@ -184,27 +184,7 @@ body {
 }
 
 /* sleeping (away): lying flat on its side, arms tucked in, eyes shut.
-   A quarter turn about the feet puts the body's left side (x=13.5) on the ground, and the lift puts it
-   level with where standing feet touch down (y=66): 77.5 - 66 = 11.5. */
-.guy.sleep svg.body {
-  transform: translate(-6px, -11.5px) rotate(-90deg);
-  transform-origin: 25px 66px;
-}
-/* The head is wider than the torso, so lying flat it would dip 6.5 below the torso's edge. Shift it
-   over until its edge lines up with the torso's (13.5), so both rest on the ground. */
-.guy.sleep .body :is(.outline, .fill) > circle,
-.guy.sleep .body > :is(.face, .photo, .face-hit, .sweat) {
-  translate: 6.5px 0;
-}
-/* Arms slide in toward the body's center line: the top arm all the way into the torso, the one
-   underneath until it's flush with the ground. (translate, not transform, so it adds to the 8-degree
-   tilt each arm has in guys.js instead of replacing it.) */
-.guy.sleep .arm rect {
-  translate: -7px 0;
-}
-.guy.sleep .arm-back rect {
-  translate: 6.5px 0;
-}
+   Where each part goes (and the shut eyes' shape) comes from sleep-pose.js, which pose.html edits. */
 /* Eyes shut: a flat line, level with where the lid's arch ends, instead of the arch and pupil. */
 .guy.sleep .pupils,
 .guy.sleep .eyelid {
@@ -384,18 +364,11 @@ body {
 }
 
 /* hover name tag: centered over the dachi (not its box, which has room for the laptop on the right),
-   a little above its head. The head is centered at x=30px with its top 67px up when upright; lying
-   asleep, the body spans x=-39..24px (mirrored when facing left) with its top 40px up. */
+   a little above its head. The head is centered at x=30px with its top 67px up when upright: 17px
+   of gap. Asleep, sleep-pose.js sets them (pose.html measures where the lying body ends up). */
 .guy {
   --tag-x: 30px;
   --tag-y: 84px;
-}
-.guy.sleep {
-  --tag-x: -7px;
-  --tag-y: 57px;
-}
-.guy.sleep.left {
-  --tag-x: 67px;
 }
 .tag {
   position: absolute;
