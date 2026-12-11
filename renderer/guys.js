@@ -12,10 +12,10 @@ const PARTS = `
        shoulders where the torso meets the head. The torso hides the inner part. -->
   <g class="pose-arm-back"><g class="arm-back"><rect x="7" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(8 25 44.5)"/></g></g>
   <g class="pose-arm"><g class="arm"><rect x="25" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 44.5)"/></g></g>
-  <!-- Torso: round on top (under the head), boxy with small rounded corners at the bottom. Each side
-       ends (at y=54, where the corner starts rounding) on its leg's outer edge (x=15 and x=35), so
-       torso and leg read as one line; style.css keeps them joined while the legs move. -->
-  <g class="pose-torso"><path class="torso" d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L35 54 Q35 58.5 30.5 58.5 L19.5 58.5 Q15 58.5 15 54 Z"/></g>
+  <!-- Torso: round on top (under the head), square at the bottom. Each side runs straight from the
+       shoulder to a bottom corner sitting on its leg's outer edge (x=15 and x=35, y=58.5), so the line
+       carries on down the leg to the foot; style.css keeps them joined while the legs move. -->
+  <g class="pose-torso"><path class="torso" d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L35 58.5 L15 58.5 Z"/></g>
   <g class="pose-head"><circle class="head" cx="25" cy="21" r="18"/></g>`;
 
 // Face settings, as percentages. Set PUPIL_WIDTH / EYE_SPACING in .env; tune live with ?tune=1.
