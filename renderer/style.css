@@ -109,9 +109,6 @@ body {
 .guy.sit .arm-back {
   display: none; /* only the typing arm shows at the laptop */
 }
-.guy.sit .leg {
-  transform: translateY(-3px);
-}
 .guy.sit .pupils {
   transform: translate(1.1px, 0.3px);
 }
