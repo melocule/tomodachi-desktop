@@ -185,6 +185,12 @@ body {
 
 /* sleeping (away): lying flat on its side, arms tucked in, eyes shut.
    Where each part goes (and the shut eyes' shape) comes from sleep-pose.js, which pose.html edits. */
+/* The torso's bottom rounds out into a semicircle (the legs are tucked up inside it, see sleep-pose.js).
+   The top half is the same as the awake torso in guys.js; below y=47 the sides give way to a half
+   circle the torso's full width across (13.5..36.5, so radius 11.5), reaching the same bottom (58.5). */
+.guy.sleep .torso {
+  d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.5 47 A11.5 11.5 0 0 1 13.5 47 Z');
+}
 /* Eyes shut: a flat line, level with where the lid's arch ends, instead of the arch and pupil. */
 .guy.sleep .pupils,
 .guy.sleep .eyelid {

@@ -8,6 +8,8 @@
 //
 // eyes: x/y move the left eye (the right one mirrors it), angle tilts the left eye (the right one
 // tilts the other way), curve bows the line (+ arches up, - sags down).
+// legs: tucked up inside the torso's rounded bottom (they follow the torso's x/y shift; y -11 puts
+// their rounded feet inside its half circle, even at the deepest breath).
 // tag: where the hover name tag sits while asleep (facing right; facing left mirrors it). pose.html
 // works it out from where the body ends up.
 const SLEEP_POSE = {
@@ -16,10 +18,10 @@ const SLEEP_POSE = {
   torso: { x: 3.94, y: 0.6, angle: 0 },
   armRight: { x: -0.49, y: -6.57, angle: 74 },
   armLeft: { x: 13.39, y: 6.6, angle: 0 },
-  legRight: { x: 3.92, y: 1.15, angle: 30 },
-  legLeft: { x: 3, y: 0.05, angle: 9 },
+  legRight: { x: 3.94, y: -11, angle: 0 },
+  legLeft: { x: 3.94, y: -11, angle: 0 },
   eyes: { x: 18.35, y: 6.73, angle: -10, curve: -0.5 },
-  tag: { x: -5.39, y: 60.79 },
+  tag: { x: -9.6, y: 60.79 },
 };
 
 // What each part is in the drawing, and the point it turns about.
