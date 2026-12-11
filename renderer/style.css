@@ -14,18 +14,13 @@ body {
   inset: 0;
 }
 
+/* bottom-left corner: round buttons (the group, and "show your dachi" while it's hidden) */
 #status {
   position: absolute;
   left: 8px;
-  bottom: 4px;
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(20, 20, 30, 0.55);
-  padding: 2px 7px;
-  border-radius: 999px;
+  bottom: 6px;
   display: flex;
-  align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 #status button {
@@ -33,38 +28,49 @@ body {
   place-items: center;
   pointer-events: auto;
   cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  line-height: 1;
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
   padding: 0;
-  margin-right: -4px;
   border: none;
   border-radius: 50%;
-  color: inherit;
-  background: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(20, 20, 30, 0.6);
+  transition: color 0.2s, background 0.2s;
 }
-
 #status button[hidden] {
   display: none;
 }
-#status-show {
-  margin-right: 0;
-}
 #status button:hover {
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(20, 20, 30, 0.85);
+}
+#status svg {
+  width: 13px;
+  height: 13px;
 }
 
-/* eye icons: drawn with lines in the text color */
+/* the group: green while connected, gray otherwise */
+#status #status-toggle {
+  color: #9aa0a8;
+}
+#status #status-toggle.online {
+  color: #3ddc84;
+}
+#status #status-toggle.unavailable {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* icons: drawn with lines in the button's color */
 #status svg,
 .hide-me svg {
-  width: 10px;
-  height: 10px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
   stroke-linecap: round;
+}
+.hide-me svg {
+  width: 10px;
+  height: 10px;
 }
 
 /* ---------- a guy ---------- */

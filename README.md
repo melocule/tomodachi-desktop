@@ -17,11 +17,12 @@ it's cropped to a circle and becomes your chibi's face on every friend's screen 
 alongside your activity, and saved on your computer so it survives restarts).
 
 Hover your own dachi and click the crossed-out eye above its name to hide it from your screen (only yours; friends
-still see you, and everyone else's dachi stays). The eye on the bottom-left badge brings it back.
+still see you, and everyone else's dachi stays). The eye button in the bottom-left corner brings it back.
 
-Click the **×** on the `👥 group · N online` badge (bottom-left) to go offline: you leave the group, your
-friends' chibis float away, and your own chibi and the agent NPCs keep running just on your screen. It stays
-offline across restarts until you click **↻** to rejoin.
+The group button in the bottom-left corner is green while you're online and gray while you're not (hover it for
+the group's name and headcount). Click it to go offline: you leave the group, your friends' dachi float away, and
+your own dachi and the agent NPCs keep running just on your screen. It stays offline across restarts until you
+click it again.
 
 ## How it works
 

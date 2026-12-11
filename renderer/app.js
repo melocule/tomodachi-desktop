@@ -18,7 +18,6 @@ const demo = params.get('demo') || !supabaseUrl || !inElectron;
 
 const ground = document.getElementById('ground');
 const statusEl = document.getElementById('status');
-const statusText = document.getElementById('status-text');
 const statusToggle = document.getElementById('status-toggle');
 const statusShow = document.getElementById('status-show');
 // Hiding your own dachi only takes it off your screen; friends still see you. Remembered per name.
@@ -47,14 +46,17 @@ function render() {
       guys.delete(id);
     }
   }
-  const online = friends.size + 1;
-  statusText.textContent = channel
-    ? `👥 ${group} · ${online} online`
-    : `👥 ${group} · offline${demo ? ' (demo friends)' : ''}`;
-  // × leaves the group; ↻ rejoins it. No button when there's no group to join at all.
-  statusToggle.hidden = !canConnect;
-  statusToggle.textContent = channel ? '×' : '↻';
-  statusToggle.title = channel ? 'Go offline (leave the group)' : 'Go back online';
+  // The group button: green while you're really connected, gray otherwise. The group's name and
+  // headcount only show in its tooltip.
+  statusToggle.classList.toggle('online', connected);
+  statusToggle.classList.toggle('unavailable', !canConnect);
+  statusToggle.title = !canConnect
+    ? 'Offline: no group set up (add Supabase to .env)'
+    : connected
+      ? `${group} · ${friends.size + 1} online · click to go offline`
+      : channel
+        ? `${group} · connecting… · click to go offline`
+        : `${group} · offline · click to go online`;
   statusShow.hidden = !meHidden;
 }
 
@@ -76,7 +78,8 @@ statusShow.addEventListener('click', () => setMeHidden(false));
 const OFFLINE_KEY = `offline:${group}`;
 const canConnect = Boolean(supabaseUrl && supabaseKey && window.supabase);
 let client = null;
-let channel = null;
+let channel = null; // the group's channel while you want to be online
+let connected = false; // and whether Supabase has actually let you in
 
 function connect() {
   if (!canConnect || channel) return;
@@ -97,7 +100,8 @@ function connect() {
     })
     .subscribe((status, err) => {
       if (channel !== mine) return;
-      if (status === 'SUBSCRIBED') publish();
+      connected = status === 'SUBSCRIBED';
+      if (connected) publish();
       else console.warn(`Supabase channel ${status}`, err?.message || '');
       render();
     });
@@ -109,6 +113,7 @@ function disconnect() {
   if (!channel) return;
   const leaving = channel;
   channel = null;
+  connected = false;
   client.removeChannel(leaving);
   friends = new Map();
   render();
@@ -117,6 +122,7 @@ function disconnect() {
 if (canConnect && !localStorage.getItem(OFFLINE_KEY)) connect();
 
 statusToggle.addEventListener('click', () => {
+  if (!canConnect) return;
   if (channel) {
     localStorage.setItem(OFFLINE_KEY, '1');
     disconnect();
