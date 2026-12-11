@@ -38,6 +38,10 @@ const round = (n) => Math.round(n * 100) / 100;
 // The poses as the source of POSES, or an error message if they aren't poses.
 function posesSource(poses) {
   if (!poses || typeof poses !== 'object') return { error: 'not poses' };
+  // A state this helper doesn't know would be silently left out of poses.js (say, a customizer page
+  // newer than a helper still running from before), so refuse it instead.
+  const unknown = Object.keys(poses).find((state) => !STATES.includes(state));
+  if (unknown) return { error: `unknown state "${unknown}": restart npm run pose` };
   const blocks = [];
   for (const state of STATES) {
     const lines = [];
