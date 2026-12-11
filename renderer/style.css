@@ -28,7 +28,9 @@ body {
   gap: 4px;
 }
 
-#status-toggle {
+#status button {
+  display: grid;
+  place-items: center;
   pointer-events: auto;
   cursor: pointer;
   font: inherit;
@@ -44,8 +46,25 @@ body {
   background: rgba(255, 255, 255, 0.15);
 }
 
-#status-toggle:hover {
+#status button[hidden] {
+  display: none;
+}
+#status-show {
+  margin-right: 0;
+}
+#status button:hover {
   background: rgba(255, 255, 255, 0.35);
+}
+
+/* eye icons: drawn with lines in the text color */
+#status svg,
+.hide-me svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
 }
 
 /* ---------- a guy ---------- */
@@ -297,12 +316,47 @@ body {
   border-radius: 8px;
   opacity: 0;
   transition: opacity 0.15s;
+  /* invisible tags mustn't catch the mouse (or cover another dachi's tag): only the hovered one does */
+  pointer-events: none;
+}
+.guy:hover {
+  z-index: 1;
+}
+.guy:hover .tag {
+  pointer-events: auto;
 }
 .tag b {
   color: var(--c);
 }
 .guy:hover .tag {
   opacity: 1;
+}
+/* your own dachi gets a crossed-out eye just above its tag that hides it */
+.hide-me {
+  position: absolute;
+  left: 50%;
+  bottom: 114px;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(20, 20, 30, 0.85);
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.guy:hover .hide-me {
+  opacity: 1;
+  pointer-events: auto;
+}
+.hide-me:hover {
+  background: rgba(70, 70, 90, 0.95);
 }
 
 /* selfie face: the photo replaces the drawn face, inside the head outline */

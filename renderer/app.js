@@ -20,13 +20,17 @@ const ground = document.getElementById('ground');
 const statusEl = document.getElementById('status');
 const statusText = document.getElementById('status-text');
 const statusToggle = document.getElementById('status-toggle');
+const statusShow = document.getElementById('status-show');
+// Hiding your own dachi only takes it off your screen; friends still see you. Remembered per name.
+const HIDDEN_KEY = `hidden:${me.name}`;
+let meHidden = Boolean(localStorage.getItem(HIDDEN_KEY));
 const guys = new Map(); // id -> Guy
 let friends = new Map(); // id -> { name, color, activity }
 const bots = new Map();
 const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
 
 function render() {
-  const everyone = new Map([[me.id, me], ...friends, ...bots]);
+  const everyone = new Map([...(meHidden ? [] : [[me.id, me]]), ...friends, ...bots]);
   for (const [id, person] of everyone) {
     if (!guys.has(id)) {
       const guy = new window.Guy(id, ground);
@@ -51,7 +55,21 @@ function render() {
   statusToggle.hidden = !canConnect;
   statusToggle.textContent = channel ? '×' : '↻';
   statusToggle.title = channel ? 'Go offline (leave the group)' : 'Go back online';
+  statusShow.hidden = !meHidden;
 }
+
+function setMeHidden(hidden) {
+  meHidden = hidden;
+  if (hidden) {
+    localStorage.setItem(HIDDEN_KEY, '1');
+    vanishQuietly.add(me.id); // just gone, not a ghost: you didn't leave anything
+  } else {
+    localStorage.removeItem(HIDDEN_KEY);
+  }
+  render();
+}
+document.addEventListener('hide-me', () => setMeHidden(true));
+statusShow.addEventListener('click', () => setMeHidden(false));
 
 // ---------- Supabase Presence ----------
 // Going offline is remembered per group, so the app stays offline after a restart until you rejoin.
@@ -108,9 +126,11 @@ statusToggle.addEventListener('click', () => {
     render();
   }
 });
-// The overlay lets clicks fall through; catch them while the pointer is over the badge's button.
-statusToggle.addEventListener('mouseenter', () => window.tomodachi?.setIgnoreMouse(false));
-statusToggle.addEventListener('mouseleave', () => window.tomodachi?.setIgnoreMouse(true));
+// The overlay lets clicks fall through; catch them while the pointer is over one of the badge's buttons.
+for (const button of statusEl.querySelectorAll('button')) {
+  button.addEventListener('mouseenter', () => window.tomodachi?.setIgnoreMouse(false));
+  button.addEventListener('mouseleave', () => window.tomodachi?.setIgnoreMouse(true));
+}
 
 function publish() {
   if (!channel) return;

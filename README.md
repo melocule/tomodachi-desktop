@@ -16,6 +16,9 @@ Hover a chibi to see who it is and what they're up to. Click **your own** chibi'
 it's cropped to a circle and becomes your chibi's face on every friend's screen (sent as a ~5 KB image
 alongside your activity, and saved on your computer so it survives restarts).
 
+Hover your own dachi and click the crossed-out eye above its name to hide it from your screen (only yours; friends
+still see you, and everyone else's dachi stays). The eye on the bottom-left badge brings it back.
+
 Click the **×** on the `👥 group · N online` badge (bottom-left) to go offline: you leave the group, your
 friends' chibis float away, and your own chibi and the agent NPCs keep running just on your screen. It stays
 offline across restarts until you click **↻** to rejoin.
