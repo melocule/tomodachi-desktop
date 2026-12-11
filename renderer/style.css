@@ -503,25 +503,56 @@ html.dragging body {
   animation: none;
 }
 
-/* Claude finished: hop in place, arms waving, looking at you, until you check the chat. */
+/* Claude finished: hop in place, arms waving, looking at you, until you check the chat.
+   Each hop is one 0.9s cycle, three animations on the same clock:
+     hop      whole dachi: on the ground until 25%, up to the peak at 52%, back down by 78%.
+     crouch   everything but the legs: sinks into the legs (knees bending) by 14%, then springs
+              back up as it leaves the ground at 25%.
+     arms     both swing down with the crouch and up for the airtime, mirror images of each other. */
 .guy.jump:not(.held) {
-  animation: hop 0.55s ease-in-out infinite;
+  animation: hop 0.9s infinite;
+}
+.guy.jump:not(.held) .body :is(.outline, .fill) > :is(.torso, circle),
+.guy.jump:not(.held) .body > :is(.face, .logo, .photo, .face-hit, .sweat) {
+  animation: crouch 0.9s infinite;
+}
+.guy.jump:not(.held) .arm,
+.guy.jump:not(.held) .arm-back {
+  transform-origin: 25px 44.5px; /* the arms' root on the body's center line */
+  animation: crouch 0.9s infinite, wave-front 0.9s infinite;
+}
+.guy.jump:not(.held) .arm-back {
+  animation-name: crouch, wave-back;
 }
 .guy.clickable,
 .guy.clickable .face-hit {
   cursor: pointer;
 }
-.guy.jump .arm,
-.guy.jump .arm-back {
-  animation: wiggle-arm 0.22s ease-in-out infinite alternate;
-  transform-origin: 25px 44.5px;
-}
 .guy.jump .pupils {
   transform: none;
 }
 @keyframes hop {
-  0%, 100% { translate: 0 0; }
-  45% { translate: 0 -16px; }
+  0%, 25% { translate: 0 0; animation-timing-function: ease-out; }
+  52% { translate: 0 -16px; animation-timing-function: ease-in; }
+  78%, 100% { translate: 0 0; }
+}
+/* In the body's own units (the SVG is 70 tall), so 3.2 is about a quarter of the legs. */
+@keyframes crouch {
+  0% { translate: 0 0; animation-timing-function: ease-out; }
+  14% { translate: 0 3.2px; animation-timing-function: ease-in; }
+  25%, 100% { translate: 0 0; }
+}
+/* The front arm points right, so turning clockwise (+) lowers it; the back arm points left, so it
+   turns the other way by the same amount. */
+@keyframes wave-front {
+  0%, 85%, 100% { rotate: 0deg; animation-timing-function: ease-in-out; }
+  14% { rotate: 28deg; animation-timing-function: ease-in-out; }
+  32%, 60% { rotate: -10deg; animation-timing-function: ease-in-out; }
+}
+@keyframes wave-back {
+  0%, 85%, 100% { rotate: 0deg; animation-timing-function: ease-in-out; }
+  14% { rotate: -28deg; animation-timing-function: ease-in-out; }
+  32%, 60% { rotate: 10deg; animation-timing-function: ease-in-out; }
 }
 
 /* ---------- leaving: a ghost with X eyes floats up and fades ---------- */
