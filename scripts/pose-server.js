@@ -1,9 +1,9 @@
-// npm run pose: serves the sleeping pose customizer (renderer/pose.html) on this computer only, and
-// lets its "Set pose" button save the pose into renderer/sleep-pose.js and restart the app.
+// npm run pose: serves the pose customizer (renderer/pose.html) on this computer only, and
+// lets its "Set pose" button save the poses into renderer/poses.js and restart the app.
 //
 // A web page can't write files or restart apps by itself, so this little server does it for the page.
-// It listens on 127.0.0.1 only (nothing else on the network can reach it), and it only takes a
-// pose: a fixed set of numbers, which it writes into the file itself, so nothing it receives ever
+// It listens on 127.0.0.1 only (nothing else on the network can reach it), and it only takes
+// poses: a fixed set of numbers, which it writes into the file itself, so nothing it receives ever
 // becomes code.
 
 const http = require('node:http');
@@ -14,12 +14,13 @@ const { exec, execFile } = require('node:child_process');
 const PORT = Number(process.env.POSE_PORT) || 4789;
 const ROOT = path.join(__dirname, '..');
 const RENDERER = path.join(ROOT, 'renderer');
-const POSE_FILE = path.join(RENDERER, 'sleep-pose.js');
+const POSE_FILE = path.join(RENDERER, 'poses.js');
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 
-// The pose's shape: which parts, and which numbers each one has.
+// The poses' shape: which states, which parts each has, and which numbers each part has.
+const STATES = ['standing', 'sitting', 'sleeping', 'hopping', 'held'];
 const FIELDS = {
   body: ['x', 'y', 'angle'],
   head: ['x', 'y', 'angle'],
@@ -34,29 +35,33 @@ const FIELDS = {
 
 const round = (n) => Math.round(n * 100) / 100;
 
-// The pose as the lines of SLEEP_POSE, or an error message if it isn't one.
-function poseSource(pose) {
-  if (!pose || typeof pose !== 'object') return { error: 'not a pose' };
-  const lines = [];
-  for (const [part, fields] of Object.entries(FIELDS)) {
-    const values = [];
-    for (const field of fields) {
-      const n = pose[part]?.[field];
-      if (typeof n !== 'number' || !Number.isFinite(n) || Math.abs(n) > 1000) {
-        return { error: `${part}.${field} isn't a number` };
+// The poses as the source of POSES, or an error message if they aren't poses.
+function posesSource(poses) {
+  if (!poses || typeof poses !== 'object') return { error: 'not poses' };
+  const blocks = [];
+  for (const state of STATES) {
+    const lines = [];
+    for (const [part, fields] of Object.entries(FIELDS)) {
+      const values = [];
+      for (const field of fields) {
+        const n = poses[state]?.[part]?.[field];
+        if (typeof n !== 'number' || !Number.isFinite(n) || Math.abs(n) > 1000) {
+          return { error: `${state}.${part}.${field} isn't a number` };
+        }
+        values.push(`${field}: ${round(n)}`);
       }
-      values.push(`${field}: ${round(n)}`);
+      lines.push(`    ${part}: { ${values.join(', ')} },`);
     }
-    lines.push(`  ${part}: { ${values.join(', ')} },`);
+    blocks.push(`  ${state}: {\n${lines.join('\n')}\n  },`);
   }
-  return { source: `const SLEEP_POSE = {\n${lines.join('\n')}\n};` };
+  return { source: `const POSES = {\n${blocks.join('\n')}\n};` };
 }
 
-// Swap the SLEEP_POSE object in sleep-pose.js, keeping everything around it (comments, code).
-function savePose(source) {
+// Swap the POSES object in poses.js, keeping everything around it (comments, code).
+function savePoses(source) {
   const text = fs.readFileSync(POSE_FILE, 'utf8');
-  const pattern = /const SLEEP_POSE = \{[\s\S]*?\n\};/;
-  if (!pattern.test(text)) throw new Error("couldn't find SLEEP_POSE in sleep-pose.js");
+  const pattern = /const POSES = \{[\s\S]*?\n\};/;
+  if (!pattern.test(text)) throw new Error("couldn't find POSES in poses.js");
   fs.writeFileSync(POSE_FILE, text.replace(pattern, source));
 }
 
@@ -95,10 +100,10 @@ const server = http.createServer((req, res) => {
       } catch {
         return send(res, 400, { error: 'not JSON' });
       }
-      const { source, error } = poseSource(pose);
+      const { source, error } = posesSource(pose);
       if (error) return send(res, 400, { error });
       try {
-        savePose(source);
+        savePoses(source);
         await restartApp();
         send(res, 200, { ok: true });
       } catch (err) {

@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Sleeping pose customizer</title>
+    <title>Pose customizer</title>
     <link rel="stylesheet" href="style.css" />
     <style>
       /* style.css is written for the see-through overlay; this is an ordinary page. */
@@ -17,23 +17,25 @@
         color: #222;
       }
       main {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-        padding: 16px;
-        align-items: flex-start;
+        padding: 0 16px 16px;
       }
       #stage-wrap {
         position: sticky;
-        top: 16px;
-        flex: 1 1 380px;
+        top: 0;
+        z-index: 20;
+        background: #eef0f3;
+        padding-top: 12px;
+      }
+      #stage-scroll {
+        overflow-x: auto;
+        background: #fff;
+        border-radius: 8px;
       }
       #stage {
         position: relative;
-        height: 125px;
-        zoom: 2.6;
-        background: #fff;
-        border-radius: 3px;
+        width: 330px;
+        height: 115px;
+        zoom: 2.2;
         overflow: hidden;
       }
       #stage::after {
@@ -47,34 +49,45 @@
         background: #e3e6ea;
         border-top: 0.4px dashed #9aa0a8;
       }
-      #stage .guy {
+      /* The dachi's boxes overlap, so only what's drawn catches clicks, not a box's empty space. */
+      #stage .guy,
+      #stage .guy svg.body {
+        pointer-events: none;
+        transition: opacity 0.15s;
+      }
+      #stage .guy svg.body *,
+      #stage .guy .laptop {
+        pointer-events: visiblePainted;
+      }
+      #stage .guy .laptop {
         pointer-events: auto;
-        transition: none;
       }
       #stage .tag {
         opacity: 1;
         visibility: visible;
-        font-size: 5px; /* smaller than in the app, so it fits; only where it sits matters here */
+        font-size: 5px; /* smaller than in the app, so they fit; only where they sit matters here */
         padding: 1px 3px;
       }
-      #sleeper {
-        left: 62px;
-      }
-      #stander {
-        left: 112px;
+      /* The states you aren't editing: faded, and a click picks one. */
+      #stage .guy.unselected {
         opacity: 0.35;
-        pointer-events: none;
+      }
+      #stage .guy.unselected,
+      #stage .guy.unselected * {
+        cursor: pointer;
       }
       #stage .face-hit {
         pointer-events: none;
       }
-      #stage .body :is(.outline, .fill) > *,
-      #stage .body .face {
+      #stage .guy:not(.unselected) .body :is(.outline, .fill, .face) * {
         cursor: move;
       }
       .eye-grab {
         fill: transparent;
         cursor: move;
+      }
+      .guy.unselected .eye-grab {
+        display: none;
       }
       .eye-grab:hover,
       .eye-grab.dragging {
@@ -88,17 +101,23 @@
       }
       .options {
         display: flex;
-        gap: 14px;
-        margin-top: 10px;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        margin: 8px 2px 10px;
       }
-      #panel {
-        flex: 1 1 340px;
-        max-width: 420px;
+      h2 {
+        font-size: 15px;
+        margin: 14px 2px 8px;
+      }
+      #controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 10px;
       }
       fieldset {
         border: 1px solid #d5d9df;
         border-radius: 8px;
-        margin: 0 0 10px;
+        margin: 0;
         padding: 6px 10px 8px;
         background: #fff;
       }
@@ -113,13 +132,17 @@
         align-items: center;
         margin: 2px 0;
       }
+      .row[hidden] {
+        display: none;
+      }
       .row input[type='number'] {
         width: 60px;
       }
       .buttons {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
-        margin: 12px 0 6px;
+        margin: 14px 0 6px;
       }
       button {
         font: inherit;
@@ -156,35 +179,32 @@
   <body>
     <main>
       <div id="stage-wrap">
-        <div id="stage"></div>
-        <p class="hint">
-          Drag a body part to move it (drag anywhere else on the body to move the whole dachi). Drag
-          an eye to move both eyes; they stay mirror images. Sliders do the same, plus turning. The
-          faded dachi shows where standing feet touch the ground.
-        </p>
+        <div id="stage-scroll"><div id="stage"></div></div>
         <div class="options">
-          <label><input type="checkbox" id="breathe" checked /> Breathing</label>
+          <label><input type="checkbox" id="animate" checked /> Animate</label>
           <label><input type="checkbox" id="face-left" /> Facing left</label>
-          <label><input type="checkbox" id="show-stander" checked /> Standing dachi for reference</label>
+          <span class="hint" style="margin: 0">
+            Click a faded dachi to edit that state. Drag a part to move it (anywhere else on the body
+            moves the whole dachi); drag an eye to move both.
+          </span>
         </div>
       </div>
-      <div id="panel">
-        <div id="controls"></div>
-        <div class="buttons">
-          <button class="primary" id="set-pose">Set pose</button>
-          <button id="copy">Copy pose</button>
-          <button id="reset">Reset to the app's pose</button>
-          <span id="copied"></span>
-        </div>
-        <textarea id="output" readonly></textarea>
-        <p class="hint">
-          <b>Set pose</b> saves it into <code>renderer/sleep-pose.js</code> and restarts the app
-          (opened with <code>npm run pose</code>). Or copy it and paste it over
-          <code>SLEEP_POSE</code> in that file yourself.
-        </p>
+      <h2 id="editing"></h2>
+      <div id="controls"></div>
+      <div class="buttons">
+        <button class="primary" id="set-pose">Set pose</button>
+        <button id="copy">Copy poses</button>
+        <button id="reset">Reset this state to the app's pose</button>
+        <span id="copied"></span>
       </div>
+      <textarea id="output" readonly></textarea>
+      <p class="hint">
+        <b>Set pose</b> saves every state's pose into <code>renderer/poses.js</code> and restarts the
+        app (opened with <code>npm run pose</code>). Or copy them and paste over <code>POSES</code> in
+        that file yourself.
+      </p>
     </main>
-    <script src="sleep-pose.js"></script>
+    <script src="poses.js"></script>
     <script src="guys.js"></script>
     <script src="pose.js"></script>
   </body>

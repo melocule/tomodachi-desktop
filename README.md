@@ -65,19 +65,20 @@ npm run demo
 
 This runs two fake friends (Mika, Juno) cycling through every state.
 
-### Tweak the sleeping pose
+### Tweak the poses
 
 ```bash
 npm run pose
 ```
 
 This starts a small helper on your computer (Ctrl+C stops it) and opens a customizer in your browser
-with a big sleeping dachi. Drag any body part to move it, or use
-the sliders to move and turn the whole body, head, torso, each arm and each leg. Drag an eye to move both
-eyes (they stay mirror images), and use the sliders to tilt them and bow them into a curve. Your
-experiment is saved in the browser. When you like it, **Set pose** writes it into
-`renderer/sleep-pose.js` and restarts the app (or **Copy pose** and paste it over `SLEEP_POSE` there
-yourself). The name tag's spot is worked out for you.
+with one dachi per state: standing, sitting at the laptop, sleeping, hopping and held. The one you're
+editing is solid and the others are faded; click a faded one to edit it. Drag any body part to move
+it, or use the sliders to move and turn the whole body, head, torso, each arm and each leg. Drag an eye
+to move both eyes (they stay mirror images) and tilt them with a slider; sleeping dachi's shut eyes can
+also bow into a curve. Your experiment is saved in the browser. When you like it, **Set pose** writes
+every state's pose into `renderer/poses.js` and restarts the app (or **Copy poses** and paste them over
+`POSES` there yourself). Each state's name tag spot is worked out for you.
 
 ### AI agents as NPCs: Claude and Snowflake CoCo
 

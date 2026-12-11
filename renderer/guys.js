@@ -3,16 +3,18 @@
 
 // Every body part is drawn twice, a fat black copy then a fill copy on top, so overlapping
 // parts merge into one silhouette with a single outer outline.
+// Each part sits in its own "pose-*" group: poses.js moves and turns those groups for each state,
+// while animations (walking, typing, breathing, hopping) move the part inside, so the two add up.
 const PARTS = `
-  <rect class="leg leg-l" x="15" y="52" width="9" height="14" rx="4.5"/>
-  <rect class="leg leg-r" x="26" y="52" width="9" height="14" rx="4.5"/>
+  <g class="pose-leg-l"><rect class="leg leg-l" x="15" y="52" width="9" height="14" rx="4.5"/></g>
+  <g class="pose-leg-r"><rect class="leg leg-r" x="26" y="52" width="9" height="14" rx="4.5"/></g>
   <!-- Stubby arms rooted at the body's center line (x=25), tilted up 8 degrees, level with the
        shoulders where the torso meets the head. The torso hides the inner part. -->
-  <g class="arm-back"><rect x="7" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(8 25 44.5)"/></g>
-  <g class="arm"><rect x="25" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 44.5)"/></g>
+  <g class="pose-arm-back"><g class="arm-back"><rect x="7" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(8 25 44.5)"/></g></g>
+  <g class="pose-arm"><g class="arm"><rect x="25" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 44.5)"/></g></g>
   <!-- Torso: round on top (under the head), boxy with small rounded corners at the bottom. -->
-  <path class="torso" d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.5 54 Q36.5 58.5 32 58.5 L18 58.5 Q13.5 58.5 13.5 54 Z"/>
-  <circle cx="25" cy="21" r="18"/>`;
+  <g class="pose-torso"><path class="torso" d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.5 54 Q36.5 58.5 32 58.5 L18 58.5 Q13.5 58.5 13.5 54 Z"/></g>
+  <g class="pose-head"><circle class="head" cx="25" cy="21" r="18"/></g>`;
 
 // Face settings, as percentages. Set PUPIL_WIDTH / EYE_SPACING in .env; tune live with ?tune=1.
 //   pupil: pupil width as a % of the eyelid's width
@@ -36,7 +38,7 @@ function eyeSvg(side) {
   const [y0, y1, peak] = [-0.4 + tilt, -0.4 - tilt, -6.4];
   const lid = (dy) => `${-half} ${y0 + dy} Q0 ${peak + dy} ${half} ${y1 + dy}`;
   return `
-    <g class="eye-${side}">
+    <g class="eye-${side}"><g class="pose-eye">
       <clipPath id="under-lid-${side}-__N__">
         <path d="M-8 12 L-8 ${y0 - 0.95} L${lid(-0.95)} L8 ${y1 - 0.95} L8 12 Z"/>
       </clipPath>
@@ -44,7 +46,7 @@ function eyeSvg(side) {
       <path class="eyelid" d="M${lid(0)}"/>
       <path class="shut-eye" d="M${-half + 1} -0.4 L${half - 1} -0.4"/>
       <path class="x-eye" d="M-2.6 -2.6 L2.6 2.6 M2.6 -2.6 L-2.6 2.6"/>
-    </g>`;
+    </g></g>`;
 }
 
 function applyFace(root) {
@@ -62,15 +64,17 @@ function applyFace(root) {
 }
 
 const CHIBI_SVG = `
-<svg class="body" viewBox="0 0 50 70">
+<svg class="body" viewBox="0 0 50 70"><g class="pose-body">
   <g class="outline">${PARTS}</g>
   <g class="fill">${PARTS}</g>
-  <g class="face">${eyeSvg('l')}${eyeSvg('r')}</g>
-  <g class="logo"></g>
-  <image class="photo" x="9" y="5" width="32" height="32"/>
-  <circle class="face-hit" cx="25" cy="21" r="18" fill="transparent"/>
-  <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
-</svg>`;
+  <g class="pose-torso"><g class="logo"></g></g>
+  <g class="pose-head">
+    <g class="face">${eyeSvg('l')}${eyeSvg('r')}</g>
+    <image class="photo" x="9" y="5" width="32" height="32"/>
+    <circle class="face-hit" cx="25" cy="21" r="18" fill="transparent"/>
+    <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
+  </g>
+</g></svg>`;
 
 // Agents wear a tiny logo on their chest: white lines, no background, centered on the open part of
 // the chest (CHEST): level with where the arms attach, just under the head. Their bodies are already

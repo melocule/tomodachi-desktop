@@ -1,0 +1,146 @@
+// Each state's pose, as numbers. Tweak them live in pose.html (npm run pose): its Set pose button
+// writes them back here and restarts the app.
+//
+// Units are the body drawing's own (its viewBox is 50 wide, 70 tall; the head is 36 across).
+// Each part's x/y moves it within the body drawing (before the whole body is turned), and its angle
+// turns it about its pivot (POSE_PARTS below), in degrees, clockwise. The body's own x/y/angle place
+// the whole drawing, turning about the feet. A pose moves a part's "pose-*" group (see guys.js), so
+// it adds to whatever that state's animations do to the part.
+//
+// eyes: x/y move the left eye (the right one mirrors it), angle tilts the left eye (the right one
+// tilts the other way). curve bows the shut eyes' line (+ arches up, - sags down): only sleeping
+// dachi shut their eyes.
+// tag: where the hover name tag sits (facing right; facing left mirrors it). pose.html works it out
+// from where the body ends up.
+//
+// sleeping: lying on its side. The torso's bottom is rounded (style.css) and the legs are tucked up
+// inside it (they follow the torso's shift; y -11 keeps their feet inside even at the deepest breath).
+const POSES = {
+  standing: {
+    body: { x: 0, y: 0, angle: 0 },
+    head: { x: 0, y: 0, angle: 0 },
+    torso: { x: 0, y: 0, angle: 0 },
+    armRight: { x: 0, y: 0, angle: 0 },
+    armLeft: { x: 0, y: 0, angle: 0 },
+    legRight: { x: 0, y: 0, angle: 0 },
+    legLeft: { x: 0, y: 0, angle: 0 },
+    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    tag: { x: 30, y: 84 },
+  },
+  sitting: {
+    body: { x: 0, y: 0, angle: 0 },
+    head: { x: 0, y: 0, angle: 0 },
+    torso: { x: 0, y: 0, angle: 0 },
+    armRight: { x: 0, y: 0, angle: 0 },
+    armLeft: { x: 0, y: 0, angle: 0 },
+    legRight: { x: 0, y: 0, angle: 0 },
+    legLeft: { x: 0, y: 0, angle: 0 },
+    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    tag: { x: 30.14, y: 84 },
+  },
+  sleeping: {
+    body: { x: -6, y: -11.5, angle: -90 },
+    head: { x: 10.29, y: 2.7, angle: 0 },
+    torso: { x: 3.94, y: 0.6, angle: 0 },
+    armRight: { x: -0.49, y: -6.57, angle: 74 },
+    armLeft: { x: 13.39, y: 6.6, angle: 0 },
+    legRight: { x: 3.94, y: -11, angle: 0 },
+    legLeft: { x: 3.94, y: -11, angle: 0 },
+    eyes: { x: 18.35, y: 6.73, angle: -10, curve: -0.5 },
+    tag: { x: -9.6, y: 60.79 },
+  },
+  hopping: {
+    body: { x: 0, y: 0, angle: 0 },
+    head: { x: 0, y: 0, angle: 0 },
+    torso: { x: 0, y: 0, angle: 0 },
+    armRight: { x: 0, y: 0, angle: 0 },
+    armLeft: { x: 0, y: 0, angle: 0 },
+    legRight: { x: 0, y: 0, angle: 0 },
+    legLeft: { x: 0, y: 0, angle: 0 },
+    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    tag: { x: 30, y: 84 },
+  },
+  held: {
+    body: { x: 0, y: 0, angle: 0 },
+    head: { x: 0, y: 0, angle: 0 },
+    torso: { x: 0, y: 0, angle: 0 },
+    armRight: { x: 0, y: 0, angle: 0 },
+    armLeft: { x: 0, y: 0, angle: 0 },
+    legRight: { x: 0, y: 0, angle: 0 },
+    legLeft: { x: 0, y: 0, angle: 0 },
+    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    tag: { x: 30.14, y: 84 },
+  },
+};
+
+// The states, and which dachi each one applies to (the classes guys.js puts on a dachi).
+// A hopping dachi is standing (walk mode) with .jump; a held one may still have .jump.
+const POSE_STATES = {
+  standing: { label: 'Standing', selector: '.guy:not(.sit, .sleep, .jump, .held)', classes: '' },
+  sitting: { label: 'Sitting', selector: '.guy.sit', classes: 'sit' },
+  sleeping: { label: 'Sleeping', selector: '.guy.sleep', classes: 'sleep' },
+  hopping: { label: 'Hopping', selector: '.guy.jump:not(.held)', classes: 'jump' },
+  held: { label: 'Held', selector: '.guy.held', classes: 'held' },
+};
+
+// What each pose key moves (a pose-* group in guys.js), and the point it turns about.
+const POSE_PARTS = {
+  body: { label: 'Whole body (turns about the feet)', selector: '.pose-body', pivot: [25, 66] },
+  head: { label: 'Head', selector: '.pose-head', pivot: [25, 21] },
+  torso: { label: 'Torso', selector: '.pose-torso', pivot: [25, 47] },
+  armRight: { label: 'Right arm', selector: '.pose-arm', pivot: [25, 44.5] },
+  armLeft: { label: 'Left arm', selector: '.pose-arm-back', pivot: [25, 44.5] },
+  legRight: { label: 'Right leg', selector: '.pose-leg-r', pivot: [30.5, 52] },
+  legLeft: { label: 'Left leg', selector: '.pose-leg-l', pivot: [19.5, 52] },
+};
+
+const round = (n) => Math.round(n * 100) / 100;
+const moves = ({ x, y, angle }) => round(x) !== 0 || round(y) !== 0 || round(angle) !== 0;
+
+function poseCss(state, pose) {
+  const at = POSE_STATES[state].selector;
+  const rules = [];
+  for (const [key, part] of Object.entries(POSE_PARTS)) {
+    if (!moves(pose[key])) continue;
+    const { x, y, angle } = pose[key];
+    rules.push(`${at} ${part.selector} {
+  transform-box: view-box;
+  transform-origin: ${part.pivot[0]}px ${part.pivot[1]}px;
+  translate: ${round(x)}px ${round(y)}px;
+  rotate: ${round(angle)}deg;
+}`);
+  }
+  // Each eye's pose group is centered on the eye, so it turns about the eye's own middle.
+  const { eyes, tag } = pose;
+  if (moves(eyes)) {
+    for (const [side, flip] of [['l', 1], ['r', -1]]) {
+      rules.push(`${at} .eye-${side} .pose-eye {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  translate: ${round(eyes.x * flip)}px ${round(eyes.y)}px;
+  rotate: ${round(eyes.angle * flip)}deg;
+}`);
+    }
+  }
+  if (round(eyes.curve) !== 0) {
+    // A quadratic curve's middle reaches half way to its control point.
+    rules.push(`${at} .shut-eye { d: path("M-4 -0.4 Q0 ${round(-0.4 - 2 * eyes.curve)} 4 -0.4"); }`);
+  }
+  rules.push(`${at} { --tag-x: ${round(tag.x)}px; --tag-y: ${round(tag.y)}px; }
+${at}.left { --tag-x: ${round(60 - tag.x)}px; }`);
+  return rules.join('\n');
+}
+
+function posesCss(poses) {
+  return Object.keys(POSE_STATES)
+    .map((state) => poseCss(state, poses[state]))
+    .join('\n');
+}
+
+// Put the poses on the page (pose.html rewrites this same element as you edit).
+{
+  const style = document.createElement('style');
+  style.id = 'poses';
+  style.textContent = posesCss(POSES);
+  document.head.appendChild(style);
+}

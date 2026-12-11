@@ -184,8 +184,8 @@ body {
 }
 
 /* sleeping (away): lying flat on its side, arms tucked in, eyes shut.
-   Where each part goes (and the shut eyes' shape) comes from sleep-pose.js, which pose.html edits. */
-/* The torso's bottom rounds out into a semicircle (the legs are tucked up inside it, see sleep-pose.js).
+   Where each part goes (and the shut eyes' shape) comes from poses.js, which pose.html edits. */
+/* The torso's bottom rounds out into a semicircle (the legs are tucked up inside it, see poses.js).
    The top half is the same as the awake torso in guys.js; below y=47 the sides give way to a half
    circle the torso's full width across (13.5..36.5, so radius 11.5), reaching the same bottom (58.5). */
 .guy.sleep .torso {
@@ -371,7 +371,7 @@ body {
 
 /* hover name tag: centered over the dachi (not its box, which has room for the laptop on the right),
    a little above its head. The head is centered at x=30px with its top 67px up when upright: 17px
-   of gap. Asleep, sleep-pose.js sets them (pose.html measures where the lying body ends up). */
+   of gap. poses.js sets them for each state (pose.html measures where the body ends up). */
 .guy {
   --tag-x: 30px;
   --tag-y: 84px;
@@ -524,8 +524,7 @@ html.dragging body {
 .guy.jump:not(.held) {
   animation: hop 0.9s infinite;
 }
-.guy.jump:not(.held) .body :is(.outline, .fill) > :is(.torso, circle),
-.guy.jump:not(.held) .body > :is(.face, .logo, .photo, .face-hit, .sweat) {
+.guy.jump:not(.held) .body :is(.torso, .head, .face, .logo, .photo, .face-hit, .sweat) {
   animation: crouch 0.9s infinite;
 }
 .guy.jump:not(.held) .arm,

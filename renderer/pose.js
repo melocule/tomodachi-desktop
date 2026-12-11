@@ -1,48 +1,80 @@
-// pose.html: edit the sleeping pose live. Everything is drawn by the app's own code (guys.js, style.css,
-// and sleep-pose.js's sleepPoseCss), so what you see here is what the app will show.
+// pose.html: edit each state's pose live. Everything is drawn by the app's own code (guys.js,
+// style.css, and poses.js's posesCss), so what you see here is what the app will show.
+//
+// One dachi per state stands on the stage. The one you're editing is solid; the others are faded,
+// and clicking one picks it.
 
-const STORE_KEY = 'tomodachi:sleep-pose';
+const STORE_KEY = 'tomodachi:poses';
 const stage = document.getElementById('stage');
-const poseStyle = document.getElementById('sleep-pose');
+const poseStyle = document.getElementById('poses');
 const clone = (o) => JSON.parse(JSON.stringify(o));
+const STATES = Object.keys(POSE_STATES);
 
-// Start from your last experiment, if any, but only while the app's pose is still the one it started
-// from: once sleep-pose.js changes (Set pose, or an edit to the file), an older experiment would
+// Start from your last experiment, if any, but only while the app's poses are still the ones it
+// started from: once poses.js changes (Set pose, or an edit to the file), an older experiment would
 // quietly undo that change if you set it.
-const BASE = JSON.stringify(SLEEP_POSE);
-let pose = clone(SLEEP_POSE);
+const BASE = JSON.stringify(POSES);
+let poses = clone(POSES);
+let selected = 'sleeping';
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
   if (saved?.base === BASE) {
-    for (const key of Object.keys(pose)) Object.assign(pose[key], saved.pose?.[key]);
+    for (const state of STATES) {
+      for (const key of Object.keys(poses[state])) Object.assign(poses[state][key], saved.poses?.[state]?.[key]);
+    }
+    if (STATES.includes(saved.selected)) selected = saved.selected;
   }
 } catch {}
+const pose = () => poses[selected];
 
-// ---------- the dachi ----------
-function makeDachi(id, className) {
+// ---------- the dachi, one per state ----------
+// Where each one stands on the stage (its box's left edge, in the stage's px), placed so none overlap:
+// the sitting one has its laptop to the right, the sleeping one lies off to the left of its box.
+const LAYOUT = {
+  standing: { left: 8 },
+  sitting: { left: 68 },
+  sleeping: { left: 200 },
+  hopping: { left: 220 },
+  held: { left: 272, lift: 14 },
+};
+const STAGE_WIDTH = 330;
+
+const dachi = {};
+for (const state of STATES) {
   const el = document.createElement('div');
-  el.id = id;
-  el.className = className;
-  el.innerHTML = `<div class="tag"><b>melody</b> · away</div>
-    <div class="rig">${CHIBI_SVG.replaceAll('__N__', id)}</div>`;
+  el.className = `guy ${POSE_STATES[state].classes}`.trim();
+  el.dataset.state = state;
+  el.innerHTML = `<div class="tag"><b>${POSE_STATES[state].label}</b></div>
+    <div class="rig">${CHIBI_SVG.replaceAll('__N__', state)}
+      <div class="laptop"><div class="lid"><div class="screen"></div></div><div class="base"></div></div>
+    </div>`;
   applyFace(el);
   el.style.setProperty('--c', '#f4d27a');
+  el.style.bottom = `${2 + (LAYOUT[state].lift || 0)}px`;
   stage.appendChild(el);
-  return el;
+  dachi[state] = el;
 }
-const sleeper = makeDachi('sleeper', 'guy sleep');
-const stander = makeDachi('stander', 'guy');
 
 // A see-through handle over each eye, so a thin eye line is easy to grab.
-const grabs = {};
-for (const side of ['l', 'r']) {
-  const eye = sleeper.querySelector(`.eye-${side}`);
-  const grab = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-  grab.setAttribute('class', 'eye-grab');
-  grab.setAttribute('r', '3.2');
-  grab.dataset.side = side;
-  eye.appendChild(grab);
-  grabs[side] = grab;
+for (const el of Object.values(dachi)) {
+  for (const side of ['l', 'r']) {
+    const grab = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    grab.setAttribute('class', 'eye-grab');
+    grab.setAttribute('r', '3.2');
+    grab.dataset.side = side;
+    el.querySelector(`.eye-${side} .pose-eye`).appendChild(grab);
+  }
+}
+
+const facingLeft = () => document.getElementById('face-left').checked;
+
+// Facing left mirrors each dachi within its box, so mirror the whole row too: nothing overlaps.
+function place() {
+  for (const state of STATES) {
+    const left = LAYOUT[state].left;
+    dachi[state].style.left = `${facingLeft() ? STAGE_WIDTH - 60 - left : left}px`;
+    dachi[state].classList.toggle('left', facingLeft());
+  }
 }
 
 // ---------- frames ----------
@@ -50,12 +82,11 @@ for (const side of ['l', 'r']) {
 // turned. On screen that frame is turned by the body's angle (and, for the eyes, the head's too) and
 // flipped when facing left, so a slider labelled "right" would go up when the body lies on its side.
 // These convert, so sliders and drags work in screen directions.
-const facingLeft = () => sleeper.classList.contains('left');
 const turn = ([x, y], deg) => {
   const a = (deg * Math.PI) / 180;
   return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 };
-const frameAngle = (key) => pose.body.angle + (key === 'eyes' ? pose.head.angle : 0);
+const frameAngle = (key) => pose().body.angle + (key === 'eyes' ? pose().head.angle : 0);
 function toScreen(key, [x, y]) {
   const [sx, sy] = key === 'body' ? [x, y] : turn([x, y], frameAngle(key));
   return [facingLeft() ? -sx : sx, sy];
@@ -66,51 +97,60 @@ function fromScreen(key, [sx, sy]) {
 }
 
 // ---------- applying ----------
-// (round comes from sleep-pose.js: these are classic scripts sharing one global scope.)
+// (round comes from poses.js: these are classic scripts sharing one global scope.)
 
-// Where the name tag should go: centered over the lying body, the same 17px above it as above a
-// standing dachi's head. Measured facing right with breathing at rest.
-function measureTag() {
-  const anims = sleeper.getAnimations({ subtree: true });
+// Where a state's name tag should go: centered over its body, the same 17px above it as above a
+// standing dachi's head. Measured facing right, with its animations at rest.
+function measureTag(state) {
+  const el = dachi[state];
+  const anims = el.getAnimations({ subtree: true });
   const times = anims.map((a) => a.currentTime);
   anims.forEach((a) => (a.currentTime = 0));
-  const box = sleeper.getBoundingClientRect();
+  const box = el.getBoundingClientRect();
   const unit = box.width / 110; // the .guy box is 110 wide in its own px
-  const body = sleeper.querySelector('.outline').getBoundingClientRect();
+  const body = el.querySelector('.outline').getBoundingClientRect();
   anims.forEach((a, i) => (a.currentTime = times[i]));
   let x = ((body.left + body.right) / 2 - box.left) / unit;
   if (facingLeft()) x = 60 - x;
   return { x: round(x), y: round((box.bottom - body.top) / unit + 17) };
 }
 
-function apply({ from } = {}) {
-  poseStyle.textContent = sleepPoseCss(pose);
-  pose.tag = measureTag();
-  poseStyle.textContent = sleepPoseCss(pose);
-  for (const [side, grab] of Object.entries(grabs)) {
-    grab.setAttribute('cx', side === 'l' ? pose.eyes.x : -pose.eyes.x);
-    grab.setAttribute('cy', pose.eyes.y);
-  }
+function apply({ from, all } = {}) {
+  poseStyle.textContent = posesCss(poses);
+  for (const state of all ? STATES : [selected]) poses[state].tag = measureTag(state);
+  poseStyle.textContent = posesCss(poses);
   for (const control of controls) if (control !== from) control.show();
-  document.getElementById('output').value = poseText();
-  localStorage.setItem(STORE_KEY, JSON.stringify({ base: BASE, pose }));
+  document.getElementById('output').value = posesText();
+  localStorage.setItem(STORE_KEY, JSON.stringify({ base: BASE, poses, selected }));
 }
 
-function poseText() {
+function posesText() {
   const fmt = (o) =>
     `{ ${Object.entries(o)
       .map(([k, v]) => `${k}: ${round(v)}`)
       .join(', ')} }`;
-  return `const SLEEP_POSE = {\n${Object.entries(pose)
-    .map(([k, v]) => `  ${k}: ${fmt(v)},`)
-    .join('\n')}\n};`;
+  const states = STATES.map(
+    (state) =>
+      `  ${state}: {\n${Object.entries(poses[state])
+        .map(([k, v]) => `    ${k}: ${fmt(v)},`)
+        .join('\n')}\n  },`,
+  );
+  return `const POSES = {\n${states.join('\n')}\n};`;
+}
+
+function select(state) {
+  selected = state;
+  for (const s of STATES) dachi[s].classList.toggle('unselected', s !== state);
+  document.getElementById('editing').textContent = `Editing: ${POSE_STATES[state].label}`;
+  // Only sleeping dachi shut their eyes, so only they have a curve to bow.
+  curveRow.hidden = state !== 'sleeping';
+  apply();
 }
 
 // ---------- controls ----------
 // Each row is a slider plus a number box. x/y rows show screen directions (see "frames").
 const GROUPS = [
-  { key: 'body', label: 'Whole body (turns about the feet)', move: 40 },
-  ...Object.entries(SLEEP_PARTS).map(([key, part]) => ({ key, label: part.label, move: 20 })),
+  ...Object.entries(POSE_PARTS).map(([key, part]) => ({ key, label: part.label, move: key === 'body' ? 40 : 20 })),
   { key: 'eyes', label: 'Eyes (drag one; the other mirrors it)', move: 8, eyes: true },
 ];
 const controls = [];
@@ -140,8 +180,10 @@ function addRow(fieldset, { label, min, max, step, get, set }) {
   }
   controls.push(control);
   fieldset.appendChild(row);
+  return row;
 }
 
+let curveRow;
 for (const group of GROUPS) {
   const fieldset = document.createElement('fieldset');
   fieldset.innerHTML = `<legend>${group.label}</legend>`;
@@ -150,11 +192,11 @@ for (const group of GROUPS) {
     min: -move,
     max: move,
     step: group.eyes ? 0.1 : 0.5,
-    get: () => toScreen(key, [pose[key].x, pose[key].y])[i],
+    get: () => toScreen(key, [pose()[key].x, pose()[key].y])[i],
     set: (v) => {
-      const screen = toScreen(key, [pose[key].x, pose[key].y]);
+      const screen = toScreen(key, [pose()[key].x, pose()[key].y]);
       screen[i] = v;
-      [pose[key].x, pose[key].y] = fromScreen(key, screen);
+      [pose()[key].x, pose()[key].y] = fromScreen(key, screen);
     },
   });
   addRow(fieldset, { label: '→ right', ...axis(0) });
@@ -164,68 +206,69 @@ for (const group of GROUPS) {
     min: group.eyes ? -90 : -180,
     max: group.eyes ? 90 : 180,
     step: 1,
-    get: () => pose[key].angle,
-    set: (v) => (pose[key].angle = v),
+    get: () => pose()[key].angle,
+    set: (v) => (pose()[key].angle = v),
   });
   if (group.eyes) {
-    addRow(fieldset, {
+    curveRow = addRow(fieldset, {
       label: 'Curve',
       min: -4,
       max: 4,
       step: 0.1,
-      get: () => pose.eyes.curve,
-      set: (v) => (pose.eyes.curve = v),
+      get: () => pose().eyes.curve,
+      set: (v) => (pose().eyes.curve = v),
     });
   }
   document.getElementById('controls').appendChild(fieldset);
 }
 
-// ---------- dragging ----------
-// Which part a press landed on: an eye handle, else a body part, else the whole body.
+// ---------- clicking and dragging ----------
+// Which part of the selected dachi a press landed on: an eye handle, else a body part, else the
+// whole body (anywhere else on the drawing).
 function partAt(target) {
+  const el = dachi[selected];
+  if (!el.contains(target)) return null;
   if (target.closest('.eye-grab')) return { key: 'eyes', side: target.dataset.side };
-  for (const [key, part] of Object.entries(SLEEP_PARTS)) {
-    const selector = part.selector
-      .split(/,(?![^(]*\))/)
-      .map((s) => `#sleeper ${s.trim()}`)
-      .join(', ');
-    if (target.closest(selector)) return { key };
+  for (const [key, part] of Object.entries(POSE_PARTS)) {
+    if (key !== 'body' && target.closest(part.selector)) return { key };
   }
-  if (target.closest('#sleeper .body')) return { key: 'body' };
+  if (target.closest('svg.body')) return { key: 'body' };
   return null;
 }
 
 let drag = null;
 stage.addEventListener('pointerdown', (e) => {
+  const picked = e.target.closest('.guy.unselected');
+  if (picked) return select(picked.dataset.state);
   const hit = partAt(e.target);
   if (!hit) return;
   e.preventDefault();
   stage.setPointerCapture(e.pointerId);
-  drag = { ...hit, x: e.clientX, y: e.clientY };
-  if (hit.side) grabs[hit.side].classList.add('dragging');
+  drag = { ...hit, x: e.clientX, y: e.clientY, grab: e.target.closest('.eye-grab') };
+  drag.grab?.classList.add('dragging');
 });
 stage.addEventListener('pointermove', (e) => {
   if (!drag) return;
-  const unit = sleeper.getBoundingClientRect().width / 110; // screen px per drawing unit
+  const unit = dachi[selected].getBoundingClientRect().width / 110; // screen px per drawing unit
   const screenMove = [(e.clientX - drag.x) / unit, (e.clientY - drag.y) / unit];
   drag.x = e.clientX;
   drag.y = e.clientY;
   let [dx, dy] = fromScreen(drag.key, screenMove);
-  if (drag.side === 'r') dx = -dx; // pose.eyes is the left eye; the right one is its mirror image
-  pose[drag.key].x += dx;
-  pose[drag.key].y += dy;
+  if (drag.side === 'r') dx = -dx; // the eyes' pose is the left eye's; the right one is its mirror image
+  pose()[drag.key].x += dx;
+  pose()[drag.key].y += dy;
   apply();
 });
 const endDrag = () => {
-  if (drag?.side) grabs[drag.side].classList.remove('dragging');
+  drag?.grab?.classList.remove('dragging');
   drag = null;
 };
 stage.addEventListener('pointerup', endDrag);
 stage.addEventListener('pointercancel', endDrag);
 
 // ---------- options and buttons ----------
-document.getElementById('breathe').addEventListener('change', (e) => {
-  for (const a of sleeper.getAnimations({ subtree: true })) {
+document.getElementById('animate').addEventListener('change', (e) => {
+  for (const a of stage.getAnimations({ subtree: true })) {
     if (e.target.checked) a.play();
     else {
       a.pause();
@@ -233,20 +276,17 @@ document.getElementById('breathe').addEventListener('change', (e) => {
     }
   }
 });
-document.getElementById('face-left').addEventListener('change', (e) => {
-  sleeper.classList.toggle('left', e.target.checked);
-  apply();
-});
-document.getElementById('show-stander').addEventListener('change', (e) => {
-  stander.hidden = !e.target.checked;
+document.getElementById('face-left').addEventListener('change', () => {
+  place();
+  apply({ all: true });
 });
 document.getElementById('reset').addEventListener('click', () => {
-  pose = clone(SLEEP_POSE);
-  localStorage.removeItem(STORE_KEY);
+  poses[selected] = clone(POSES[selected]);
   apply();
 });
-// Set pose: hand the pose to npm run pose's little server (scripts/pose-server.js), which writes it
-// into sleep-pose.js and restarts the app. Opened any other way (say, as a file), there's no server.
+
+// Set pose: hand the poses to npm run pose's little server (scripts/pose-server.js), which writes
+// them into poses.js and restarts the app. Opened any other way (say, as a file), there's no server.
 const setButton = document.getElementById('set-pose');
 if (location.protocol !== 'http:') {
   setButton.disabled = true;
@@ -261,7 +301,7 @@ setButton.addEventListener('click', async () => {
     const res = await fetch('/set-pose', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(pose),
+      body: JSON.stringify(poses),
     });
     const reply = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(reply.error || `HTTP ${res.status}`);
@@ -275,7 +315,7 @@ setButton.addEventListener('click', async () => {
 });
 
 document.getElementById('copy').addEventListener('click', async () => {
-  const text = poseText();
+  const text = posesText();
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -289,4 +329,6 @@ document.getElementById('copy').addEventListener('click', async () => {
   setTimeout(() => (note.textContent = ''), 1500);
 });
 
-apply();
+place();
+select(selected);
+apply({ all: true });
