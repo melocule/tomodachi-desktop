@@ -1,5 +1,6 @@
 // Figures out what *you* are doing right now, as a small JSON blob that's safe to share.
-// Only the app's name and icon and the website's hostname leave your machine, never full URLs or titles.
+// Only the app's name and icon, and the website's hostname and icon, leave your machine; never full
+// URLs or page titles.
 const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -34,6 +35,57 @@ async function frontApp() {
   return m ? m[1] : '';
 }
 
+// Converts an image file to a small PNG data URL with sips ('' if it can't).
+async function toPngDataUrl(file, size) {
+  const out = path.join(os.tmpdir(), `tomodachi-icon-${process.pid}-${Date.now()}.png`);
+  await run('sips', ['-s', 'format', 'png', '--resampleHeightWidthMax', String(size), file, '--out', out]);
+  try {
+    const png = fs.readFileSync(out);
+    fs.unlinkSync(out);
+    return `data:image/png;base64,${png.toString('base64')}`;
+  } catch {
+    return '';
+  }
+}
+
+// Downloads an image (an icon, so small) into a temp file; '' if it isn't one.
+async function download(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(3000), redirect: 'follow' });
+    const type = res.headers.get('content-type') || '';
+    if (!res.ok || type.includes('html') || type.includes('svg')) return '';
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length || buf.length > 500_000) return '';
+    const file = path.join(os.tmpdir(), `tomodachi-dl-${process.pid}-${Date.now()}`);
+    fs.writeFileSync(file, buf);
+    return file;
+  } catch {
+    return '';
+  }
+}
+
+// A website's own tab icon (favicon) as a PNG data URL, or ''. Tries /favicon.ico, then the icon
+// the home page declares. Only you contact the site (you're on it anyway); friends get the picture.
+async function siteIcon(host) {
+  const candidates = [`https://${host}/favicon.ico`];
+  try {
+    const res = await fetch(`https://${host}/`, { signal: AbortSignal.timeout(3000) });
+    const html = (await res.text()).slice(0, 300_000);
+    for (const tag of html.match(/<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]*>/gi) || []) {
+      const href = tag.match(/href=["']([^"']+)["']/i)?.[1];
+      if (href && !/\.svg(\?|$)/i.test(href)) candidates.push(new URL(href, res.url).href);
+    }
+  } catch {}
+  for (const url of candidates) {
+    const file = await download(url);
+    if (!file) continue;
+    const icon = await toPngDataUrl(file, 32);
+    fs.rmSync(file, { force: true });
+    if (icon) return icon;
+  }
+  return '';
+}
+
 // Is an app with this name running?
 async function isRunning(name) {
   return (await run('lsappinfo', ['find', `name=${name}`])).includes('ASN:');
@@ -54,15 +106,7 @@ async function appIcon(appPath) {
   let file = await run('plutil', ['-extract', 'CFBundleIconFile', 'raw', '-o', '-', `${appPath}/Contents/Info.plist`]);
   if (!file || file.includes('error')) return '';
   if (!file.endsWith('.icns')) file += '.icns';
-  const out = path.join(os.tmpdir(), `tomodachi-icon-${process.pid}.png`);
-  await run('sips', ['-s', 'format', 'png', '--resampleHeightWidthMax', '40', `${appPath}/Contents/Resources/${file}`, '--out', out]);
-  try {
-    const png = fs.readFileSync(out);
-    fs.unlinkSync(out);
-    return `data:image/png;base64,${png.toString('base64')}`;
-  } catch {
-    return '';
-  }
+  return toPngDataUrl(`${appPath}/Contents/Resources/${file}`, 40);
 }
 
 // Returns { url, incognito }. The first call per browser triggers a one-time macOS
@@ -120,4 +164,4 @@ async function detect() {
   return { kind: 'app', app, label: `using ${app}`, path: await frontAppPath() };
 }
 
-module.exports = { detect, frontApp, appIcon, isRunning };
+module.exports = { detect, frontApp, appIcon, siteIcon, isRunning };

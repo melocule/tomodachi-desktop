@@ -128,10 +128,9 @@ function screenFor(activity, color) {
       return `<div class="zoom">${cells.join('')}</div>`;
     }
     case 'web': {
-      const host = activity.host || '';
-      if (SITE_ICONS[host]) return SITE_ICONS[host];
-      if (host) return `<img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico" alt="">`;
-      return tile('🌐', '#333');
+      // The site's own tab icon, sent along by its owner's desktop app; else a drawn logo or a globe.
+      if (safeImage(activity.icon)) return `<img class="app-icon" src="${activity.icon}" alt="">`;
+      return SITE_ICONS[activity.host || ''] || tile('🌐', '#333');
     }
     case 'app': {
       // The app's real icon, sent along by its owner's desktop app.

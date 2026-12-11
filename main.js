@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const { app, BrowserWindow, screen, ipcMain, powerMonitor, systemPreferences } = require('electron');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
-const { detect, frontApp, appIcon, isRunning } = require('./activity');
+const { detect, frontApp, appIcon, siteIcon, isRunning } = require('./activity');
 const calendar = require('./calendar');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
@@ -118,11 +118,18 @@ app.whenReady().then(() => {
     if (!icons.has(appPath)) icons.set(appPath, await appIcon(appPath));
     return icons.get(appPath);
   };
+  // Websites' own tab icons, fetched once per site.
+  const siteIcons = new Map();
+  const siteIconFor = async (host) => {
+    if (!siteIcons.has(host)) siteIcons.set(host, await siteIcon(host));
+    return siteIcons.get(host);
+  };
 
   let last = '';
   const tick = async () => {
     const activity = locked ? { kind: 'away' } : await detect();
     if (activity.path) activity.icon = await iconFor(activity.path);
+    if (activity.kind === 'web' && activity.host) activity.icon = await siteIconFor(activity.host);
     delete activity.path; // never share where things live on your disk
     const json = JSON.stringify(activity);
     if (json !== last && !win.isDestroyed()) {
