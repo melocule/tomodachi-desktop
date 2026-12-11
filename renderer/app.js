@@ -184,11 +184,11 @@ if (inElectron) {
 const WAKE_HOP_MS = 1200; // the hop when one wakes up
 const STAY_AWAKE_MS = 30000; // how long it stays up once you leave its app
 const AGENTS = [
-  { id: 'claude', name: 'Claude', color: '#d97757', app: 'Claude' },
-  { id: 'coco', name: 'CoCo', color: '#29b5e8', app: 'Cortex Code' },
+  { id: 'claude', name: 'Claude', color: '#d97757', app: 'Claude', logo: 'claude' },
+  { id: 'coco', name: 'CoCo', color: '#29b5e8', app: 'Cortex Code', logo: 'snowflake' },
 ];
 
-function makeAgentNpc({ id, name, color, app }) {
+function makeAgentNpc({ id, name, color, app, logo }) {
   const views = {
     thinking: { kind: 'app', app, label: 'thinking…' },
     done: { kind: 'idle', label: 'done! check the chat', done: true },
@@ -196,7 +196,7 @@ function makeAgentNpc({ id, name, color, app }) {
     waking: { kind: 'idle', label: 'awake!', done: true },
     awake: { kind: 'idle', label: 'ready when you are' },
   };
-  const bot = { name, color, npc: true, activity: views.idle };
+  const bot = { name, color, npc: true, logo, activity: views.idle };
   bots.set(`npc-${id}`, bot);
   let runningKnown = false;
   let reported = 'idle'; // what the agent's hooks last said: thinking, done or idle

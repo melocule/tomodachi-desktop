@@ -65,10 +65,27 @@ const CHIBI_SVG = `
   <g class="outline">${PARTS}</g>
   <g class="fill">${PARTS}</g>
   <g class="face">${eyeSvg('l')}${eyeSvg('r')}</g>
+  <g class="logo"></g>
   <image class="photo" x="9" y="5" width="32" height="32"/>
   <circle class="face-hit" cx="25" cy="21" r="18" fill="transparent"/>
   <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
 </svg>`;
+
+// Agents wear a tiny logo on their chest: white lines, no background, centered on the open part of
+// the torso below the head (CHEST). Their bodies are already in the brand color, so white shows up.
+const CHEST = { x: 25, y: 51 };
+const rays = (n, inner, outer, branch = 0) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (i * 2 * Math.PI) / n - Math.PI / 2;
+    const at = (r, da = 0) => `${(CHEST.x + r * Math.cos(a + da)).toFixed(2)} ${(CHEST.y + r * Math.sin(a + da)).toFixed(2)}`;
+    // A snowflake arm gets a little V near its tip.
+    const v = branch ? `M${at(outer * 0.62)} L${at(outer * 0.9, branch)} M${at(outer * 0.62)} L${at(outer * 0.9, -branch)}` : '';
+    return `M${at(inner)} L${at(outer)} ${v}`;
+  }).join(' ');
+const LOGOS = {
+  claude: `<path d="${rays(10, 0.9, 4.4)}"/>`, // a starburst
+  snowflake: `<path d="${rays(6, 0, 4.6, 0.42)}"/>`,
+};
 
 // Logos for the headline examples; everything else falls back to the site's favicon or a letter tile.
 const YOUTUBE =
@@ -299,8 +316,13 @@ class Guy {
     this.nextDecision = now + 1500; // stand there a moment before wandering off
   }
 
-  update({ name, color: requested, activity, face, npc, typing }) {
+  update({ name, color: requested, activity, face, npc, typing, logo }) {
     this.el.classList.toggle('typing', Boolean(typing));
+    const badge = LOGOS[logo] || '';
+    if (badge !== this.badge) {
+      this.badge = badge;
+      this.el.querySelector('.logo').innerHTML = badge;
+    }
     // NPCs (like Claude) keep their own color; people get one from the palette.
     const color = npc ? requested : bodyColor(name, requested);
     this.el.style.setProperty('--c', color);
