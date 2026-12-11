@@ -3,28 +3,23 @@
 //
 // Units are the body drawing's own (its viewBox is 50 wide, 70 tall; the head is 36 across).
 // Each part's x/y moves it within the body drawing (before the whole body is turned), and its angle
-// turns it about its pivot (PIVOTS below), in degrees, clockwise. The body's own x/y/angle place
-// the whole drawing, turning about the feet.
+// turns it about its pivot (SLEEP_PARTS below), in degrees, clockwise. The body's own x/y/angle
+// place the whole drawing, turning about the feet.
+//
+// eyes: x/y move the left eye (the right one mirrors it), angle tilts the left eye (the right one
+// tilts the other way), curve bows the line (+ arches up, - sags down).
+// tag: where the hover name tag sits while asleep (facing right; facing left mirrors it). pose.html
+// works it out from where the body ends up.
 const SLEEP_POSE = {
-  // A quarter turn about the feet puts the body's left side (x=13.5) on the ground; the lift puts it
-  // level with where standing feet touch down (y=66): 77.5 - 66 = 11.5.
   body: { x: -6, y: -11.5, angle: -90 },
-  // The head is wider than the torso: shifted over so its edge lines up with the torso's, both rest
-  // on the ground.
-  head: { x: 6.5, y: 0, angle: 0 },
-  torso: { x: 0, y: 0, angle: 0 },
-  // Arms slide in toward the body's center line: the top arm all the way into the torso, the one
-  // underneath until it's flush with the ground.
-  armRight: { x: -7, y: 0, angle: 0 },
-  armLeft: { x: 6.5, y: 0, angle: 0 },
-  legRight: { x: 0, y: 0, angle: 0 },
-  legLeft: { x: 0, y: 0, angle: 0 },
-  // Both shut eyes: x/y move the left eye (the right one mirrors it), angle tilts the left eye
-  // (the right one tilts the other way), curve bows the line (+ arches up, - sags down).
-  eyes: { x: 0, y: 0, angle: 0, curve: 0 },
-  // Where the hover name tag sits while asleep (facing right; facing left mirrors it). pose.html
-  // works these out for you from where the body ends up.
-  tag: { x: -7, y: 57 },
+  head: { x: 10.29, y: 2.7, angle: 0 },
+  torso: { x: 3.94, y: 0.6, angle: 0 },
+  armRight: { x: -0.49, y: -6.57, angle: 74 },
+  armLeft: { x: 13.39, y: 6.6, angle: 0 },
+  legRight: { x: 3.92, y: 1.15, angle: 30 },
+  legLeft: { x: 3, y: 0.05, angle: 9 },
+  eyes: { x: 18.35, y: 6.73, angle: -10, curve: -0.5 },
+  tag: { x: -5.39, y: 60.79 },
 };
 
 // What each part is in the drawing, and the point it turns about.
