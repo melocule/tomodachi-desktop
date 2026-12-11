@@ -132,6 +132,19 @@
         align-items: center;
         margin: 2px 0;
       }
+      #editing {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #show-all {
+        font-size: 12px;
+        font-weight: normal;
+      }
+      fieldset[hidden],
+      #show-all[hidden] {
+        display: none;
+      }
       .row[hidden] {
         display: none;
       }
@@ -184,12 +197,15 @@
           <label><input type="checkbox" id="animate" checked /> Animate</label>
           <label><input type="checkbox" id="face-left" /> Facing left</label>
           <span class="hint" style="margin: 0">
-            Click a faded dachi to edit that state. Drag a part to move it (anywhere else on the body
-            moves the whole dachi); drag an eye to move both.
+            Click a faded dachi to edit that state. Click or drag a part to show just its controls
+            (click empty space or press Esc to show them all); drag an eye to move both.
           </span>
         </div>
       </div>
-      <h2 id="editing"></h2>
+      <h2 id="editing">
+        <span id="editing-label"></span>
+        <button id="show-all" hidden>Show all parts</button>
+      </h2>
       <div id="controls"></div>
       <div class="buttons">
         <button class="primary" id="set-pose">Set pose</button>

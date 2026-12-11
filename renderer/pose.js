@@ -142,7 +142,7 @@ function posesText() {
 function select(state) {
   selected = state;
   for (const s of STATES) dachi[s].classList.toggle('unselected', s !== state);
-  document.getElementById('editing').textContent = `Editing: ${POSE_STATES[state].label}`;
+  focusPart(null);
   // Only sleeping dachi shut their eyes, so only they have a curve to bow.
   curveRow.hidden = state !== 'sleeping';
   apply();
@@ -187,6 +187,7 @@ function addRow(fieldset, { label, min, max, step, get, set }) {
 let curveRow;
 for (const group of GROUPS) {
   const fieldset = document.createElement('fieldset');
+  fieldset.dataset.key = group.key;
   fieldset.innerHTML = `<legend>${group.label}</legend>`;
   const { key, move } = group;
   const axis = (i) => ({
@@ -223,6 +224,26 @@ for (const group of GROUPS) {
   document.getElementById('controls').appendChild(fieldset);
 }
 
+// ---------- focusing one part ----------
+// Clicking a part of the selected dachi shows only that part's controls; clicking empty stage,
+// pressing Esc or "Show all parts" shows them all again.
+let focused = null;
+const showAll = document.getElementById('show-all');
+function focusPart(key) {
+  focused = key;
+  const label = key && GROUPS.find((g) => g.key === key).label.replace(/ \(.*/, '');
+  document.getElementById('editing-label').textContent =
+    `Editing: ${POSE_STATES[selected].label}${label ? ` › ${label}` : ''}`;
+  showAll.hidden = !key;
+  for (const fieldset of document.querySelectorAll('#controls fieldset')) {
+    fieldset.hidden = Boolean(key) && fieldset.dataset.key !== key;
+  }
+}
+showAll.addEventListener('click', () => focusPart(null));
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') focusPart(null);
+});
+
 // ---------- clicking and dragging ----------
 // Which part of the selected dachi a press landed on: an eye handle, else a body part, else the
 // whole body (anywhere else on the drawing).
@@ -242,7 +263,8 @@ stage.addEventListener('pointerdown', (e) => {
   const picked = e.target.closest('.guy.unselected');
   if (picked) return select(picked.dataset.state);
   const hit = partAt(e.target);
-  if (!hit) return;
+  if (!hit) return focusPart(null);
+  focusPart(hit.key);
   e.preventDefault();
   stage.setPointerCapture(e.pointerId);
   drag = { ...hit, x: e.clientX, y: e.clientY, grab: e.target.closest('.eye-grab') };
