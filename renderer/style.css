@@ -92,7 +92,7 @@ body {
 }
 @keyframes shuffle {
   0% { transform: translate(0, 0); }
-  25% { transform: translate(1.3px, -1.1px); }
+  25% { transform: translate(1.3px, 0); }
   50% { transform: translate(0, 0); }
   75% { transform: translate(-1.3px, 0); }
   100% { transform: translate(0, 0); }
@@ -192,6 +192,10 @@ body {
 .screen img {
   width: 20px;
   height: 20px;
+}
+.screen img.app-icon {
+  width: 24px;
+  height: 24px;
 }
 .tile {
   font-size: 15px;
@@ -397,4 +401,49 @@ html.dragging body {
 @keyframes hop {
   0%, 100% { translate: 0 0; }
   45% { translate: 0 -16px; }
+}
+
+/* ---------- leaving: a ghost with X eyes floats up and fades ---------- */
+.body .x-eye {
+  display: none;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.guy.ghost {
+  pointer-events: none;
+  z-index: 5;
+  animation: ghost-away 3.2s ease-in forwards;
+}
+.guy.ghost .x-eye {
+  display: inline;
+}
+.guy.ghost .pupils,
+.guy.ghost .eyelid,
+.guy.ghost .laptop,
+.guy.ghost .tag,
+.guy.ghost .zzz,
+.guy.ghost .sweat,
+.guy.ghost .photo {
+  display: none;
+}
+.guy.ghost.has-face .face {
+  display: inline; /* ghosts get the drawn face back, X eyes and all */
+}
+.guy.ghost .leg {
+  animation: ghost-legs 0.6s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+@keyframes ghost-away {
+  0% { translate: 0 0; opacity: 0.95; }
+  25% { translate: -6px -45px; }
+  50% { translate: 6px -110px; opacity: 0.7; }
+  75% { translate: -5px -180px; opacity: 0.35; }
+  100% { translate: 3px -250px; opacity: 0; }
+}
+@keyframes ghost-legs {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(10deg); }
 }

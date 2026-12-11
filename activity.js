@@ -1,6 +1,9 @@
 // Figures out what *you* are doing right now, as a small JSON blob that's safe to share.
-// Only the app name and the website's hostname leave your machine, never full URLs or titles.
+// Only the app's name and icon and the website's hostname leave your machine, never full URLs or titles.
 const { execFile } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { powerMonitor } = require('electron');
 const calendar = require('./calendar');
 
@@ -29,6 +32,37 @@ async function frontApp() {
   const out = await run('lsappinfo', ['info', '-only', 'name', asn]);
   const m = out.match(/"LSDisplayName"="(.*)"/);
   return m ? m[1] : '';
+}
+
+// Is an app with this name running?
+async function isRunning(name) {
+  return (await run('lsappinfo', ['find', `name=${name}`])).includes('ASN:');
+}
+
+// Where the front app lives on disk (for its icon); '' if unknown.
+async function frontAppPath() {
+  const asn = await run('lsappinfo', ['front']);
+  if (!asn) return '';
+  const out = await run('lsappinfo', ['info', '-only', 'bundlepath', asn]);
+  const m = out.match(/"LSBundlePath"="(.*)"/);
+  return m ? m[1] : '';
+}
+
+// An app's icon as a small PNG data URL, or '' if it has no .icns file (e.g. some system apps).
+// Uses plutil + sips in child processes: Electron's own icon APIs can hang the whole app on macOS.
+async function appIcon(appPath) {
+  let file = await run('plutil', ['-extract', 'CFBundleIconFile', 'raw', '-o', '-', `${appPath}/Contents/Info.plist`]);
+  if (!file || file.includes('error')) return '';
+  if (!file.endsWith('.icns')) file += '.icns';
+  const out = path.join(os.tmpdir(), `tomodachi-icon-${process.pid}.png`);
+  await run('sips', ['-s', 'format', 'png', '--resampleHeightWidthMax', '40', `${appPath}/Contents/Resources/${file}`, '--out', out]);
+  try {
+    const png = fs.readFileSync(out);
+    fs.unlinkSync(out);
+    return `data:image/png;base64,${png.toString('base64')}`;
+  } catch {
+    return '';
+  }
 }
 
 // Returns { url, incognito }. The first call per browser triggers a one-time macOS
@@ -82,7 +116,8 @@ async function detect() {
   // A calendar meeting wins over whatever random app is in front.
   if (meeting) return { kind: 'meeting', app, label: 'in a meeting' };
   if (!app || app === 'Finder' || app === 'loginwindow') return { kind: 'idle' };
-  return { kind: 'app', app, label: `using ${app}` };
+  // path is only for looking up the icon in main.js; it's removed before anything is shared.
+  return { kind: 'app', app, label: `using ${app}`, path: await frontAppPath() };
 }
 
-module.exports = { detect, frontApp };
+module.exports = { detect, frontApp, appIcon, isRunning };

@@ -42,6 +42,7 @@ function eyeSvg(side) {
       </clipPath>
       <g clip-path="url(#under-lid-${side}-__N__)"><g class="pupils"><ellipse cx="0" cy="0.2"/></g></g>
       <path class="eyelid" d="M${lid(0)}"/>
+      <path class="x-eye" d="M-2.6 -2.6 L2.6 2.6 M2.6 -2.6 L-2.6 2.6"/>
     </g>`;
 }
 
@@ -110,6 +111,11 @@ function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+// Pictures from other people's apps: accept only an embedded image, never a URL to fetch.
+function safeImage(src) {
+  return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(src || '');
+}
+
 function screenFor(activity, color) {
   switch (activity.kind) {
     case 'meeting': {
@@ -128,6 +134,8 @@ function screenFor(activity, color) {
       return tile('🌐', '#333');
     }
     case 'app': {
+      // The app's real icon, sent along by its owner's desktop app.
+      if (safeImage(activity.icon)) return `<img class="app-icon" src="${activity.icon}" alt="">`;
       const [t, c] = APP_ICONS[activity.app] || [escapeHtml((activity.app || '?').slice(0, 2)), '#555'];
       return tile(t, c);
     }
@@ -226,6 +234,11 @@ class Guy {
       // Still holding the laptop if they were sitting at it: that arm keeps hold of it.
       this.el.classList.toggle('carrying', this.mode === 'sit');
       this.setMode('held');
+      // Picking it up changes its pose (a sleeper stands up), so hold it by where the head is now.
+      const head = this.el.querySelector('.face-hit').getBoundingClientRect();
+      const at = toGround({ clientX: head.left + head.width / 2, clientY: head.top + head.height / 2 }, this.el);
+      this.press.dx = at.x - this.x;
+      this.press.dUp = at.up - this.lift;
     }
     this.x = Math.min(Math.max(p.x - this.press.dx, 0), window.innerWidth - 60);
     this.lift = Math.max(0, p.up - this.press.dUp);
@@ -267,7 +280,7 @@ class Guy {
     const color = npc ? requested : bodyColor(name, requested);
     this.el.style.setProperty('--c', color);
     // Faces come from other people's apps: accept only an embedded image, never a URL to fetch.
-    const safeFace = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(face || '') ? face : '';
+    const safeFace = safeImage(face) ? face : '';
     if (safeFace !== this.face) {
       this.face = safeFace;
       this.el.querySelector('.photo').setAttribute('href', safeFace);
@@ -357,6 +370,24 @@ class Guy {
   place() {
     this.el.style.left = `${this.x}px`;
     this.el.style.bottom = `${GROUND + this.lift}px`;
+  }
+
+  // Leaving (their app quit): a pale ghost with X eyes floats up and fades, then it's gone.
+  ghost() {
+    if (held === this) {
+      held = null;
+      document.documentElement.classList.remove('dragging');
+      captureMouse(false);
+    }
+    this.el.classList.remove('walk', 'sit', 'sleep', 'jump', 'held', 'carrying', 'clickable', 'incognito');
+    this.el.classList.add('ghost');
+    // Colors are set on the element itself, so the ghost's pale ones have to be too.
+    this.el.style.setProperty('--c', '#f4f6ff');
+    this.el.style.setProperty('--line', '#9aa0b8');
+    this.el.addEventListener('animationend', (e) => {
+      if (e.animationName === 'ghost-away') this.remove();
+    });
+    setTimeout(() => this.remove(), 6000); // in case the animation never ends (e.g. hidden window)
   }
 
   remove() {

@@ -10,4 +10,5 @@ contextBridge.exposeInMainWorld('tomodachi', {
   onAgentStatus: (cb) => ipcRenderer.on('agent-status', (_e, id, state) => cb(id, state)),
   onAgentFront: (cb) => ipcRenderer.on('agent-front', (_e, id, front) => cb(id, front)),
   focusAgent: (id) => ipcRenderer.send('focus-agent', id),
+  onAgentRunning: (cb) => ipcRenderer.on('agent-running', (_e, id, running) => cb(id, running)),
 });

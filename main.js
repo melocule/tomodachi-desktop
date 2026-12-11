@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const { app, BrowserWindow, screen, ipcMain, powerMonitor, systemPreferences } = require('electron');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
-const { detect, frontApp } = require('./activity');
+const { detect, frontApp, appIcon, isRunning } = require('./activity');
 const calendar = require('./calendar');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
@@ -112,20 +112,35 @@ app.whenReady().then(() => {
   powerMonitor.on('lock-screen', () => { locked = true; });
   powerMonitor.on('unlock-screen', () => { locked = false; });
 
+  // App icons as small PNG data URLs, so friends see the real icon on your chibi's laptop.
+  const icons = new Map();
+  const iconFor = async (appPath) => {
+    if (!icons.has(appPath)) icons.set(appPath, await appIcon(appPath));
+    return icons.get(appPath);
+  };
+
   let last = '';
   const tick = async () => {
     const activity = locked ? { kind: 'away' } : await detect();
+    if (activity.path) activity.icon = await iconFor(activity.path);
+    delete activity.path; // never share where things live on your disk
     const json = JSON.stringify(activity);
     if (json !== last && !win.isDestroyed()) {
       last = json;
       win.webContents.send('activity', activity);
     }
   };
-  const watch = new Map(AGENTS.map((a) => [a.id, { last: '', seenAt: 0, wasFront: null }]));
+  const watch = new Map(AGENTS.map((a) => [a.id, { last: '', seenAt: 0, wasFront: null, wasRunning: null }]));
   const agentTick = async () => {
     const front = await frontApp();
     for (const agent of AGENTS) {
       const w = watch.get(agent.id);
+      // Quitting the agent's app sends its chibi off as a ghost; reopening brings it back.
+      const running = await isRunning(agent.app);
+      if (running !== w.wasRunning && !win.isDestroyed()) {
+        w.wasRunning = running;
+        win.webContents.send('agent-running', agent.id, running);
+      }
       const isFront = front === agent.app;
       // Switching to the agent's app wakes its chibi (like clicking it); it stays up while you're there.
       if (isFront !== w.wasFront && !win.isDestroyed()) {
@@ -152,9 +167,17 @@ app.whenReady().then(() => {
     }
   };
 
+  // Copy the page's warnings and errors into tomodachi.log, where they're otherwise invisible.
+  win.webContents.on('did-fail-load', (_e, code, desc) => console.error('[page] failed to load:', code, desc));
+  win.webContents.on('render-process-gone', (_e, d) => console.error('[page] crashed:', JSON.stringify(d)));
+  win.webContents.on('console-message', (e) => {
+    if (e.level === 'warning' || e.level === 'error') {
+      console.error(`[page ${e.level}] ${e.message} (${String(e.sourceId).split('/').pop()}:${e.lineNumber})`);
+    }
+  });
   win.webContents.on('did-finish-load', () => {
     last = '';
-    for (const w of watch.values()) Object.assign(w, { last: '', wasFront: null });
+    for (const w of watch.values()) Object.assign(w, { last: '', wasFront: null, wasRunning: null });
     tick();
     agentTick();
   });

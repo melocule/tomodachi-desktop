@@ -21,6 +21,7 @@ const statusEl = document.getElementById('status');
 const guys = new Map(); // id -> Guy
 let friends = new Map(); // id -> { name, color, activity }
 const bots = new Map();
+const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
 
 function render() {
   const everyone = new Map([[me.id, me], ...friends, ...bots]);
@@ -34,7 +35,9 @@ function render() {
   }
   for (const [id, guy] of guys) {
     if (!everyone.has(id)) {
-      guy.remove();
+      // Left (quit their app): float away as a ghost, unless it should just quietly not be there.
+      if (vanishQuietly.delete(id)) guy.remove();
+      else guy.ghost();
       guys.delete(id);
     }
   }
@@ -60,8 +63,9 @@ if (supabaseUrl && supabaseKey && window.supabase) {
       }
       render();
     })
-    .subscribe((status) => {
+    .subscribe((status, err) => {
       if (status === 'SUBSCRIBED') publish();
+      else console.warn(`Supabase channel ${status}`, err?.message || '');
       render();
     });
 }
@@ -106,6 +110,7 @@ function makeAgentNpc({ id, name, color, app }) {
   };
   const bot = { name, color, npc: true, activity: views.idle };
   bots.set(`npc-${id}`, bot);
+  let runningKnown = false;
   let reported = 'idle'; // what the agent's hooks last said: thinking, done or idle
   let front = false; // is the agent's app the active window?
   let awakeUntil = 0;
@@ -152,6 +157,14 @@ function makeAgentNpc({ id, name, color, app }) {
       window.tomodachi?.focusAgent(id);
       wake();
     },
+    // Its app quit: off it floats as a ghost. Reopened: back it comes. (Not open at launch: just absent.)
+    setRunning(running) {
+      if (!running && !runningKnown) vanishQuietly.add(`npc-${id}`);
+      runningKnown = true;
+      if (running) bots.set(`npc-${id}`, bot);
+      else bots.delete(`npc-${id}`);
+      render();
+    },
   };
 }
 
@@ -163,6 +176,7 @@ document.addEventListener('npc-click', ({ detail: guyId }) => {
 if (inElectron) {
   window.tomodachi.onAgentStatus((id, state) => agentNpcs.get(id)?.setStatus(state));
   window.tomodachi.onAgentFront((id, isFront) => agentNpcs.get(id)?.setFront(isFront));
+  window.tomodachi.onAgentRunning((id, running) => agentNpcs.get(id)?.setRunning(running));
 } else {
   // In a browser there are no agents to watch: act it out, each on its own rhythm.
   const cycle = [['thinking', 9000], ['done', 5000], ['idle', 8000]];
@@ -203,6 +217,16 @@ if (demo) {
       render();
     }, 9000 + i * 2500);
   });
+  // Now and then Juno quits the app (floats off as a ghost) and comes back.
+  const juno = bots.get('bot-Juno');
+  setInterval(() => {
+    bots.delete('bot-Juno');
+    render();
+    setTimeout(() => {
+      bots.set('bot-Juno', juno);
+      render();
+    }, 7000);
+  }, 35000);
   // Outside Electron (e.g. opened in a browser) there's no detector, so cycle "me" too.
   if (!inElectron) {
     let step = 0;
