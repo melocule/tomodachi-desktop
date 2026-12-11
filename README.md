@@ -53,23 +53,28 @@ npm run demo
 
 This runs two fake friends (Mika, Juno) cycling through every state.
 
-### Claude, as an NPC
+### AI agents as NPCs: Claude and Snowflake CoCo
 
-An orange **Claude** chibi types while Claude Code is working, then hops up and down when it finishes
-(or needs your permission) until you switch to the Claude app. Claude Code tells it what's happening
-through [hooks](https://docs.anthropic.com/en/docs/claude-code/hooks) that run
-`scripts/claude-hook.sh`, which writes `~/.tomodachi/claude.json`. Add this to `~/.claude/settings.json`
-(use the full path to your copy of the script):
+An orange **Claude** chibi and a blue **CoCo** (Snowflake Cortex Code) chibi type while their agent is
+working, hop when it finishes (or needs your permission) until you switch to its app, and nap otherwise.
+Click one, or switch to its app, to wake it. The agents report through hooks that run
+`scripts/claude-hook.sh <thinking|done> <claude|coco>`, which writes `~/.tomodachi/<agent>.json`.
+
+Claude Code: add to `~/.claude/settings.json` (full path to your copy of the script):
 
 ```json
 {
   "hooks": {
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/path/to/tomodachi-desktop/scripts/claude-hook.sh thinking" }] }],
-    "Stop": [{ "hooks": [{ "type": "command", "command": "/path/to/tomodachi-desktop/scripts/claude-hook.sh done" }] }],
-    "Notification": [{ "hooks": [{ "type": "command", "command": "/path/to/tomodachi-desktop/scripts/claude-hook.sh done" }] }]
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh thinking" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh done" }] }],
+    "Notification": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh done" }] }]
   }
 }
 ```
+
+CoCo (Desktop and CLI): the same events in `~/.snowflake/cortex/hooks.json`, with `coco` as a second
+argument, e.g. `/path/to/scripts/claude-hook.sh thinking coco`. CoCo's CLI also runs the hooks in
+`~/.claude/settings.json`; the script notices (CoCo sets `CORTEX_PROJECT_DIR`) and credits CoCo.
 
 ## Demo script (≈60s)
 

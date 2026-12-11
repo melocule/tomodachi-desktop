@@ -11,10 +11,14 @@ if (process.env.HIDDEN) app.setPath('userData', `${app.getPath('userData')}-${pr
 
 const POLL_MS = 3000;
 
-// Claude Code hooks (scripts/claude-hook.sh) write {state, at} here: "thinking" or "done".
-const CLAUDE_STATUS = path.join(os.homedir(), '.tomodachi', 'claude.json');
-// "done" lasts until you switch to the Claude app (after a short hop, so you always see it).
-const CLAUDE_APP = 'Claude';
+// AI agents shown as NPC chibis. Their hooks (scripts/claude-hook.sh) write {state, at} to
+// ~/.tomodachi/<id>.json: "thinking" or "done". "done" lasts until you switch to the agent's app
+// (after a short hop, so you always see it).
+const AGENTS = [
+  { id: 'claude', app: 'Claude' },
+  { id: 'coco', app: 'Cortex Code' },
+];
+const statusFile = (id) => path.join(os.homedir(), '.tomodachi', `${id}.json`);
 const MIN_HOP_MS = 1500;
 
 // Tiny .env loader so there's no extra dependency. Real env vars win over the file.
@@ -74,8 +78,11 @@ app.whenReady().then(() => {
   calendar.start(process.env.CALENDAR_ICS_URL);
 
   const win = createWindow();
-  // Clicking the hopping Claude chibi brings the Claude app forward (which also counts as seen).
-  ipcMain.on('focus-claude', () => execFile('open', ['-a', CLAUDE_APP]));
+  // Clicking an agent's chibi brings its app forward (which also counts as seen).
+  ipcMain.on('focus-agent', (_e, id) => {
+    const agent = AGENTS.find((a) => a.id === id);
+    if (agent) execFile('open', ['-a', agent.app]);
+  });
 
   ipcMain.on('set-ignore-mouse', (_e, ignore) => {
     win.setIgnoreMouseEvents(ignore, { forward: true });
@@ -114,45 +121,45 @@ app.whenReady().then(() => {
       win.webContents.send('activity', activity);
     }
   };
-  let claudeLast = '';
-  let seenAt = 0; // the "done" you've already looked at
-  let claudeWasFront = null;
-  const claudeTick = async () => {
-    const claudeFront = (await frontApp()) === CLAUDE_APP;
-    // Switching to the Claude app wakes the chibi (like clicking it); it stays up while you're there.
-    if (claudeFront !== claudeWasFront && !win.isDestroyed()) {
-      claudeWasFront = claudeFront;
-      win.webContents.send('claude-front', claudeFront);
-    }
-
-    let status = { state: 'idle', at: 0 };
-    try {
-      status = JSON.parse(fs.readFileSync(CLAUDE_STATUS, 'utf8'));
-    } catch {}
-    let state = status.state;
-    if (state === 'done') {
-      const doneFor = Date.now() - status.at * 1000;
-      if (status.at <= seenAt) state = 'idle';
-      else if (doneFor > MIN_HOP_MS && claudeFront) {
-        seenAt = status.at;
-        state = 'idle';
+  const watch = new Map(AGENTS.map((a) => [a.id, { last: '', seenAt: 0, wasFront: null }]));
+  const agentTick = async () => {
+    const front = await frontApp();
+    for (const agent of AGENTS) {
+      const w = watch.get(agent.id);
+      const isFront = front === agent.app;
+      // Switching to the agent's app wakes its chibi (like clicking it); it stays up while you're there.
+      if (isFront !== w.wasFront && !win.isDestroyed()) {
+        w.wasFront = isFront;
+        win.webContents.send('agent-front', agent.id, isFront);
       }
-    }
-    if (state !== claudeLast && !win.isDestroyed()) {
-      claudeLast = state;
-      win.webContents.send('claude', state);
+      let status = { state: 'idle', at: 0 };
+      try {
+        status = JSON.parse(fs.readFileSync(statusFile(agent.id), 'utf8'));
+      } catch {}
+      let state = status.state;
+      if (state === 'done') {
+        const doneFor = Date.now() - status.at * 1000;
+        if (status.at <= w.seenAt) state = 'idle';
+        else if (doneFor > MIN_HOP_MS && isFront) {
+          w.seenAt = status.at;
+          state = 'idle';
+        }
+      }
+      if (state !== w.last && !win.isDestroyed()) {
+        w.last = state;
+        win.webContents.send('agent-status', agent.id, state);
+      }
     }
   };
 
   win.webContents.on('did-finish-load', () => {
     last = '';
-    claudeLast = '';
-    claudeWasFront = null;
+    for (const w of watch.values()) Object.assign(w, { last: '', wasFront: null });
     tick();
-    claudeTick();
+    agentTick();
   });
   setInterval(tick, POLL_MS);
-  setInterval(claudeTick, 1000);
+  setInterval(agentTick, 1000);
 });
 
 app.on('window-all-closed', () => app.quit());

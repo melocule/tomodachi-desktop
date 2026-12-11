@@ -83,7 +83,6 @@ const SITE_ICONS = {
   'reddit.com': '<span class="tile">👽</span>',
 };
 const APP_ICONS = {
-  Claude: ['✻', '#d97757'],
   Code: ['</>', '#2f80ed'],
   'Visual Studio Code': ['</>', '#2f80ed'],
   Cursor: ['</>', '#111'],
@@ -98,6 +97,7 @@ const APP_ICONS = {
   Discord: ['🎮', '#5865f2'],
   Notion: ['N', '#000'],
   Claude: ['✳', '#d97757'],
+  'Cortex Code': ['❄', '#29b5e8'],
   Xcode: ['🔨', '#1575f9'],
   Steam: ['🎮', '#1b2838'],
 };

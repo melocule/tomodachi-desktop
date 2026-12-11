@@ -88,82 +88,94 @@ if (inElectron) {
   });
 }
 
-// ---------- Claude: an NPC that types while Claude Code works, hops when done, naps otherwise ----------
-const CLAUDE_STATES = {
-  thinking: { kind: 'app', app: 'Claude', label: 'thinking…' },
-  done: { kind: 'idle', label: 'done! check the chat', done: true },
-  idle: { kind: 'away', label: 'napping · click to wake', nap: true },
-  waking: { kind: 'idle', label: 'awake!', done: true },
-  awake: { kind: 'idle', label: 'ready when you are' },
-};
-const WAKE_HOP_MS = 1200; // the hop when it wakes up
-const STAY_AWAKE_MS = 30000; // how long it stays up once you leave the Claude app
-const claudeBot = { name: 'Claude', color: '#d97757', npc: true, activity: CLAUDE_STATES.idle };
-bots.set('npc-claude', claudeBot);
+// ---------- AI agents as NPCs: they type while working, hop when done, nap otherwise ----------
+const WAKE_HOP_MS = 1200; // the hop when one wakes up
+const STAY_AWAKE_MS = 30000; // how long it stays up once you leave its app
+const AGENTS = [
+  { id: 'claude', name: 'Claude', color: '#d97757', app: 'Claude' },
+  { id: 'coco', name: 'CoCo', color: '#29b5e8', app: 'Cortex Code' },
+];
 
-let claudeState = 'idle'; // what Claude Code last reported: thinking, done or idle
-let claudeFront = false; // is the Claude app the active window?
-let awakeUntil = 0;
-let hopUntil = 0;
-let shown = '';
-// Work news wins; otherwise it hops awake, stays up while you're in Claude (and a while after), then naps.
-function claudeView(now) {
-  if (claudeState === 'thinking' || claudeState === 'done') return claudeState;
-  if (now < hopUntil) return 'waking';
-  if (claudeFront || now < awakeUntil) return 'awake';
-  return 'idle';
+function makeAgentNpc({ id, name, color, app }) {
+  const views = {
+    thinking: { kind: 'app', app, label: 'thinking…' },
+    done: { kind: 'idle', label: 'done! check the chat', done: true },
+    idle: { kind: 'away', label: 'napping · click to wake', nap: true },
+    waking: { kind: 'idle', label: 'awake!', done: true },
+    awake: { kind: 'idle', label: 'ready when you are' },
+  };
+  const bot = { name, color, npc: true, activity: views.idle };
+  bots.set(`npc-${id}`, bot);
+  let reported = 'idle'; // what the agent's hooks last said: thinking, done or idle
+  let front = false; // is the agent's app the active window?
+  let awakeUntil = 0;
+  let hopUntil = 0;
+  let shown = '';
+  // Work news wins; otherwise it hops awake, stays up while you're in its app (and a while after),
+  // then naps.
+  const view = (now) => {
+    if (reported === 'thinking' || reported === 'done') return reported;
+    if (now < hopUntil) return 'waking';
+    if (front || now < awakeUntil) return 'awake';
+    return 'idle';
+  };
+  const update = () => {
+    const v = view(Date.now());
+    if (v === shown) return;
+    shown = v;
+    bot.activity = views[v];
+    render();
+  };
+  const wake = () => {
+    const now = Date.now();
+    if (shown === 'idle') hopUntil = now + WAKE_HOP_MS;
+    awakeUntil = Math.max(awakeUntil, now + WAKE_HOP_MS + STAY_AWAKE_MS);
+    update();
+  };
+  setInterval(update, 500);
+  update();
+  return {
+    setStatus(state, { stayUp = true } = {}) {
+      // You just read what it finished: stay up with you instead of dozing straight off.
+      if (stayUp && reported === 'done' && state === 'idle') awakeUntil = Date.now() + STAY_AWAKE_MS;
+      if (!stayUp) awakeUntil = 0;
+      reported = state;
+      update();
+    },
+    setFront(isFront) {
+      front = isFront;
+      if (isFront) wake();
+      else awakeUntil = Math.max(awakeUntil, Date.now() + STAY_AWAKE_MS);
+      update();
+    },
+    click() {
+      window.tomodachi?.focusAgent(id);
+      wake();
+    },
+  };
 }
-function updateClaude() {
-  const view = claudeView(Date.now());
-  if (view === shown) return;
-  shown = view;
-  claudeBot.activity = CLAUDE_STATES[view];
-  render();
-}
-setInterval(updateClaude, 500);
 
-function setClaude(state) {
-  // You just read what it finished: stay up with you instead of dozing straight off.
-  if (claudeState === 'done' && state === 'idle') awakeUntil = Date.now() + STAY_AWAKE_MS;
-  claudeState = state;
-  updateClaude();
-}
-function wakeClaude() {
-  const now = Date.now();
-  if (shown === 'idle') hopUntil = now + WAKE_HOP_MS;
-  awakeUntil = Math.max(awakeUntil, now + WAKE_HOP_MS + STAY_AWAKE_MS);
-  updateClaude();
-}
-function setClaudeFront(front) {
-  claudeFront = front;
-  if (front) wakeClaude();
-  else awakeUntil = Math.max(awakeUntil, Date.now() + STAY_AWAKE_MS);
-  updateClaude();
-}
-document.addEventListener('npc-click', ({ detail: id }) => {
-  if (id !== 'npc-claude') return;
-  window.tomodachi?.focusClaude();
-  wakeClaude();
+const agentNpcs = new Map(AGENTS.map((a) => [a.id, makeAgentNpc(a)]));
+document.addEventListener('npc-click', ({ detail: guyId }) => {
+  agentNpcs.get(guyId.replace(/^npc-/, ''))?.click();
 });
 
 if (inElectron) {
-  window.tomodachi.onClaude(setClaude);
-  window.tomodachi.onClaudeFront(setClaudeFront);
+  window.tomodachi.onAgentStatus((id, state) => agentNpcs.get(id)?.setStatus(state));
+  window.tomodachi.onAgentFront((id, isFront) => agentNpcs.get(id)?.setFront(isFront));
 } else {
-  // In a browser there's no Claude Code to watch: act it out.
+  // In a browser there are no agents to watch: act it out, each on its own rhythm.
   const cycle = [['thinking', 9000], ['done', 5000], ['idle', 8000]];
-  let i = -1;
-  const next = () => {
-    i = (i + 1) % cycle.length;
-    setClaude(cycle[i][0]);
-    // Skip the "stay up with you" pause after done, so the demo shows the nap.
-    if (cycle[i][0] === 'idle') awakeUntil = 0;
-    updateClaude();
-    setTimeout(next, cycle[i][1]);
-  };
-  setTimeout(next, 1500);
+  [...agentNpcs.values()].forEach((npc, n) => {
+    let i = -1;
+    const next = () => {
+      i = (i + 1) % cycle.length;
+      npc.setStatus(cycle[i][0], { stayUp: false }); // straight to the nap, so the demo shows it
+      setTimeout(next, cycle[i][1]);
+    };
+    setTimeout(next, 1500 + n * 6000);
+  });
 }
-updateClaude();
 
 // ---------- demo friends (no Supabase yet, or DEMO_FRIENDS=1) ----------
 const SCRIPT = [
