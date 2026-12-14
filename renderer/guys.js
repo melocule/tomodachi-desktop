@@ -192,7 +192,10 @@ const GRAVITY = 2200; // px per second², for chibis you drop
 const THROW_WINDOW = 80; // ms: only the mouse's movement this soon before letting go counts
 const THROW_CARRY = 0.2; // the share of the mouse's speed it keeps
 const THROW_MAX = 400; // px per second, however hard the flick
-const SKID = 1500; // px per second²: how quickly it stops sliding once it's on the ground
+// Then it skips off the ground once, like a stone on water: low, and still moving forward.
+const SKIP_UP = 240; // px per second: how fast it springs up (about 11px high)
+const SKIP_KEEP = 0.8; // the share of its sideways speed it keeps
+const SKIP_MIN = 60; // px per second: going sideways slower than this, it just lands
 const GROUND = 2; // px: where chibis stand, above the bottom of the screen
 const DRAG_THRESHOLD = 4; // px a press must move before it counts as picking up (not a click)
 
@@ -333,6 +336,7 @@ class Guy {
       return;
     }
     Object.assign(this, this.throwSpeed(e.timeStamp));
+    this.skipped = false;
     this.setMode('fall'); // keeps wiggling on the way down
   }
 
@@ -345,7 +349,7 @@ class Guy {
     document.dispatchEvent(new CustomEvent('npc-click', { detail: this.id }));
   }
 
-  // One step of flying through the air, or of skidding to a stop on the ground.
+  // One step of flying through the air. Touching the ground is one skip, then a stop.
   fall(dt) {
     const x = this.x + this.vx * dt;
     this.x = Math.min(Math.max(x, 0), window.innerWidth - 60);
@@ -353,8 +357,10 @@ class Guy {
     this.vy += GRAVITY * dt;
     this.lift = Math.max(0, this.lift - this.vy * dt);
     if (this.lift === 0) {
-      this.vy = 0;
-      this.vx = Math.sign(this.vx) * Math.max(0, Math.abs(this.vx) - SKID * dt);
+      const skips = !this.skipped && Math.abs(this.vx) >= SKIP_MIN;
+      this.skipped = true;
+      this.vy = skips ? -SKIP_UP : 0;
+      this.vx = skips ? this.vx * SKIP_KEEP : 0;
     }
   }
 
