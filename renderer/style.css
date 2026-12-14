@@ -180,7 +180,7 @@ body {
   from { transform: translateY(0); }
   to { transform: translateY(-1.2px); }
 }
-/* The arms lift 1° in time with the bob: highest body, highest arms. The front arm points right, so
+/* The arms lift 2° in time with the bob: highest body, highest arms. The front arm points right, so
    raising it turns it counter-clockwise (-); the back arm points left, so it turns clockwise (+). */
 .guy.walk .arm,
 .guy.walk .arm-back {
@@ -192,11 +192,11 @@ body {
 }
 @keyframes arm-bob-front {
   from { rotate: 0deg; }
-  to { rotate: -1deg; }
+  to { rotate: -2deg; }
 }
 @keyframes arm-bob-back {
   from { rotate: 0deg; }
-  to { rotate: 1deg; }
+  to { rotate: 2deg; }
 }
 
 /* sitting at the laptop: legs tucked, typing jiggle on the front arm, eyes on the screen.
