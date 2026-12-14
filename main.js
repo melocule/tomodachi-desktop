@@ -180,7 +180,8 @@ app.whenReady().then(() => {
       bounds: () => screen.getPrimaryDisplay().bounds,
     });
     edgeTimer = setInterval(() => {
-      if (reached() && !win.isDestroyed()) win.webContents.send('edge');
+      const near = reached();
+      if (near !== null && !win.isDestroyed()) win.webContents.send('edge', near);
     }, EDGE_MS);
   });
 

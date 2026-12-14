@@ -6,7 +6,7 @@ const { edgeWatcher } = require('../edge');
 const times = (from, to) => Array.from({ length: 101 }, (_, i) => from + ((to - from) * i) / 100);
 
 test('hands stay planted on the ledge the whole way up', () => {
-  for (const t of times(0.3, l.CLIMB_END)) {
+  for (const t of times(l.PEEK_UP, l.CLIMB_END)) {
     const row = l.ledgeRow(t);
     const arm = l.hoistArm(row);
     const angle = (arm.turn * Math.PI) / 180;
@@ -40,14 +40,20 @@ const watch = (points) => {
   });
 };
 
-test('the bottom edge calls them back once, after the mouse settles there', () => {
-  assert.deepEqual(watch([[500, 400], [500, 799], [500, 799], [500, 799]]), [false, false, true, false]);
+const none = null;
+test('arriving at the bottom edge and settling there is news once', () => {
+  assert.deepEqual(watch([[500, 400], [500, 799], [500, 799], [500, 799]]), [none, none, true, none]);
+});
+
+test('coming up a little to click a dachi is not leaving, but moving away is', () => {
+  assert.deepEqual(watch([[500, 400], [500, 799], [500, 799], [300, 720], [300, 600], [300, 600]]), [none, none, true, none, false, none]);
+  assert.deepEqual(watch([[500, 400], [500, 799], [500, 799], [1200, 799]]), [none, none, true, false]); // sideways, to another display
 });
 
 test('a mouse already at the edge has to leave and come back', () => {
-  assert.deepEqual(watch([[500, 799], [500, 799], [500, 799], [500, 700], [500, 799], [500, 799]]), [false, false, false, false, false, true]);
+  assert.deepEqual(watch([[500, 799], [500, 799], [500, 799], [500, 700], [500, 799], [500, 799]]), [none, none, none, none, none, true]);
 });
 
 test('flying past, near misses and another display below do not count', () => {
-  assert.deepEqual(watch([[500, 400], [500, 799], [500, 400], [500, 790], [500, 790], [500, 900], [500, 900], [1200, 799], [1200, 799]]), Array(9).fill(false));
+  assert.deepEqual(watch([[500, 400], [500, 799], [500, 400], [500, 790], [500, 790], [500, 900], [500, 900], [1200, 799], [1200, 799]]), Array(9).fill(none));
 });

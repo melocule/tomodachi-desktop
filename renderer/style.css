@@ -552,7 +552,7 @@ body {
 .guy.mine .face-hit {
   cursor: pointer;
 }
-.guy.mine:hover .face-hit {
+.guy.mine:not(.away):hover .face-hit {
   stroke: #fff;
   stroke-width: 1.5;
   stroke-dasharray: 3 2;
@@ -684,6 +684,12 @@ html.dragging body {
 .guy.away * {
   pointer-events: none;
 }
+/* ...except that clicking a peeking one calls them back (just its body, not its whole box) */
+.guy.peek .body .fill *,
+.guy.peek .face-hit {
+  pointer-events: auto;
+  cursor: pointer;
+}
 .guy.below {
   visibility: hidden;
 }
@@ -739,8 +745,8 @@ html.dragging body {
 .guy.away .arm-back {
   transform: translateX(calc(-1 * var(--arm-out))) rotate(calc(-1 * var(--arm-turn) - 8deg)) scaleX(var(--arm-stretch));
 }
-.guy.peek .arm,
-.guy.peek .arm-back {
+.guy:is(.peek, .climb) .arm,
+.guy:is(.peek, .climb) .arm-back {
   transition: none; /* hands stay exactly on the ledge */
 }
 

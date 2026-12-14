@@ -25,12 +25,14 @@ let allHidden = Boolean(localStorage.getItem(ALL_HIDDEN_KEY));
 // Hiding your own dachi only takes it off your screen; friends still see you. Remembered per name.
 const HIDDEN_KEY = `hidden:${me.name}`;
 let meHidden = Boolean(localStorage.getItem(HIDDEN_KEY));
+let peeking = false; // hidden dachi are looking over the bottom edge, because your mouse is there
 const guys = new Map(); // id -> Guy
 let friends = new Map(); // id -> { name, color, activity }
 const bots = new Map();
 const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
 
 function render() {
+  if (!allHidden && !meHidden) peeking = false;
   const everyone = new Map([[me.id, me], ...friends, ...bots]);
   for (const [id, person] of everyone) {
     const isNew = !guys.has(id);
@@ -42,6 +44,7 @@ function render() {
     guys.get(id).update(person);
     // Hidden dachi wait below the screen. One that turns up while they're hidden starts out there.
     guys.get(id).setHidden(allHidden || (meHidden && id === me.id), { now: isNew });
+    guys.get(id).peeking = peeking;
   }
   for (const [id, guy] of guys) {
     if (!everyone.has(id)) {
@@ -79,10 +82,13 @@ function setMeHidden(hidden) {
   render();
 }
 document.addEventListener('hide-me', () => setMeHidden(true));
-// Pushing the mouse against the bottom of the screen calls back whoever's hidden down there.
-window.tomodachi?.onEdge(() => {
-  if (!held) showMe();
+// Bring the mouse to the bottom of the screen and whoever's hidden peeks out, until you move away.
+// Click one while they're peeking and they all come back up.
+window.tomodachi?.onEdge((near) => {
+  peeking = near && !held;
+  render();
 });
+document.addEventListener('peek-click', showMe);
 
 // ---------- the right-click menu ----------
 function menuItems(mine) {

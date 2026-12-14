@@ -207,8 +207,9 @@ const STAGGER = 0.25; // seconds: up to this much apart, so a crowd doesn't move
 const BODY_SCALE = 1.35; // .guy's scale in style.css: screen px per row of the body drawing
 const BODY_ROWS = 70;
 const liftAtRow = (row) => -(BODY_ROWS - row) * BODY_SCALE - GROUND;
-// On their way out, gone, or on their way back. You can't click or grab them meanwhile.
-const AWAY_MODES = new Set(['startle', 'dive', 'below', 'peek', 'leap']);
+// On their way out, gone, peeking, or on their way back. You can't grab them meanwhile, and only a
+// peeking one can be clicked.
+const AWAY_MODES = new Set(['startle', 'dive', 'below', 'peek', 'climb', 'leap']);
 const DRAG_THRESHOLD = 4; // px a press must move before it counts as picking up (not a click)
 
 // The chibi you're holding, if any. Document-level listeners so a fast drag can't escape it.
@@ -260,6 +261,7 @@ class Guy {
     this.lift = 0; // px above the ground: > 0 while held up or falling
     this.vx = 0; // px per second, to the right
     this.vy = 0; // px per second, downward
+    this.peeking = false; // while hidden: whether to peek over the edge (app.js sets it)
     this.hidden = false; // whether it should be below the screen (it may still be on its way)
 
     // Clicks normally pass through the overlay; capture them only while hovering a guy (or holding one).
@@ -272,7 +274,7 @@ class Guy {
     // the empty rest of its box, which has room for the laptop and the tag), and then stays until the
     // pointer leaves the whole box, so you can move up onto the tag without it vanishing.
     this.el.addEventListener('mouseover', (e) => {
-      if (e.target.closest('svg.body') && !(e.target instanceof SVGSVGElement)) {
+      if (!AWAY_MODES.has(this.mode) && e.target.closest('svg.body') && !(e.target instanceof SVGSVGElement)) {
         this.el.classList.add('show-tag');
       }
     });
@@ -285,6 +287,11 @@ class Guy {
     this.el.querySelector('.face-hit').addEventListener('mousedown', (e) => this.grab(e));
     // A click on the body (the head's clicks go through grab/release).
     this.el.addEventListener('click', (e) => {
+      if (this.mode === 'peek') {
+        captureMouse(false); // it stops taking clicks as it climbs
+        document.dispatchEvent(new CustomEvent('peek-click'));
+        return;
+      }
       if (this.wantsClick() && !e.target.closest('.face-hit')) this.answer();
     });
   }
@@ -310,6 +317,7 @@ class Guy {
 
   // ---- picking up by the head ----
   grab(e) {
+    if (AWAY_MODES.has(this.mode)) return;
     if (e.button !== 0 || e.ctrlKey) return; // ctrl-click is a right-click on a Mac
     e.preventDefault();
     const p = toGround(e, this.el);
@@ -400,9 +408,12 @@ class Guy {
       this.el.classList.remove('show-tag', 'carrying');
       this.vy = -DIVE_UP;
       this.away(this.lift > 0 ? 'dive' : 'startle'); // already in the air: no time to be startled
-    } else if (hidden && (this.mode === 'peek' || this.mode === 'leap')) {
-      if (this.mode === 'peek') this.vy = 0; // just lets go
+    } else if (hidden && (this.mode === 'climb' || this.mode === 'leap')) {
+      if (this.mode === 'climb') this.vy = 0; // just lets go
       this.away('dive');
+    } else if (!hidden && this.mode === 'peek') {
+      this.away('climb');
+      this.clock += PEEK_END; // it has already peeked
     }
     // Coming back starts from below, so one that's still on its way down gets there first (see tickAway).
   }
@@ -420,14 +431,21 @@ class Guy {
   tickAway(now, dt) {
     this.clock += dt;
     if (this.mode === 'startle' && this.clock >= STARTLE) this.away('dive');
-    else if (this.mode === 'below' && !this.hidden) this.away('peek');
+    else if (this.mode === 'below' && !this.hidden) this.away('climb');
+    else if (this.mode === 'below' && this.peeking) this.away('peek');
 
     if (this.mode === 'dive' || this.mode === 'leap') {
       this.vy += GRAVITY * dt;
       this.lift -= this.vy * dt;
       if (this.mode === 'leap' && this.vy > 0 && this.lift <= 0) return this.land(now);
       if (this.mode === 'dive' && this.lift <= liftAtRow(LEDGE_BELOW)) this.away('below');
-    } else if (this.mode === 'peek') {
+    } else if (this.mode === 'peek' || this.mode === 'climb') {
+      if (this.mode === 'peek') {
+        // Stay up there while you're near, then back down the same way.
+        this.clock = Math.min(this.clock, PEEK_UP);
+        if (!this.peeking) this.clock -= 2 * dt;
+        if (!this.peeking && this.clock <= 0) this.away('below');
+      }
       const row = ledgeRow(Math.max(0, this.clock));
       this.lift = liftAtRow(row);
       const { out, turn, stretch } = hoistArm(row);

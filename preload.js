@@ -5,8 +5,8 @@ contextBridge.exposeInMainWorld('tomodachi', {
   onActivity: (cb) => ipcRenderer.on('activity', (_e, activity) => cb(activity)),
   onTyping: (cb) => ipcRenderer.on('typing', (_e, typing) => cb(typing)),
   setIgnoreMouse: (ignore) => ipcRenderer.send('set-ignore-mouse', ignore),
-  watchEdge: (on) => ipcRenderer.send('watch-edge', on), // tell me when the mouse hits the bottom of the screen
-  onEdge: (cb) => ipcRenderer.on('edge', () => cb()),
+  watchEdge: (on) => ipcRenderer.send('watch-edge', on), // tell me when the mouse comes to the bottom of the screen (true) and leaves (false)
+  onEdge: (cb) => ipcRenderer.on('edge', (_e, near) => cb(near)),
   quit: () => ipcRenderer.send('quit'),
   openCamera: () => ipcRenderer.send('open-camera'),
   saveFace: (dataUrl) => ipcRenderer.send('save-face', dataUrl),

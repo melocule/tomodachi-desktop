@@ -9,7 +9,8 @@ const LEDGE_PEEK = 30; // eyes just over the edge
 const LEDGE_DIP = 27; // sinks a little to gather strength
 const LEDGE_TOP = 60; // arms pushed straight down, hips level with the ledge: from here it hops
 
-const PEEK_END = 1.3; // seconds
+const PEEK_UP = 0.3; // seconds: risen far enough to peek; they can wait here, or go back the way they came
+const PEEK_END = 1.3;
 const DIP_END = 1.5;
 const CLIMB_END = 2.15;
 const easeOut = (t) => 1 - (1 - t) ** 3;
@@ -18,7 +19,7 @@ const easeInOut = (t) => t * t * (3 - 2 * t);
 // The ledge's row, t seconds into the climb.
 function ledgeRow(t) {
   const between = (from, to, start, end, ease) => from + (to - from) * ease(Math.min(1, (t - start) / (end - start)));
-  if (t < PEEK_END) return between(LEDGE_BELOW, LEDGE_PEEK, 0, 0.3, easeOut);
+  if (t < PEEK_END) return between(LEDGE_BELOW, LEDGE_PEEK, 0, PEEK_UP, easeOut);
   if (t < DIP_END) return between(LEDGE_PEEK, LEDGE_DIP, PEEK_END, DIP_END, easeInOut);
   return between(LEDGE_DIP, LEDGE_TOP, DIP_END, CLIMB_END, easeInOut);
 }
@@ -46,5 +47,5 @@ function hoistArm(row) {
 
 // Node's tests load this file too.
 if (typeof module !== 'undefined') {
-  module.exports = { ledgeRow, hoistArm, CLIMB_END, LEDGE_BELOW, LEDGE_PEEK, LEDGE_TOP, ARM_LENGTH, HAND_OUT, HAND_UP, SHOULDER_ROW };
+  module.exports = { ledgeRow, hoistArm, PEEK_UP, CLIMB_END, LEDGE_BELOW, LEDGE_PEEK, LEDGE_TOP, ARM_LENGTH, HAND_OUT, HAND_UP, SHOULDER_ROW };
 }
