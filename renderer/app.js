@@ -11,7 +11,7 @@ const me = {
 // Saved per name, so a second test copy on the same laptop keeps its own face.
 const FACE_KEY = `face:${me.name}`;
 me.face = localStorage.getItem(FACE_KEY) || '';
-let group = null; // { name, room, me } once you're in one: its name, its channel, and your id there
+let group = null; // { room, me } once you're in one: its channel, and your id there
 const supabaseUrl = params.get('supabaseUrl');
 const supabaseKey = params.get('supabaseKey');
 const inElectron = Boolean(window.tomodachi);
@@ -52,8 +52,8 @@ function render() {
       guys.delete(id);
     }
   }
-  // The group button: green while you're really connected, gray otherwise. The group's name and
-  // headcount only show in its tooltip.
+  // The group button: green while you're really connected, gray otherwise. The
+  // headcount only shows in its tooltip.
   statusToggle.classList.toggle('online', connected);
   statusToggle.classList.toggle('unavailable', !canConnect);
   statusToggle.title = !canConnect
@@ -61,12 +61,12 @@ function render() {
     : !group
       ? 'Start or join a group'
       : connected
-        ? `${group.name} · ${friends.size + 1} online · click to go offline`
+        ? `${friends.size + 1} online · click to go offline`
         : channel
-          ? `${group.name} · connecting… · click to go offline`
-          : `${group.name} · offline · click to go online`;
+          ? 'Connecting… · click to go offline'
+          : 'Offline · click to go online';
   statusInvite.hidden = !canConnect;
-  statusInvite.title = group ? `Invite friends to ${group.name}, or leave it` : 'Start or join a group';
+  statusInvite.title = group ? 'Invite friends to your group, or leave it' : 'Start or join a group';
   statusShow.hidden = !meHidden;
   ground.classList.toggle('all-hidden', allHidden);
   statusAll.classList.toggle('off', allHidden);

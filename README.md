@@ -27,7 +27,7 @@ The eye button there hides or shows every dachi at once, again only on your scre
 
 The **+** button in the bottom-left corner opens your group window, where you can:
 
-- **Start a group.** Give it a name and you get an invite code: 4 letters or numbers, upper or lower case.
+- **Start a group.** You get an invite code: 4 letters or numbers, upper or lower case.
 - **Join one.** Type a friend's code. Their group window has to be open with the code showing. A code works
   for 10 minutes, for as many friends as join in that time; you can always make a new one.
 - **Leave.** To remove somebody else, everyone else starts a new group without them.
@@ -36,7 +36,7 @@ Only your group can read what you share. It's encrypted on your computer, and th
 it) sees only scrambled data.
 
 The group button in the bottom-left corner is green while you're online and gray while you're not (hover it for
-the group's name and headcount). Click it to go offline: you leave the group, your friends' dachi float away, and
+the headcount). Click it to go offline: you leave the group, your friends' dachi float away, and
 your own dachi and the agent NPCs keep running just on your screen. It stays offline across restarts until you
 click it again.
 

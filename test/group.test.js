@@ -16,11 +16,10 @@ test('codes are 4 lowercase letters or numbers, and typed in any case', () => {
 });
 
 test('the right code (in capitals) hands over the group', () => {
-  const group = g.newGroup('Roomies');
+  const group = g.newGroup();
   const inv = g.invite(group);
   const j = g.join(inv.code.toUpperCase());
   const got = j.take(inv.answer(j.hello));
-  assert.equal(got.name, 'Roomies');
   assert.equal(got.secret, group.secret);
   const [a, b] = [g.keysOf(group, 'a'), g.keysOf(got, 'b')];
   assert.equal(a.room, b.room);
@@ -29,13 +28,13 @@ test('the right code (in capitals) hands over the group', () => {
 });
 
 test('a wrong code gets nothing', () => {
-  const inv = g.invite(g.newGroup('x'));
+  const inv = g.invite(g.newGroup());
   const j = g.join(wrong(inv.code));
   assert.equal(j.take(inv.answer(j.hello)), null);
 });
 
 test('someone who saw the exchange cannot test codes against it, even the right one', () => {
-  const inv = g.invite(g.newGroup('x'));
+  const inv = g.invite(g.newGroup());
   const j = g.join(inv.code);
   const reply = inv.answer(j.hello);
   const seen = JSON.stringify([j.hello, reply]);
@@ -47,7 +46,7 @@ test('someone who saw the exchange cannot test codes against it, even the right 
 
 test('a code stops answering after too many tries, or when it expires', () => {
   let time = 0;
-  const inv = g.invite(g.newGroup('x'), { now: () => time });
+  const inv = g.invite(g.newGroup(), { now: () => time });
   const first = g.join(inv.code);
   const reply = inv.answer(first.hello);
   for (let i = 1; i < g.MAX_TRIES; i++) assert.ok(inv.answer(g.join(inv.code).hello));
@@ -59,7 +58,7 @@ test('a code stops answering after too many tries, or when it expires', () => {
 });
 
 test('a joiner stops listening after too many wrong replies', () => {
-  const inv = g.invite(g.newGroup('x'));
+  const inv = g.invite(g.newGroup());
   const j = g.join(inv.code);
   const good = inv.answer(j.hello);
   for (let i = 0; i < g.MAX_REPLIES; i++) j.take({ ...good, box: 'AAAA' });
@@ -67,7 +66,7 @@ test('a joiner stops listening after too many wrong replies', () => {
 });
 
 test('malformed pairing messages are ignored', () => {
-  const inv = g.invite(g.newGroup('x'));
+  const inv = g.invite(g.newGroup());
   const j = g.join(inv.code);
   const zero = Buffer.alloc(32).toString('base64url');
   for (const m of [null, {}, { type: 'hello' }, { ...j.hello, point: 'nope' }, { ...j.hello, point: zero }]) {
@@ -77,8 +76,8 @@ test('malformed pairing messages are ignored', () => {
 });
 
 test('messages open only with the group secret, unchanged, from the same member', () => {
-  const { key, me } = g.keysOf(g.newGroup('x'), 'mel');
-  const other = g.keysOf(g.newGroup('x'), 'mel');
+  const { key, me } = g.keysOf(g.newGroup(), 'mel');
+  const other = g.keysOf(g.newGroup(), 'mel');
   const box = g.seal(key, me, { label: 'on youtube.com' });
   assert.deepEqual(g.open(key, me, box), { label: 'on youtube.com' });
   assert.ok(!Buffer.from(box, 'base64').toString('latin1').includes('youtube'));
@@ -91,17 +90,16 @@ test('messages open only with the group secret, unchanged, from the same member'
 });
 
 test('short and longer activities look the same size', () => {
-  const { key, me } = g.keysOf(g.newGroup('x'), 'mel');
+  const { key, me } = g.keysOf(g.newGroup(), 'mel');
   assert.equal(g.seal(key, me, 'a').length, g.seal(key, me, 'a'.repeat(3000)).length);
 });
 
 test('the group is saved for your user only, and leaving deletes it', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tomodachi-'));
   const file = path.join(dir, 'group.json');
-  const group = g.newGroup('  Roomies  ');
+  const group = g.newGroup();
   g.save(file, group);
   assert.deepEqual(g.load(file), group);
-  assert.equal(group.name, 'Roomies');
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   g.save(file, null);
   assert.equal(g.load(file), null);

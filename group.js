@@ -18,7 +18,6 @@ const INVITE_MS = 10 * 60 * 1000; // how long a code works
 const MAX_TRIES = 30; // join attempts one code will answer: a 1 in 56,000 chance for someone guessing
 const MAX_REPLIES = 20; // and answers one join attempt will consider
 const PAD = 4096; // bytes: messages are padded to a multiple of this, so their size gives little away
-const NAME_MAX = 30;
 
 const hkdf = (key, label, bytes) => Buffer.from(crypto.hkdfSync('sha256', key, '', `tomodachi v1 ${label}`, bytes));
 const isText = (s, max) => typeof s === 'string' && s.length > 0 && s.length <= max;
@@ -49,15 +48,13 @@ function open(key, who, box) {
 }
 
 // ---------- the group ----------
-const cleanName = (name) => String(name ?? '').trim().slice(0, NAME_MAX);
-
-function newGroup(name) {
-  return makeGroup(cleanName(name) || 'friends', crypto.randomBytes(32).toString('base64url'));
+function newGroup() {
+  return makeGroup(crypto.randomBytes(32).toString('base64url'));
 }
 
 // `seed` is this computer's own random value for the group, which its member id comes from.
-function makeGroup(name, secret) {
-  return { name, secret, seed: crypto.randomBytes(16).toString('base64url') };
+function makeGroup(secret) {
+  return { secret, seed: crypto.randomBytes(16).toString('base64url') };
 }
 
 // The keys a group's secret stands for. The room id can't be worked back to the secret.
@@ -73,7 +70,7 @@ function keysOf(group, myName) {
 function load(file) {
   try {
     const group = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return isText(group.name, NAME_MAX) && isText(group.secret, 64) && isText(group.seed, 64) ? group : null;
+    return isText(group.secret, 64) && isText(group.seed, 64) ? group : null;
   } catch {
     return null;
   }
@@ -137,7 +134,7 @@ function invite(group, { now = Date.now } = {}) {
       try {
         const mine = half(code, hello.id);
         const pairKey = sharedKey(mine, hello.point, hello.id, hello.point, mine.point);
-        const box = seal(pairKey, 'invite', { name: group.name, secret: group.secret });
+        const box = seal(pairKey, 'invite', { secret: group.secret });
         reply = { type: 'reply', id: hello.id, point: mine.point, box };
       } catch {}
       answered.set(key, reply);
@@ -157,7 +154,7 @@ function join(code) {
       if (!isReply(reply) || reply.id !== id || ++replies > MAX_REPLIES) return null;
       try {
         const got = open(sharedKey(mine, reply.point, id, mine.point, reply.point), 'invite', reply.box);
-        return got && isText(got.name, NAME_MAX) && isText(got.secret, 64) ? makeGroup(got.name, got.secret) : null;
+        return isText(got?.secret, 64) ? makeGroup(got.secret) : null;
       } catch {
         return null;
       }

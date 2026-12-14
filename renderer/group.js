@@ -41,8 +41,7 @@ function leaveLobby() {
 function show(group) {
   $('none').hidden = Boolean(group);
   $('in').hidden = !group;
-  $('group-name').textContent = group?.name || '';
-  if (!group) $('name').focus();
+  if (!group) $('code').focus();
 }
 
 // ---------- inviting ----------
@@ -90,10 +89,8 @@ async function startInvite() {
 $('invite').addEventListener('click', startInvite);
 
 // ---------- starting, joining and leaving ----------
-$('create').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (!$('name').value.trim()) return say('Give your group a name first.');
-  show(await api.createGroup($('name').value));
+$('create').addEventListener('click', async () => {
+  show(await api.createGroup());
   startInvite(); // a group of one isn't much of a group
 });
 

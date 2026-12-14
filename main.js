@@ -31,7 +31,7 @@ function setUpGroup(win) {
   let join = null;
   let groupWin = null;
   // What pages get to know: never the secret.
-  const shown = () => group && { name: group.name, room: keys.room, me: keys.me };
+  const shown = () => group && { room: keys.room, me: keys.me };
   const change = (next) => {
     groups.save(file, next);
     group = next;
@@ -43,7 +43,7 @@ function setUpGroup(win) {
   };
 
   ipcMain.handle('group', shown);
-  ipcMain.handle('create-group', (_e, name) => change(groups.newGroup(name)));
+  ipcMain.handle('create-group', () => change(groups.newGroup()));
   ipcMain.handle('leave-group', () => change(null));
   ipcMain.handle('start-invite', () => {
     invite = groups.invite(group);

@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('tomodachi', {
   getGroup: () => ipcRenderer.invoke('group'),
   onGroup: (cb) => ipcRenderer.on('group', (_e, group) => cb(group)),
   openGroup: () => ipcRenderer.send('open-group'),
-  createGroup: (name) => ipcRenderer.invoke('create-group', name),
+  createGroup: () => ipcRenderer.invoke('create-group'),
   leaveGroup: () => ipcRenderer.invoke('leave-group'),
   startInvite: () => ipcRenderer.invoke('start-invite'),
   answerInvite: (hello) => ipcRenderer.invoke('answer-invite', hello),

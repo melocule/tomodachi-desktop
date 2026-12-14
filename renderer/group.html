@@ -24,7 +24,6 @@
       h1 {
         font-size: 18px;
         margin: 0;
-        overflow-wrap: anywhere;
       }
       p {
         margin: 0;
@@ -107,16 +106,10 @@
   </head>
   <body>
     <section id="none" hidden>
-      <form id="create">
-        <label for="name">Start a group</label>
-        <div class="row">
-          <input id="name" maxlength="30" placeholder="Group name" autocomplete="off" spellcheck="false" />
-          <button>Create</button>
-        </div>
-      </form>
+      <button id="create">Start a group</button>
       <hr />
       <form id="join">
-        <label for="code">Join a friend's group</label>
+        <label for="code">Or join a friend's group</label>
         <div class="row">
           <input id="code" placeholder="4-character code" autocomplete="off" autocapitalize="off" spellcheck="false" />
           <button id="join-button">Join</button>
@@ -126,7 +119,7 @@
     </section>
 
     <section id="in" hidden>
-      <h1 id="group-name"></h1>
+      <h1>Your group</h1>
       <p>Only people in this group can read what you share. The server can't.</p>
       <div id="invite-code" hidden></div>
       <p id="invite-note" hidden></p>
