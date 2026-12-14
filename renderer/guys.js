@@ -75,6 +75,7 @@ const CHIBI_SVG = `
     <image class="photo" x="9" y="5" width="32" height="32"/>
     <circle class="face-hit" cx="25" cy="21" r="18" fill="transparent"/>
     <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
+    <path class="alert-mark" d="M25 -17 L25 -9 M25 -4 L25 -3.9"/>
   </g>
 </g></svg>`;
 
@@ -197,6 +198,17 @@ const SKIP_UP = 240; // px per second: how fast it springs up (about 11px high)
 const SKIP_KEEP = 0.8; // the share of its sideways speed it keeps
 const SKIP_MIN = 60; // px per second: going sideways slower than this, it just lands
 const GROUND = 2; // px: where chibis stand, above the bottom of the screen
+// Hiding: a startled moment, then a hop that comes down past the bottom of the screen. (ledge.js has
+// the way back up.)
+const STARTLE = 0.5; // seconds
+const DIVE_UP = 480; // px per second (about 50px high)
+const CLIMB_HOP = 425; // px per second: the hop from the ledge back onto the screen
+const STAGGER = 0.25; // seconds: up to this much apart, so a crowd doesn't move as one
+const BODY_SCALE = 1.35; // .guy's scale in style.css: screen px per row of the body drawing
+const BODY_ROWS = 70;
+const liftAtRow = (row) => -(BODY_ROWS - row) * BODY_SCALE - GROUND;
+// On their way out, gone, or on their way back. You can't click or grab them meanwhile.
+const AWAY_MODES = new Set(['startle', 'dive', 'below', 'peek', 'leap']);
 const DRAG_THRESHOLD = 4; // px a press must move before it counts as picking up (not a click)
 
 // The chibi you're holding, if any. Document-level listeners so a fast drag can't escape it.
@@ -248,6 +260,7 @@ class Guy {
     this.lift = 0; // px above the ground: > 0 while held up or falling
     this.vx = 0; // px per second, to the right
     this.vy = 0; // px per second, downward
+    this.hidden = false; // whether it should be below the screen (it may still be on its way)
 
     // Clicks normally pass through the overlay; capture them only while hovering a guy (or holding one).
     this.el.addEventListener('mouseenter', () => captureMouse(true));
@@ -288,7 +301,7 @@ class Guy {
     hide.addEventListener('mousedown', (e) => e.stopPropagation());
     hide.addEventListener('click', (e) => {
       e.stopPropagation();
-      // The dachi disappears from under the pointer, so no mouseleave will hand clicks back.
+      // It stops taking clicks as it hides, and there may be no mouseleave to hand them back.
       captureMouse(false);
       document.dispatchEvent(new CustomEvent('hide-me'));
     });
@@ -376,6 +389,58 @@ class Guy {
     }
   }
 
+  // Hide below the screen, or come back up. `now` skips the show: it's simply already down there.
+  setHidden(hidden, { now = false } = {}) {
+    if (hidden === this.hidden) return;
+    this.hidden = hidden;
+    if (hidden && now) {
+      this.lift = liftAtRow(LEDGE_BELOW);
+      this.away('below');
+    } else if (hidden && !AWAY_MODES.has(this.mode)) {
+      this.el.classList.remove('show-tag', 'carrying');
+      this.vy = -DIVE_UP;
+      this.away(this.lift > 0 ? 'dive' : 'startle'); // already in the air: no time to be startled
+    } else if (hidden && (this.mode === 'peek' || this.mode === 'leap')) {
+      if (this.mode === 'peek') this.vy = 0; // just lets go
+      this.away('dive');
+    }
+    // Coming back starts from below, so one that's still on its way down gets there first (see tickAway).
+  }
+
+  away(mode) {
+    this.clock = -Math.random() * STAGGER; // seconds into this mode
+    for (const arm of ['out', 'turn', 'stretch']) this.el.style.removeProperty(`--arm-${arm}`); // only for climbing
+    this.setMode(mode);
+  }
+
+  get gone() {
+    return this.mode === 'below';
+  }
+
+  tickAway(now, dt) {
+    this.clock += dt;
+    if (this.mode === 'startle' && this.clock >= STARTLE) this.away('dive');
+    else if (this.mode === 'below' && !this.hidden) this.away('peek');
+
+    if (this.mode === 'dive' || this.mode === 'leap') {
+      this.vy += GRAVITY * dt;
+      this.lift -= this.vy * dt;
+      if (this.mode === 'leap' && this.vy > 0 && this.lift <= 0) return this.land(now);
+      if (this.mode === 'dive' && this.lift <= liftAtRow(LEDGE_BELOW)) this.away('below');
+    } else if (this.mode === 'peek') {
+      const row = ledgeRow(Math.max(0, this.clock));
+      this.lift = liftAtRow(row);
+      const { out, turn, stretch } = hoistArm(row);
+      this.el.style.setProperty('--arm-out', `${out}px`);
+      this.el.style.setProperty('--arm-turn', `${turn}deg`);
+      this.el.style.setProperty('--arm-stretch', stretch);
+      if (this.clock >= CLIMB_END) {
+        this.vy = -CLIMB_HOP;
+        this.away('leap');
+      }
+    }
+  }
+
   land(now) {
     this.lift = 0;
     const carrying = this.el.classList.contains('carrying');
@@ -410,7 +475,7 @@ class Guy {
     if (changed) {
       this.el.querySelector('.screen').innerHTML = screenFor(activity, color);
       this.el.classList.toggle('incognito', activity.kind === 'incognito');
-      this.el.classList.toggle('jump', Boolean(activity.done));
+      this.syncJump();
       this.el.classList.toggle('clickable', Boolean(activity.done || activity.nap));
       this.nextDecision = 0; // react right away
     }
@@ -422,6 +487,14 @@ class Guy {
     this.el.classList.toggle('sit', mode === 'sit');
     this.el.classList.toggle('sleep', mode === 'sleep');
     this.el.classList.toggle('held', mode === 'held' || mode === 'fall');
+    this.el.classList.toggle('away', AWAY_MODES.has(mode));
+    for (const m of AWAY_MODES) this.el.classList.toggle(m, mode === m);
+    this.syncJump();
+  }
+
+  // Hopping because it's done something for you, unless it's busy hiding.
+  syncJump() {
+    this.el.classList.toggle('jump', Boolean(this.activity.done) && !AWAY_MODES.has(this.mode));
   }
 
   pickTarget() {
@@ -430,6 +503,11 @@ class Guy {
   }
 
   tick(now, dt) {
+    if (AWAY_MODES.has(this.mode)) {
+      this.tickAway(now, dt);
+      this.place();
+      return;
+    }
     if (this.mode === 'held' || this.mode === 'fall') {
       if (this.mode === 'fall') {
         this.fall(dt);

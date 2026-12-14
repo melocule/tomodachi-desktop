@@ -31,25 +31,29 @@ const bots = new Map();
 const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
 
 function render() {
-  const everyone = new Map([...(meHidden ? [] : [[me.id, me]]), ...friends, ...bots]);
+  const everyone = new Map([[me.id, me], ...friends, ...bots]);
   for (const [id, person] of everyone) {
-    if (!guys.has(id)) {
+    const isNew = !guys.has(id);
+    if (isNew) {
       const guy = new window.Guy(id, ground);
       if (id === me.id) guy.makeMine();
       guys.set(id, guy);
     }
     guys.get(id).update(person);
+    // Hidden dachi wait below the screen. One that turns up while they're hidden starts out there.
+    guys.get(id).setHidden(allHidden || (meHidden && id === me.id), { now: isNew });
   }
   for (const [id, guy] of guys) {
     if (!everyone.has(id)) {
       // Left (quit their app): float away as a ghost, unless it should just quietly not be there.
-      if (vanishQuietly.delete(id)) guy.remove();
+      // (Nor should a ghost rise out of nowhere from one you can't see.)
+      if (vanishQuietly.delete(id) || guy.gone) guy.remove();
       else guy.ghost();
       guys.delete(id);
     }
   }
-  ground.classList.toggle('all-hidden', allHidden);
-  corner.hidden = !allHidden && guys.size > 0;
+  corner.hidden = [...guys.values()].some((guy) => !guy.hidden);
+  window.tomodachi?.watchEdge(allHidden || meHidden);
 }
 
 function setAllHidden(hidden) {
@@ -69,13 +73,16 @@ function setMeHidden(hidden) {
   meHidden = hidden;
   if (hidden) {
     localStorage.setItem(HIDDEN_KEY, '1');
-    vanishQuietly.add(me.id); // just gone, not a ghost: you didn't leave anything
   } else {
     localStorage.removeItem(HIDDEN_KEY);
   }
   render();
 }
 document.addEventListener('hide-me', () => setMeHidden(true));
+// Pushing the mouse against the bottom of the screen calls back whoever's hidden down there.
+window.tomodachi?.onEdge(() => {
+  if (!held) showMe();
+});
 
 // ---------- the right-click menu ----------
 function menuItems(mine) {

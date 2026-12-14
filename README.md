@@ -23,9 +23,12 @@ alongside your activity, and saved on your computer so it survives restarts).
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on
   anyone else's menu, brings it back. The crossed-out eye above your name when you hover does the same hiding.
-- **Hide everyone** clears your screen.
+- **Hide everyone** clears your screen: they startle, hop, and drop out of sight below it.
 - **Start a group** or **Join a group**; once you're in one, **Invite friends**, **Go offline** and **Leave group**.
 - **Quit**.
+
+**To bring hidden dachi back**, push your mouse against the bottom edge of the screen. They peek over it, then
+hoist themselves up. This brings back everyone who's hidden, your own dachi included.
 
 If there are no dachi on screen to right-click, a small face in the bottom-left corner opens the same menu.
 

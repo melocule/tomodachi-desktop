@@ -144,9 +144,6 @@ body {
   border-top: 2px dotted #cfc8bd;
 }
 
-#ground.all-hidden {
-  display: none;
-}
 
 /* icons: drawn with lines in the button's color */
 .menu button svg,
@@ -680,6 +677,71 @@ html.dragging body {
   0%, 85%, 100% { rotate: 0deg; animation-timing-function: ease-in-out; }
   14% { rotate: -28deg; animation-timing-function: ease-in-out; }
   32%, 60% { rotate: 10deg; animation-timing-function: ease-in-out; }
+}
+
+/* ---------- hiding below the screen, and climbing back (guys.js and ledge.js) ---------- */
+.guy.away,
+.guy.away * {
+  pointer-events: none;
+}
+.guy.below {
+  visibility: hidden;
+}
+.guy.away .pupils {
+  transform: none; /* looking at you */
+  animation: none;
+}
+/* Startled: jolts up off its feet, arms out, eyes wide, with a "!" over its head. */
+.guy.startle {
+  animation: jolt 0.3s ease-out;
+}
+@keyframes jolt {
+  40% { translate: 0 -9px; }
+}
+.body .alert-mark {
+  display: none;
+  fill: none;
+  stroke: #ffcf33;
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 0.6px var(--line)) drop-shadow(0 0 0.6px var(--line)) drop-shadow(0 0 0.6px var(--line));
+}
+.guy.startle .alert-mark {
+  display: inline;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: alert-pop 0.25s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+@keyframes alert-pop {
+  from { scale: 0; }
+}
+.guy:is(.startle, .dive) .pose-eye {
+  scale: 1.2;
+}
+.guy:is(.startle, .dive) .eyelid {
+  translate: 0 -2.4px; /* lids raised off the eyes */
+}
+/* The arms: rooted at the body's center line, the left one mirroring the right. Their drawing tilts
+   up 8 degrees already, so that's taken off. --arm-* are set from ledge.js while climbing. */
+.guy.away {
+  --arm-out: 5px; /* flung out, clear of the head */
+  --arm-turn: -18deg;
+  --arm-stretch: 1;
+}
+.guy.away .arm,
+.guy.away .arm-back {
+  transform-origin: 25px 44.5px;
+  transition: transform 0.12s ease-out;
+}
+.guy.away .arm {
+  transform: translateX(var(--arm-out)) rotate(calc(var(--arm-turn) + 8deg)) scaleX(var(--arm-stretch));
+}
+.guy.away .arm-back {
+  transform: translateX(calc(-1 * var(--arm-out))) rotate(calc(-1 * var(--arm-turn) - 8deg)) scaleX(var(--arm-stretch));
+}
+.guy.peek .arm,
+.guy.peek .arm-back {
+  transition: none; /* hands stay exactly on the ledge */
 }
 
 /* ---------- leaving: a ghost with X eyes floats up and fades ---------- */
