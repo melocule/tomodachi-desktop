@@ -188,13 +188,18 @@ function bodyColor(name, color) {
 
 const SPEED = 34; // px per second
 const GRAVITY = 2200; // px per second², for chibis you drop
+// Throwing: a dachi you let go of mid-swing keeps a little of your mouse's speed.
+const THROW_WINDOW = 80; // ms: only the mouse's movement this soon before letting go counts
+const THROW_CARRY = 0.2; // the share of the mouse's speed it keeps
+const THROW_MAX = 400; // px per second, however hard the flick
+const SKID = 1500; // px per second²: how quickly it stops sliding once it's on the ground
 const GROUND = 2; // px: where chibis stand, above the bottom of the screen
 const DRAG_THRESHOLD = 4; // px a press must move before it counts as picking up (not a click)
 
 // The chibi you're holding, if any. Document-level listeners so a fast drag can't escape it.
 let held = null;
 document.addEventListener('mousemove', (e) => held?.drag(e));
-document.addEventListener('mouseup', () => held?.release());
+document.addEventListener('mouseup', (e) => held?.release(e));
 
 function captureMouse(on) {
   window.tomodachi?.setIgnoreMouse(!on);
@@ -232,7 +237,8 @@ class Guy {
     this.activity = { kind: 'idle' };
 
     this.lift = 0; // px above the ground: > 0 while held up or falling
-    this.vy = 0;
+    this.vx = 0; // px per second, to the right
+    this.vy = 0; // px per second, downward
 
     // Clicks normally pass through the overlay; capture them only while hovering a guy (or holding one).
     this.el.addEventListener('mouseenter', () => captureMouse(true));
@@ -280,7 +286,7 @@ class Guy {
     e.preventDefault();
     const p = toGround(e, this.el);
     held = this;
-    this.press = { x: p.x, up: p.up, dx: p.x - this.x, dUp: p.up - this.lift, moved: false };
+    this.press = { x: p.x, up: p.up, dx: p.x - this.x, dUp: p.up - this.lift, moved: false, trail: [] };
     document.documentElement.classList.add('dragging');
   }
 
@@ -301,9 +307,23 @@ class Guy {
     }
     this.x = Math.min(Math.max(p.x - this.press.dx, 0), window.innerWidth - 60);
     this.lift = Math.max(0, p.up - this.press.dUp);
+    this.press.trail.push({ t: e.timeStamp, x: this.x, lift: this.lift });
   }
 
-  release() {
+  // The speed it leaves your hand with. Measured up to the moment you let go, so stopping first and
+  // then letting go is a plain drop.
+  throwSpeed(now) {
+    const recent = this.press.trail.filter((p) => now - p.t <= THROW_WINDOW);
+    if (recent.length < 2) return { vx: 0, vy: 0 };
+    const [from, to] = [recent[0], recent[recent.length - 1]];
+    const seconds = Math.max(now - from.t, 16) / 1000; // at least a frame, so two quick events aren't a huge speed
+    const vx = ((to.x - from.x) / seconds) * THROW_CARRY;
+    const vy = ((from.lift - to.lift) / seconds) * THROW_CARRY;
+    const scale = Math.min(1, THROW_MAX / (Math.hypot(vx, vy) || 1)); // slow it down without bending its path
+    return { vx: vx * scale, vy: vy * scale };
+  }
+
+  release(e) {
     held = null;
     document.documentElement.classList.remove('dragging');
     captureMouse(this.el.matches(':hover'));
@@ -312,7 +332,7 @@ class Guy {
       else if (this.el.classList.contains('mine')) window.tomodachi?.openCamera();
       return;
     }
-    this.vy = 0;
+    Object.assign(this, this.throwSpeed(e.timeStamp));
     this.setMode('fall'); // keeps wiggling on the way down
   }
 
@@ -323,6 +343,19 @@ class Guy {
 
   answer() {
     document.dispatchEvent(new CustomEvent('npc-click', { detail: this.id }));
+  }
+
+  // One step of flying through the air, or of skidding to a stop on the ground.
+  fall(dt) {
+    const x = this.x + this.vx * dt;
+    this.x = Math.min(Math.max(x, 0), window.innerWidth - 60);
+    if (this.x !== x) this.vx = 0; // hit the edge of the screen
+    this.vy += GRAVITY * dt;
+    this.lift = Math.max(0, this.lift - this.vy * dt);
+    if (this.lift === 0) {
+      this.vy = 0;
+      this.vx = Math.sign(this.vx) * Math.max(0, Math.abs(this.vx) - SKID * dt);
+    }
   }
 
   land(now) {
@@ -381,9 +414,8 @@ class Guy {
   tick(now, dt) {
     if (this.mode === 'held' || this.mode === 'fall') {
       if (this.mode === 'fall') {
-        this.vy += GRAVITY * dt;
-        this.lift -= this.vy * dt;
-        if (this.lift <= 0) this.land(now);
+        this.fall(dt);
+        if (this.lift <= 0 && this.vx === 0) this.land(now);
       }
       this.place();
       return;
