@@ -16,19 +16,22 @@ body {
 
 /* bottom-left corner: a tiny dachi face that opens the menu, only while no dachi are on screen */
 #corner {
+  --line: #363333;
   position: absolute;
   left: 8px;
   bottom: 6px;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 2.5px solid #363333;
-  border-radius: 50%;
-  background: #fffdf6;
+  border: none;
+  background: none;
   opacity: 0.55;
   cursor: pointer;
   pointer-events: auto;
   transition: opacity 0.2s;
+}
+#corner svg {
+  display: block;
 }
 #corner[hidden] {
   display: none;
@@ -36,16 +39,6 @@ body {
 #corner:hover {
   opacity: 1;
 }
-#corner i {
-  display: inline-block;
-  width: 3.5px;
-  height: 5px;
-  margin: 0 2px;
-  border-radius: 50%;
-  background: #363333;
-  vertical-align: middle;
-}
-
 /* ---------- the right-click menu (menu.js) ---------- */
 .menu-layer {
   position: absolute;
@@ -64,29 +57,13 @@ body {
 @keyframes menu-pop {
   from { transform: scale(0.6); opacity: 0; }
 }
-/* the dachi peeking over the top edge */
-.menu-head {
+/* the dachi peeking over the top edge: a real one's head (headSvg in guys.js) */
+.menu .head-only {
   position: absolute;
-  top: -22px;
-  left: 18px;
-  width: 46px;
-  height: 46px;
-  box-sizing: border-box;
-  border: 3px solid var(--line);
-  border-radius: 50%;
-  background: var(--c);
-}
-.menu-head i {
-  position: absolute;
-  top: 9px;
-  left: 10px;
-  width: 5px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--line);
-}
-.menu-head i + i {
-  left: 25px;
+  top: -34px;
+  left: 16px;
+  width: 48px;
+  height: 48px;
 }
 .menu-items {
   position: relative; /* in front of the head */
@@ -205,6 +182,10 @@ body {
   /* Look where they're facing (left-facing chibis are mirrored, so this covers both ways). */
   transform: translate(1.5px, 0);
   transition: transform 0.2s ease-out;
+}
+
+.body.head-only .pupils {
+  transform: none; /* looking at you */
 }
 
 /* walking: legs never rotate. Each one shuffles forward and back, lifting a little only at the

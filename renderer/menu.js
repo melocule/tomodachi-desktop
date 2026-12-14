@@ -1,7 +1,7 @@
 // The right-click menu, drawn to match the dachi: one of them peeks over the top, in the color of
 // whoever you clicked. app.js decides what's on it.
 const MENU_MARGIN = 8; // px kept clear between the menu and the screen's edges
-const PEEK = 24; // px of the peeking head above the menu
+const PEEK = 36; // px of the peeking head above the menu
 const ICONS = {
   group: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M19 8v6M16 11h6"/>',
   join: '<path d="M14 4h5v16h-5M4 12h10M10 8l4 4-4 4"/>',
@@ -25,7 +25,8 @@ function openMenu({ x, y, color, items }) {
   menu.className = 'menu';
   menu.setAttribute('role', 'menu');
   menu.style.setProperty('--c', color);
-  menu.innerHTML = '<div class="menu-head"><i></i><i></i></div><div class="menu-items"></div>';
+  menu.innerHTML = '<div class="menu-items"></div>';
+  menu.prepend(headSvg());
   const list = menu.lastElementChild;
   for (const item of items) {
     if (!item) {

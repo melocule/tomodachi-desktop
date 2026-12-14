@@ -79,6 +79,19 @@ const CHIBI_SVG = `
   </g>
 </g></svg>`;
 
+// Just a dachi's head, looking at you: for the menu and the corner button. In whatever --c is there.
+const HEAD_CIRCLE = '<circle cx="25" cy="21" r="18"/>';
+function headSvg() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'body head-only');
+  svg.setAttribute('viewBox', '4.8 0.8 40.4 40.4'); // the head and its outline
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = `<g class="outline">${HEAD_CIRCLE}</g><g class="fill">${HEAD_CIRCLE}</g>
+    ${eyeSvg('l')}${eyeSvg('r')}`.replaceAll('__N__', String(++guyCount));
+  applyFace(svg);
+  return svg;
+}
+
 // Agents wear a tiny logo on their chest: white lines, no background, centered on the open part of
 // the chest (CHEST): level with where the arms attach, just under the head. Their bodies are already
 // in the brand color, so white shows up.

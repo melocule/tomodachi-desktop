@@ -127,6 +127,8 @@ document.addEventListener('dachi-menu', ({ detail: { id, x, y } }) => {
 });
 
 // With no dachi on screen there's nothing to right-click, so a small button in the corner stands in.
+corner.append(headSvg());
+corner.style.setProperty('--c', bodyColor(me.name, me.color));
 for (const type of ['click', 'contextmenu']) {
   corner.addEventListener(type, (e) => {
     e.preventDefault();
