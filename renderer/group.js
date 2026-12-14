@@ -156,5 +156,16 @@ function resetLeave() {
   $('leave').textContent = 'Leave group';
 }
 
-if (canConnect) api.getGroup().then(show);
-else say('No server set up yet: add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to .env.');
+// Do what was picked from the right-click menu.
+async function act(action) {
+  const group = await api.getGroup();
+  show(group);
+  if (action === 'start' && !group) $('create').click();
+  if (action === 'invite' && group && $('invite-code').hidden) startInvite();
+  if (action === 'leave' && group && !leaving) $('leave').click(); // asks you to confirm
+}
+
+if (canConnect) {
+  api.onGroupAction(act);
+  act(params.get('action'));
+} else say('No server set up yet: add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to .env.');

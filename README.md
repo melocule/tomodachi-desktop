@@ -19,13 +19,19 @@ Hover a chibi to see who it is and what they're up to. Click **your own** chibi'
 it's cropped to a circle and becomes your chibi's face on every friend's screen (sent as a ~5 KB image
 alongside your activity, and saved on your computer so it survives restarts).
 
-Hover your own dachi and click the crossed-out eye above its name to hide it from your screen (only yours; friends
-still see you, and everyone else's dachi stays). The person button in the bottom-left corner brings it back.
-The eye button there hides or shows every dachi at once, again only on your screen.
+**Right-click any dachi** for the menu:
+
+- **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on
+  anyone else's menu, brings it back. The crossed-out eye above your name when you hover does the same hiding.
+- **Hide everyone** clears your screen.
+- **Start a group** or **Join a group**; once you're in one, **Invite friends**, **Go offline** and **Leave group**.
+- **Quit**.
+
+If there are no dachi on screen to right-click, a small face in the bottom-left corner opens the same menu.
 
 ### Your group
 
-The **+** button in the bottom-left corner opens your group window, where you can:
+From the right-click menu you can:
 
 - **Start a group.** You get an invite code: 4 letters or numbers, upper or lower case.
 - **Join one.** Type a friend's code. Their group window has to be open with the code showing. A code works
@@ -35,10 +41,9 @@ The **+** button in the bottom-left corner opens your group window, where you ca
 Only your group can read what you share. It's encrypted on your computer, and the server (and whoever runs
 it) sees only scrambled data.
 
-The group button in the bottom-left corner is green while you're online and gray while you're not (hover it for
-the headcount). Click it to go offline: you leave the group, your friends' dachi float away, and
-your own dachi and the agent NPCs keep running just on your screen. It stays offline across restarts until you
-click it again.
+The top of the menu shows how many of you are online. **Go offline** leaves the room without leaving the group:
+your friends' dachi float away, and your own dachi and the agent NPCs keep running just on your screen. You stay
+offline across restarts until you pick **Go online**.
 
 ## How it works
 

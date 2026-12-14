@@ -204,8 +204,14 @@ let held = null;
 document.addEventListener('mousemove', (e) => held?.drag(e));
 document.addEventListener('mouseup', (e) => held?.release(e));
 
+// While the right-click menu is open the overlay keeps every click, whatever the dachi ask for.
+let mouseHeld = false;
+function holdMouse(on) {
+  mouseHeld = on;
+  captureMouse(on);
+}
 function captureMouse(on) {
-  window.tomodachi?.setIgnoreMouse(!on);
+  window.tomodachi?.setIgnoreMouse(!(on || mouseHeld));
 }
 
 // Mouse position in the ground's coordinates: x from the left, "up" from the bottom.
@@ -257,6 +263,12 @@ class Guy {
         this.el.classList.add('show-tag');
       }
     });
+    this.el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (held) return;
+      const { clientX: x, clientY: y } = e;
+      document.dispatchEvent(new CustomEvent('dachi-menu', { detail: { id: this.id, x, y } }));
+    });
     this.el.querySelector('.face-hit').addEventListener('mousedown', (e) => this.grab(e));
     // A click on the body (the head's clicks go through grab/release).
     this.el.addEventListener('click', (e) => {
@@ -285,7 +297,7 @@ class Guy {
 
   // ---- picking up by the head ----
   grab(e) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.ctrlKey) return; // ctrl-click is a right-click on a Mac
     e.preventDefault();
     const p = toGround(e, this.el);
     held = this;

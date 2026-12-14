@@ -67,8 +67,13 @@ function setUpGroup(win) {
     boxes.map(([who, box]) => [who, keys?.room === room ? groups.open(keys.key, who, box) : null]),
   );
 
-  ipcMain.on('open-group', () => {
-    if (groupWin && !groupWin.isDestroyed()) return groupWin.focus();
+  // `action` is what you picked from the menu; the window gets straight on with it.
+  ipcMain.on('open-group', (_e, action) => {
+    if (groupWin && !groupWin.isDestroyed()) {
+      groupWin.webContents.send('group-action', action);
+      app.focus({ steal: true });
+      return groupWin.focus();
+    }
     groupWin = new BrowserWindow({
       width: 380,
       height: 400,
@@ -81,7 +86,7 @@ function setUpGroup(win) {
       invite = null; // the code works only while it's on screen
       join = null;
     });
-    groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), { query: server() });
+    groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), { query: { ...server(), action: String(action) } });
     app.focus({ steal: true }); // so you can type in it right away
   });
 }
@@ -154,6 +159,8 @@ app.whenReady().then(() => {
     const agent = AGENTS.find((a) => a.id === id);
     if (agent) execFile('open', ['-a', agent.app]);
   });
+
+  ipcMain.on('quit', () => app.quit());
 
   ipcMain.on('set-ignore-mouse', (_e, ignore) => {
     win.setIgnoreMouseEvents(ignore, { forward: true });

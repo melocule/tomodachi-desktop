@@ -18,12 +18,8 @@ const inElectron = Boolean(window.tomodachi);
 const demo = params.get('demo') || !supabaseUrl || !inElectron;
 
 const ground = document.getElementById('ground');
-const statusEl = document.getElementById('status');
-const statusToggle = document.getElementById('status-toggle');
-const statusInvite = document.getElementById('status-invite');
-const statusShow = document.getElementById('status-show');
-const statusAll = document.getElementById('status-all');
-// The corner eye hides every dachi on your screen (yours, friends', NPCs). Only on your screen.
+const corner = document.getElementById('corner');
+// "Hide everyone" in the menu hides every dachi on your screen (yours, friends', NPCs). Only on your screen.
 const ALL_HIDDEN_KEY = 'hidden:all';
 let allHidden = Boolean(localStorage.getItem(ALL_HIDDEN_KEY));
 // Hiding your own dachi only takes it off your screen; friends still see you. Remembered per name.
@@ -52,33 +48,22 @@ function render() {
       guys.delete(id);
     }
   }
-  // The group button: green while you're really connected, gray otherwise. The
-  // headcount only shows in its tooltip.
-  statusToggle.classList.toggle('online', connected);
-  statusToggle.classList.toggle('unavailable', !canConnect);
-  statusToggle.title = !canConnect
-    ? 'Offline: no server set up (add Supabase to .env)'
-    : !group
-      ? 'Start or join a group'
-      : connected
-        ? `${friends.size + 1} online · click to go offline`
-        : channel
-          ? 'Connecting… · click to go offline'
-          : 'Offline · click to go online';
-  statusInvite.hidden = !canConnect;
-  statusInvite.title = group ? 'Invite friends to your group, or leave it' : 'Start or join a group';
-  statusShow.hidden = !meHidden;
   ground.classList.toggle('all-hidden', allHidden);
-  statusAll.classList.toggle('off', allHidden);
-  statusAll.title = allHidden ? 'Show the dachi' : 'Hide all the dachi (only on your screen)';
+  corner.hidden = !allHidden && guys.size > 0;
 }
 
-statusAll.addEventListener('click', () => {
-  allHidden = !allHidden;
+function setAllHidden(hidden) {
+  allHidden = hidden;
   if (allHidden) localStorage.setItem(ALL_HIDDEN_KEY, '1');
   else localStorage.removeItem(ALL_HIDDEN_KEY);
   render();
-});
+}
+
+// Asking for your own dachi means wanting to see it, even if everyone's hidden.
+function showMe() {
+  setMeHidden(false);
+  setAllHidden(false);
+}
 
 function setMeHidden(hidden) {
   meHidden = hidden;
@@ -91,7 +76,54 @@ function setMeHidden(hidden) {
   render();
 }
 document.addEventListener('hide-me', () => setMeHidden(true));
-statusShow.addEventListener('click', () => setMeHidden(false));
+
+// ---------- the right-click menu ----------
+function menuItems(mine) {
+  const choice = (label, icon, run) => ({ label, icon, run });
+  const items = [];
+  if (group) {
+    const note = connected ? `${friends.size + 1} online` : channel ? 'Connecting…' : 'Offline';
+    items.push({ note, on: connected });
+  }
+  if (mine) items.push(choice('Hide my dachi', 'hide', () => setMeHidden(true)));
+  if (meHidden) items.push(choice('Show my dachi', 'show', showMe));
+  items.push(
+    allHidden
+      ? choice('Show everyone', 'show', () => setAllHidden(false))
+      : choice('Hide everyone', 'hide', () => setAllHidden(true)),
+    null,
+  );
+  const openGroup = (action) => () => window.tomodachi?.openGroup(action);
+  if (group) {
+    items.push(
+      choice('Invite friends', 'group', openGroup('invite')),
+      channel ? choice('Go offline', 'offline', () => setOnline(false)) : choice('Go online', 'online', () => setOnline(true)),
+      choice('Leave group', 'leave', openGroup('leave')),
+    );
+  } else {
+    items.push(
+      choice('Start a group', 'group', openGroup('start')),
+      choice('Join a group', 'join', openGroup('join')),
+    );
+  }
+  items.push(null, choice('Quit', 'quit', () => window.tomodachi?.quit()));
+  return items;
+}
+document.addEventListener('dachi-menu', ({ detail: { id, x, y } }) => {
+  const color = getComputedStyle(guys.get(id).el).getPropertyValue('--c');
+  openMenu({ x, y, color, items: menuItems(id === me.id) });
+});
+
+// With no dachi on screen there's nothing to right-click, so a small button in the corner stands in.
+for (const type of ['click', 'contextmenu']) {
+  corner.addEventListener(type, (e) => {
+    e.preventDefault();
+    const { left, top } = corner.getBoundingClientRect();
+    openMenu({ x: left, y: top, color: bodyColor(me.name, me.color), items: menuItems(false) });
+  });
+}
+corner.addEventListener('mouseenter', () => captureMouse(true));
+corner.addEventListener('mouseleave', () => captureMouse(false));
 
 // ---------- your group, over Supabase Presence ----------
 // Everything is locked before it's sent and unlocked after it arrives (group.js, in the main process),
@@ -165,23 +197,15 @@ if (canConnect) {
   });
 }
 
-statusToggle.addEventListener('click', () => {
-  if (!canConnect) return;
-  if (!group) return window.tomodachi.openGroup();
-  if (channel) {
-    localStorage.setItem(offlineKey(), '1');
-    disconnect();
-  } else {
+function setOnline(on) {
+  if (on) {
     localStorage.removeItem(offlineKey());
     connect();
     render();
+  } else {
+    localStorage.setItem(offlineKey(), '1');
+    disconnect();
   }
-});
-statusInvite.addEventListener('click', () => window.tomodachi.openGroup());
-// The overlay lets clicks fall through; catch them while the pointer is over one of the badge's buttons.
-for (const button of statusEl.querySelectorAll('button')) {
-  button.addEventListener('mouseenter', () => window.tomodachi?.setIgnoreMouse(false));
-  button.addEventListener('mouseleave', () => window.tomodachi?.setIgnoreMouse(true));
 }
 
 let publishes = 0;

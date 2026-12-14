@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('tomodachi', {
   onActivity: (cb) => ipcRenderer.on('activity', (_e, activity) => cb(activity)),
   onTyping: (cb) => ipcRenderer.on('typing', (_e, typing) => cb(typing)),
   setIgnoreMouse: (ignore) => ipcRenderer.send('set-ignore-mouse', ignore),
+  quit: () => ipcRenderer.send('quit'),
   openCamera: () => ipcRenderer.send('open-camera'),
   saveFace: (dataUrl) => ipcRenderer.send('save-face', dataUrl),
   onFace: (cb) => ipcRenderer.on('face', (_e, dataUrl) => cb(dataUrl)),
@@ -14,7 +15,8 @@ contextBridge.exposeInMainWorld('tomodachi', {
   // Your friend group (group.js). Pages never see the group's secret; they hand over what to lock or unlock.
   getGroup: () => ipcRenderer.invoke('group'),
   onGroup: (cb) => ipcRenderer.on('group', (_e, group) => cb(group)),
-  openGroup: () => ipcRenderer.send('open-group'),
+  openGroup: (action) => ipcRenderer.send('open-group', action), // 'start', 'join', 'invite' or 'leave'
+  onGroupAction: (cb) => ipcRenderer.on('group-action', (_e, action) => cb(action)),
   createGroup: () => ipcRenderer.invoke('create-group'),
   leaveGroup: () => ipcRenderer.invoke('leave-group'),
   startInvite: () => ipcRenderer.invoke('start-invite'),

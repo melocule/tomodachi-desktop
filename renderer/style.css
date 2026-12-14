@@ -14,68 +14,142 @@ body {
   inset: 0;
 }
 
-/* bottom-left corner: round buttons (the group, and "show your dachi" while it's hidden) */
-#status {
+/* bottom-left corner: a tiny dachi face that opens the menu, only while no dachi are on screen */
+#corner {
   position: absolute;
   left: 8px;
   bottom: 6px;
-  display: flex;
-  gap: 5px;
-}
-
-#status button {
-  display: grid;
-  place-items: center;
-  pointer-events: auto;
-  cursor: pointer;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border: none;
+  border: 2.5px solid #363333;
   border-radius: 50%;
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(20, 20, 30, 0.6);
-  transition: color 0.2s, background 0.2s;
+  background: #fffdf6;
+  opacity: 0.55;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.2s;
 }
-#status button[hidden] {
+#corner[hidden] {
   display: none;
 }
-#status button:hover {
-  background: rgba(20, 20, 30, 0.85);
+#corner:hover {
+  opacity: 1;
 }
-#status svg {
-  width: 13px;
-  height: 13px;
-}
-
-/* the group: green while connected, gray otherwise */
-#status #status-toggle {
-  color: #9aa0a8;
-}
-#status #status-toggle.online {
-  color: #3ddc84;
-}
-#status #status-toggle.unavailable {
-  cursor: default;
-  opacity: 0.6;
+#corner i {
+  display: inline-block;
+  width: 3.5px;
+  height: 5px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: #363333;
+  vertical-align: middle;
 }
 
-/* the eye: open while the dachi show, crossed out (and dimmer) while they're all hidden */
-#status-all .slash {
-  display: none;
+/* ---------- the right-click menu (menu.js) ---------- */
+.menu-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.005); /* not quite see-through, so macOS never lets clicks past it */
 }
-#status #status-all.off {
-  color: #9aa0a8;
+.menu {
+  --line: #363333;
+  position: absolute;
+  min-width: 168px;
+  color: var(--line);
+  animation: menu-pop 0.2s cubic-bezier(0.3, 1.5, 0.6, 1);
 }
-#status-all.off .slash {
-  display: inline;
+@keyframes menu-pop {
+  from { transform: scale(0.6); opacity: 0; }
 }
+/* the dachi peeking over the top edge */
+.menu-head {
+  position: absolute;
+  top: -22px;
+  left: 18px;
+  width: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: var(--c);
+}
+.menu-head i {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  width: 5px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.menu-head i + i {
+  left: 25px;
+}
+.menu-items {
+  position: relative; /* in front of the head */
+  padding: 6px;
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  background: #fffdf6;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 12px 7px 9px;
+  border: none;
+  border-radius: 11px;
+  font: 700 13px/1.2 ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  background: none;
+  cursor: pointer;
+}
+.menu button:hover {
+  background: var(--c);
+}
+.menu button svg {
+  width: 16px;
+  height: 16px;
+}
+.menu p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 4px 12px 5px 13px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #77716c;
+}
+.menu p::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b5afa8;
+}
+.menu p.on::before {
+  background: #35c46f;
+}
+.menu hr {
+  margin: 5px 8px;
+  border: 0;
+  border-top: 2px dotted #cfc8bd;
+}
+
 #ground.all-hidden {
   display: none;
 }
 
 /* icons: drawn with lines in the button's color */
-#status svg,
+.menu button svg,
 .hide-me svg {
   fill: none;
   stroke: currentColor;
