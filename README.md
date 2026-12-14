@@ -27,8 +27,8 @@ alongside your activity, and saved on your computer so it survives restarts).
 - **Start a group** or **Join a group**; once you're in one, **Invite friends**, **Go offline** and **Leave group**.
 - **Quit**.
 
-**To bring hidden dachi back**, move your mouse to the bottom edge of the screen. They peek over it; click one and
-they all hoist themselves up, your own dachi included. Move away without clicking and they duck back down.
+**To bring hidden dachi back**, move your mouse to the bottom edge of the screen. They peek over it; click one, or
+pull it up by the head, and they all hoist themselves up, your own dachi included. Move away without clicking and they duck back down.
 
 If there are no dachi on screen to right-click, a small face in the bottom-left corner opens the same menu.
 

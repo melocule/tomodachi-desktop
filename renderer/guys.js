@@ -203,12 +203,13 @@ const GROUND = 2; // px: where chibis stand, above the bottom of the screen
 const STARTLE = 0.5; // seconds
 const DIVE_UP = 480; // px per second (about 50px high)
 const CLIMB_HOP = 425; // px per second: the hop from the ledge back onto the screen
+const LEDGE_HOP = 20; // px above the ground: how high one hops if you let go of it half way up
 const STAGGER = 0.25; // seconds: up to this much apart, so a crowd doesn't move as one
 const BODY_SCALE = 1.35; // .guy's scale in style.css: screen px per row of the body drawing
 const BODY_ROWS = 70;
 const liftAtRow = (row) => -(BODY_ROWS - row) * BODY_SCALE - GROUND;
-// On their way out, gone, peeking, or on their way back. You can't grab them meanwhile, and only a
-// peeking one can be clicked.
+// On their way out, gone, peeking, or on their way back. Only a peeking one can be clicked or
+// grabbed meanwhile.
 const AWAY_MODES = new Set(['startle', 'dive', 'below', 'peek', 'climb', 'leap']);
 const DRAG_THRESHOLD = 4; // px a press must move before it counts as picking up (not a click)
 
@@ -257,6 +258,7 @@ class Guy {
     this.lift = 0; // px above the ground: > 0 while held up or falling
     this.vx = 0; // px per second, to the right
     this.vy = 0; // px per second, downward
+    this.droppedAt = -Infinity; // when you last let go of it after a drag
     this.peeking = false; // while hidden: whether to peek over the edge (app.js sets it)
     this.hidden = false; // whether it should be below the screen (it may still be on its way)
 
@@ -283,6 +285,7 @@ class Guy {
     this.el.querySelector('.face-hit').addEventListener('mousedown', (e) => this.grab(e));
     // A click on the body (the head's clicks go through grab/release).
     this.el.addEventListener('click', (e) => {
+      if (e.timeStamp - this.droppedAt < 50) return; // letting go after a drag isn't a click
       if (this.mode === 'peek') {
         captureMouse(false); // it stops taking clicks as it climbs
         document.dispatchEvent(new CustomEvent('peek-click'));
@@ -299,7 +302,7 @@ class Guy {
 
   // ---- picking up by the head ----
   grab(e) {
-    if (AWAY_MODES.has(this.mode)) return;
+    if (AWAY_MODES.has(this.mode) && this.mode !== 'peek') return;
     if (e.button !== 0 || e.ctrlKey) return; // ctrl-click is a right-click on a Mac
     e.preventDefault();
     const p = toGround(e, this.el);
@@ -312,7 +315,10 @@ class Guy {
     const p = toGround(e, this.el);
     if (!this.press.moved) {
       if (Math.hypot(p.x - this.press.x, p.up - this.press.up) < DRAG_THRESHOLD) return;
+      const fromBelow = this.mode === 'peek';
+      if (AWAY_MODES.has(this.mode) && !fromBelow) return; // it ducked or climbed off before you moved
       this.press.moved = true;
+      this.press.floor = fromBelow ? liftAtRow(LEDGE_BELOW) : 0; // how low you can hold it
       // Still holding the laptop if they were sitting at it: that arm keeps hold of it.
       this.el.classList.toggle('carrying', this.mode === 'sit');
       this.setMode('held');
@@ -322,9 +328,12 @@ class Guy {
       const at = toGround({ clientX: head.left + head.width / 2, clientY: head.top }, this.el);
       this.press.dx = at.x - this.x;
       this.press.dUp = at.up - this.lift;
+      // Pulling one up calls the rest back too, like clicking it.
+      if (fromBelow) document.dispatchEvent(new CustomEvent('peek-click'));
     }
     this.x = Math.min(Math.max(p.x - this.press.dx, 0), window.innerWidth - 60);
-    this.lift = Math.max(0, p.up - this.press.dUp);
+    this.lift = Math.max(this.press.floor, p.up - this.press.dUp);
+    if (this.lift >= 0) this.press.floor = 0; // once it's up, the ground is solid again
     this.press.trail.push({ t: e.timeStamp, x: this.x, lift: this.lift });
   }
 
@@ -346,8 +355,16 @@ class Guy {
     document.documentElement.classList.remove('dragging');
     captureMouse(this.el.matches(':hover'));
     if (!this.press.moved) {
+      if (AWAY_MODES.has(this.mode)) return; // peeking: the click that follows calls them back
       if (this.wantsClick()) this.answer();
       else if (this.el.classList.contains('mine')) window.tomodachi?.openCamera();
+      return;
+    }
+    this.droppedAt = e.timeStamp;
+    if (this.lift < 0) {
+      // Let go before it was all the way up: it hops the rest of the way.
+      this.vy = -Math.sqrt(2 * GRAVITY * (LEDGE_HOP - this.lift));
+      this.away('leap');
       return;
     }
     Object.assign(this, this.throwSpeed(e.timeStamp));
