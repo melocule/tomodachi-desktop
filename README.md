@@ -22,7 +22,7 @@ alongside your activity, and saved on your computer so it survives restarts).
 **Right-click any dachi** for the menu:
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on
-  anyone else's menu, brings it back. The crossed-out eye above your name when you hover does the same hiding.
+  anyone else's menu, brings it back.
 - **Hide everyone** clears your screen: they startle, hop, and drop out of sight below it.
 - **Start a group** or **Join a group**; once you're in one, **Invite friends**, **Go offline** and **Leave group**.
 - **Quit**.

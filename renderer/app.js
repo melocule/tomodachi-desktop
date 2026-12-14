@@ -81,7 +81,6 @@ function setMeHidden(hidden) {
   }
   render();
 }
-document.addEventListener('hide-me', () => setMeHidden(true));
 // Bring the mouse to the bottom of the screen and whoever's hidden peeks out, until you move away.
 // Click one while they're peeking and they all come back up.
 window.tomodachi?.onEdge((near) => {

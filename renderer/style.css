@@ -146,16 +146,11 @@ body {
 
 
 /* icons: drawn with lines in the button's color */
-.menu button svg,
-.hide-me svg {
+.menu button svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
   stroke-linecap: round;
-}
-.hide-me svg {
-  width: 10px;
-  height: 10px;
 }
 
 /* ---------- a guy ---------- */
@@ -511,34 +506,6 @@ body {
 .guy.show-tag .tag {
   opacity: 1;
 }
-/* your own dachi gets a crossed-out eye just above its tag that hides it */
-.hide-me {
-  position: absolute;
-  left: var(--tag-x);
-  bottom: calc(var(--tag-y) + 24px);
-  transform: translateX(-50%);
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  color: #fff;
-  background: rgba(20, 20, 30, 0.85);
-  opacity: 0;
-  transition: opacity 0.15s;
-  pointer-events: none;
-}
-.guy.show-tag .hide-me {
-  opacity: 1;
-  pointer-events: auto;
-}
-.hide-me:hover {
-  background: rgba(70, 70, 90, 0.95);
-}
-
 /* selfie face: the photo replaces the drawn face, inside the head outline */
 .body .photo {
   display: none;

@@ -233,10 +233,6 @@ function toGround(e, el) {
   const zoom = Number.parseFloat(getComputedStyle(el.parentElement).zoom) || 1;
   return { x: e.clientX / zoom, up: (window.innerHeight - e.clientY) / zoom - GROUND };
 }
-// An eye with a slash through it: "hide".
-const EYE_OFF_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
-  <line x1="4" y1="4" x2="20" y2="20"/></svg>`;
 const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting']);
 
 let guyCount = 0;
@@ -297,22 +293,8 @@ class Guy {
   }
 
   // Only your own chibi opens the camera when you click (rather than drag) its face.
-  // It also gets a crossed-out eye, just above its name tag, that hides it (app.js handles the hiding).
-  // Not inside the tag: the tag's width changes with your activity, which would move the button.
   makeMine() {
     this.el.classList.add('mine');
-    const hide = document.createElement('button');
-    hide.className = 'hide-me';
-    hide.title = 'Hide your dachi (only on your screen)';
-    hide.innerHTML = EYE_OFF_SVG;
-    hide.addEventListener('mousedown', (e) => e.stopPropagation());
-    hide.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // It stops taking clicks as it hides, and there may be no mouseleave to hand them back.
-      captureMouse(false);
-      document.dispatchEvent(new CustomEvent('hide-me'));
-    });
-    this.el.appendChild(hide);
   }
 
   // ---- picking up by the head ----
@@ -566,7 +548,7 @@ class Guy {
 
     if (this.mode === 'walk') {
       const dx = this.target - this.x;
-      // A dachi showing its tag stands still, so the tag (and the hide button in yours) stays put.
+      // A dachi showing its tag stands still, so the tag stays put.
       if (this.el.classList.contains('show-tag')) {
         this.el.classList.remove('walk');
       } else if (Math.abs(dx) < 2) {
