@@ -23,6 +23,18 @@ Hover your own dachi and click the crossed-out eye above its name to hide it fro
 still see you, and everyone else's dachi stays). The person button in the bottom-left corner brings it back.
 The eye button there hides or shows every dachi at once, again only on your screen.
 
+### Your group
+
+The **+** button in the bottom-left corner opens your group window, where you can:
+
+- **Start a group.** Give it a name and you get an invite code: 4 letters or numbers, upper or lower case.
+- **Join one.** Type a friend's code. Their group window has to be open with the code showing. A code works
+  for 10 minutes, for as many friends as join in that time; you can always make a new one.
+- **Leave.** To remove somebody else, everyone else starts a new group without them.
+
+Only your group can read what you share. It's encrypted on your computer, and the server (and whoever runs
+it) sees only scrambled data.
+
 The group button in the bottom-left corner is green while you're online and gray while you're not (hover it for
 the group's name and headcount). Click it to go offline: you leave the group, your friends' dachi float away, and
 your own dachi and the agent NPCs keep running just on your screen. It stays offline across restarts until you
@@ -35,8 +47,17 @@ click it again.
   AppleScript for the browser tab's URL and incognito mode (Chrome, Chrome Canary, Arc, Brave, Edge, Safari),
   Electron's `powerMonitor` for idle/locked. Only the app name and site **hostname** are shared, never full URLs.
 - **Supabase Realtime Presence** is the "server": every friend group is one Realtime channel
-  (`tomodachi:<GROUP>`). Each app `track()`s its own state; everyone gets the merged list on every change.
+  (`tomodachi:<room id>`). Each app `track()`s its own encrypted state; everyone gets the merged list on every
+  change.
   Nobody has to host anything, and you disappear automatically when you quit.
+- **Encryption** (`group.js`): a group is a random 256-bit secret, saved on each member's computer
+  (`group.json`, in the app's data folder). It encrypts every update (AES-256-GCM) and stands in for the room
+  id. Invite codes are far too short to encrypt with, since every one can be tried in seconds, so a code is
+  only a one-off password for handing the secret over (CPace, built on
+  [@noble/curves](https://github.com/paulmillr/noble-curves)): an eavesdropper can't test guesses against what
+  they saw, and each code answers at most 30 tries. This protocol code hasn't had an outside security review.
+  - The server still sees room ids, how many people are online, when updates are sent, and IP addresses.
+  - It can't protect you from a tampered copy of the app, so get the code from somewhere you trust.
 - **Calendar (optional)**: paste your Google Calendar's secret iCal URL and you show as "in a meeting"
   during events (only yes/no is shared, never titles).
 
@@ -64,6 +85,12 @@ npm run demo
 ```
 
 This runs two fake friends (Mika, Juno) cycling through every state.
+
+### Run the tests
+
+```bash
+npm test
+```
 
 ### Tweak the poses
 
@@ -106,7 +133,8 @@ argument, e.g. `/path/to/scripts/claude-hook.sh thinking coco`. CoCo's CLI also 
 
 ## Demo script (≈60s)
 
-1. `npm start` on two laptops with the same `GROUP`. Two chibis appear on both screens.
+1. `npm start` on two laptops. Start a group on one and join it from the other with the code. Two chibis appear
+   on both screens.
 2. Open YouTube on laptop A → A's chibi sits down, YouTube logo on the screen, on both laptops.
 3. Open an incognito window → the chibi panics and turns its laptop around.
 4. Join a Google Meet → fake Zoom grid with tiny NPC chibis.

@@ -11,7 +11,7 @@ const me = {
 // Saved per name, so a second test copy on the same laptop keeps its own face.
 const FACE_KEY = `face:${me.name}`;
 me.face = localStorage.getItem(FACE_KEY) || '';
-const group = params.get('group') || 'hackathon';
+let group = null; // { name, room, me } once you're in one: its name, its channel, and your id there
 const supabaseUrl = params.get('supabaseUrl');
 const supabaseKey = params.get('supabaseKey');
 const inElectron = Boolean(window.tomodachi);
@@ -20,6 +20,7 @@ const demo = params.get('demo') || !supabaseUrl || !inElectron;
 const ground = document.getElementById('ground');
 const statusEl = document.getElementById('status');
 const statusToggle = document.getElementById('status-toggle');
+const statusInvite = document.getElementById('status-invite');
 const statusShow = document.getElementById('status-show');
 const statusAll = document.getElementById('status-all');
 // The corner eye hides every dachi on your screen (yours, friends', NPCs). Only on your screen.
@@ -56,12 +57,16 @@ function render() {
   statusToggle.classList.toggle('online', connected);
   statusToggle.classList.toggle('unavailable', !canConnect);
   statusToggle.title = !canConnect
-    ? 'Offline: no group set up (add Supabase to .env)'
-    : connected
-      ? `${group} · ${friends.size + 1} online · click to go offline`
-      : channel
-        ? `${group} · connecting… · click to go offline`
-        : `${group} · offline · click to go online`;
+    ? 'Offline: no server set up (add Supabase to .env)'
+    : !group
+      ? 'Start or join a group'
+      : connected
+        ? `${group.name} · ${friends.size + 1} online · click to go offline`
+        : channel
+          ? `${group.name} · connecting… · click to go offline`
+          : `${group.name} · offline · click to go online`;
+  statusInvite.hidden = !canConnect;
+  statusInvite.title = group ? `Invite friends to ${group.name}, or leave it` : 'Start or join a group';
   statusShow.hidden = !meHidden;
   ground.classList.toggle('all-hidden', allHidden);
   statusAll.classList.toggle('off', allHidden);
@@ -88,27 +93,36 @@ function setMeHidden(hidden) {
 document.addEventListener('hide-me', () => setMeHidden(true));
 statusShow.addEventListener('click', () => setMeHidden(false));
 
-// ---------- Supabase Presence ----------
-// Going offline is remembered per group, so the app stays offline after a restart until you rejoin.
-const OFFLINE_KEY = `offline:${group}`;
-const canConnect = Boolean(supabaseUrl && supabaseKey && window.supabase);
+// ---------- your group, over Supabase Presence ----------
+// Everything is locked before it's sent and unlocked after it arrives (group.js, in the main process),
+// so the server only passes scrambled data around.
+const canConnect = Boolean(supabaseUrl && supabaseKey && window.supabase && inElectron);
 let client = null;
 let channel = null; // the group's channel while you want to be online
 let connected = false; // and whether Supabase has actually let you in
 
+// Going offline is remembered per group, so the app stays offline after a restart until you rejoin.
+const offlineKey = () => `offline:${group.room}`;
+
 function connect() {
-  if (!canConnect || channel) return;
+  if (!canConnect || !group || channel) return;
   client ??= window.supabase.createClient(supabaseUrl, supabaseKey);
-  const mine = client.channel(`tomodachi:${group}`, { config: { presence: { key: me.id } } });
+  const { room, me: myId } = group;
+  const mine = client.channel(`tomodachi:${room}`, { config: { presence: { key: myId } } });
   channel = mine;
+  let syncs = 0;
   mine
-    .on('presence', { event: 'sync' }, () => {
-      if (channel !== mine) return; // a late message from a channel we've already left
-      const state = mine.presenceState();
+    .on('presence', { event: 'sync' }, async () => {
+      const sync = ++syncs;
+      const boxes = Object.entries(mine.presenceState())
+        .filter(([id, metas]) => id !== myId && metas.length)
+        .map(([id, metas]) => [id, metas[metas.length - 1].box]);
+      const opened = await window.tomodachi.open(room, boxes);
+      if (channel !== mine || sync !== syncs) return; // we've left, or there's newer news
       friends = new Map();
-      for (const [id, metas] of Object.entries(state)) {
-        if (id === me.id || !metas.length) continue;
-        const { name, color, activity, face, typing } = metas[metas.length - 1];
+      for (const [id, friend] of opened) {
+        if (!friend?.activity) continue; // not locked with our group's secret: not one of us
+        const { name, color, activity, face, typing } = friend;
         friends.set(id, { name, color, activity, face, typing: typing === true });
       }
       render();
@@ -122,7 +136,7 @@ function connect() {
     });
 }
 
-// Leave the group: friends see you float off as a ghost, and theirs float off here.
+// Leave the room: friends see you float off as a ghost, and theirs float off here.
 // Your own chibi and the agent NPCs carry on as before.
 function disconnect() {
   if (!channel) return;
@@ -134,28 +148,50 @@ function disconnect() {
   render();
 }
 
-if (canConnect && !localStorage.getItem(OFFLINE_KEY)) connect();
+if (canConnect) {
+  window.tomodachi.getGroup().then((saved) => {
+    group = saved;
+    if (group && !localStorage.getItem(offlineKey())) connect();
+    render();
+  });
+  // You started, joined or left a group in the group window.
+  window.tomodachi.onGroup((next) => {
+    disconnect();
+    if (group) localStorage.removeItem(offlineKey());
+    group = next;
+    if (group) localStorage.removeItem(offlineKey());
+    connect();
+    render();
+  });
+}
 
 statusToggle.addEventListener('click', () => {
   if (!canConnect) return;
+  if (!group) return window.tomodachi.openGroup();
   if (channel) {
-    localStorage.setItem(OFFLINE_KEY, '1');
+    localStorage.setItem(offlineKey(), '1');
     disconnect();
   } else {
-    localStorage.removeItem(OFFLINE_KEY);
+    localStorage.removeItem(offlineKey());
     connect();
     render();
   }
 });
+statusInvite.addEventListener('click', () => window.tomodachi.openGroup());
 // The overlay lets clicks fall through; catch them while the pointer is over one of the badge's buttons.
 for (const button of statusEl.querySelectorAll('button')) {
   button.addEventListener('mouseenter', () => window.tomodachi?.setIgnoreMouse(false));
   button.addEventListener('mouseleave', () => window.tomodachi?.setIgnoreMouse(true));
 }
 
-function publish() {
-  if (!channel) return;
-  channel.track({ name: me.name, color: me.color, activity: me.activity, face: me.face, typing: me.typing });
+let publishes = 0;
+async function publish() {
+  if (!connected) return; // connecting publishes
+  const mine = channel;
+  const latest = ++publishes;
+  const { name, color, activity, face, typing } = me;
+  const box = await window.tomodachi.seal(group.room, { name, color, activity, face, typing });
+  if (box && channel === mine && latest === publishes) mine.track({ box });
 }
 
 // ---------- your own activity ----------

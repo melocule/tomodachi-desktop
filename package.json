@@ -9,12 +9,14 @@
     "demo": "open -n -a \"$PWD/node_modules/electron/dist/Electron.app\" --stdout \"$PWD/tomodachi.log\" --stderr \"$PWD/tomodachi.log\" --env DEMO_FRIENDS=1 --args \"$PWD\"",
     "pose": "node scripts/pose-server.js",
     "stop": "pkill -f tomodachi-desktop/node_modules/electron/dist/Electron.app || true",
-    "dev": "electron ."
+    "dev": "electron .",
+    "test": "node --test test/*.test.js"
   },
   "devDependencies": {
     "electron": "^45.6.1"
   },
   "dependencies": {
+    "@noble/curves": "2.5.0",
     "@supabase/supabase-js": "^2.120.0"
   }
 }

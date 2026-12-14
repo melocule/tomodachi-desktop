@@ -5,6 +5,7 @@ const os = require('node:os');
 const { execFile } = require('node:child_process');
 const { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
 const calendar = require('./calendar');
+const groups = require('./group');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
 if (process.env.HIDDEN) app.setPath('userData', `${app.getPath('userData')}-${process.env.NAME || 'friend'}`);
@@ -21,6 +22,70 @@ const AGENTS = [
 const statusFile = (id) => path.join(os.homedir(), '.tomodachi', `${id}.json`);
 const MIN_HOP_MS = 1500;
 
+// Your friend group: kept on this computer only, and unlocked only here in the main process.
+function setUpGroup(win) {
+  const file = path.join(app.getPath('userData'), 'group.json');
+  let group = groups.load(file);
+  let keys = group && groups.keysOf(group, myName());
+  let invite = null;
+  let join = null;
+  let groupWin = null;
+  // What pages get to know: never the secret.
+  const shown = () => group && { name: group.name, room: keys.room, me: keys.me };
+  const change = (next) => {
+    groups.save(file, next);
+    group = next;
+    keys = next && groups.keysOf(next, myName());
+    invite = null;
+    join = null;
+    if (!win.isDestroyed()) win.webContents.send('group', shown());
+    return shown();
+  };
+
+  ipcMain.handle('group', shown);
+  ipcMain.handle('create-group', (_e, name) => change(groups.newGroup(name)));
+  ipcMain.handle('leave-group', () => change(null));
+  ipcMain.handle('start-invite', () => {
+    invite = groups.invite(group);
+    return { code: invite.code, expires: invite.expires };
+  });
+  ipcMain.handle('answer-invite', (_e, hello) => {
+    const reply = invite?.answer(hello) || null;
+    return { reply, closed: !invite || invite.closed() };
+  });
+  ipcMain.handle('start-join', (_e, code) => {
+    join = groups.cleanCode(code) ? groups.join(code) : null;
+    return join && join.hello;
+  });
+  ipcMain.handle('finish-join', (_e, reply) => {
+    const joined = join?.take(reply);
+    return joined ? change(joined) : null;
+  });
+  // `room` says which group the page means, in case you've just switched.
+  ipcMain.handle('seal', (_e, room, value) => (keys?.room === room ? groups.seal(keys.key, keys.me, value) : null));
+  ipcMain.handle('open', (_e, room, boxes) =>
+    boxes.map(([who, box]) => [who, keys?.room === room ? groups.open(keys.key, who, box) : null]),
+  );
+
+  ipcMain.on('open-group', () => {
+    if (groupWin && !groupWin.isDestroyed()) return groupWin.focus();
+    groupWin = new BrowserWindow({
+      width: 380,
+      height: 400,
+      resizable: false,
+      alwaysOnTop: true,
+      title: 'Your group',
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false },
+    });
+    groupWin.on('closed', () => {
+      invite = null; // the code works only while it's on screen
+      join = null;
+    });
+    groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), { query: server() });
+    app.focus({ steal: true }); // so you can type in it right away
+  });
+}
+
 // Tiny .env loader so there's no extra dependency. Real env vars win over the file.
 function loadEnv() {
   const file = path.join(__dirname, '.env');
@@ -30,6 +95,13 @@ function loadEnv() {
     if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
 }
+
+const myName = () => process.env.NAME || os.userInfo().username;
+// The publishable key is meant to be public: it only lets an app connect.
+const server = () => ({
+  supabaseUrl: process.env.SUPABASE_URL || '',
+  supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '',
+});
 
 function createWindow() {
   const { workArea } = screen.getPrimaryDisplay();
@@ -59,11 +131,9 @@ function createWindow() {
   const env = process.env;
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), {
     query: {
-      name: env.NAME || require('node:os').userInfo().username,
+      name: myName(),
       color: env.COLOR || '#e8442e',
-      group: env.GROUP || 'hackathon',
-      supabaseUrl: env.SUPABASE_URL || '',
-      supabaseKey: env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || '',
+      ...server(),
       demo: env.DEMO_FRIENDS || '',
       pupil: env.PUPIL_WIDTH || '',
       eyes: env.EYE_SPACING || '',
@@ -78,6 +148,7 @@ app.whenReady().then(() => {
   calendar.start(process.env.CALENDAR_ICS_URL);
 
   const win = createWindow();
+  setUpGroup(win);
   // Clicking an agent's chibi brings its app forward (which also counts as seen).
   ipcMain.on('focus-agent', (_e, id) => {
     const agent = AGENTS.find((a) => a.id === id);
