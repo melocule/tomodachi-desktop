@@ -62,14 +62,14 @@ const POSES = {
   },
   thinking: {
     body: { x: 0, y: 0, angle: 0 },
-    head: { x: 0, y: 0, angle: -12 },
+    head: { x: 0, y: 0, angle: -9 },
     torso: { x: 0, y: 0, angle: 0 },
     armRight: { x: 0, y: 0, angle: -106 },
     armLeft: { x: 0, y: 0, angle: -26 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
     eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
-    tag: { x: 26.26, y: 86.96 },
+    tag: { x: 27.18, y: 86.37 },
   },
   distracted: {
     body: { x: 0, y: 0, angle: 0 },

@@ -132,7 +132,7 @@ every state's pose into `renderer/poses.js` and restarts the app (or **Copy pose
 ### AI agents as NPCs: Claude and Snowflake CoCo
 
 An orange **Claude** chibi and a blue **CoCo** (Snowflake Cortex Code) chibi act out
-their agent: they stand thinking, head tilted and a hand on the cheek; type at a laptop while it uses tools
+their agent: they stand thinking, a foot tapping and a hand on the cheek; type at a laptop while it uses tools
 (running commands, editing files); hop when it finishes (or needs your permission) until you switch to its
 app; and nap otherwise.
 Click one, or switch to its app, to wake it. The agents report through hooks that run

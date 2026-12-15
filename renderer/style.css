@@ -345,6 +345,27 @@ body {
 .guy.think .pupils {
   transform: translate(1.2px, -0.9px); /* gazing up, lost in thought */
 }
+/* Its head turns 5 degrees and back (from the pose's -9 to -4), stopping for a second at each end. This
+   adds to the pose's own turn, about the same point: the neck. */
+.guy.think .pose-head {
+  transform-box: view-box;
+  transform-origin: 25px 39px;
+  animation: ponder 2.7s ease-in-out infinite;
+}
+@keyframes ponder {
+  0%, 37% { transform: rotate(0deg); } /* 1s still */
+  50%, 87% { transform: rotate(5deg); } /* 0.35s to turn, then 1s still */
+  100% { transform: rotate(0deg); }
+}
+/* And its right foot taps: up, quickly down, and a beat on the ground. */
+.guy.think .leg-r {
+  animation: foot-tap 0.6s infinite;
+}
+@keyframes foot-tap {
+  0% { transform: translateY(0); animation-timing-function: ease-out; }
+  30% { transform: translateY(-2.6px); animation-timing-function: ease-in; }
+  50%, 100% { transform: translateY(0); }
+}
 
 /* distracted (a friend who left the phone page): standing still, eyes down on the phone in its hand.
    The raised arm and the head's tilt come from poses.js. */
