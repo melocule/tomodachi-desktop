@@ -357,8 +357,21 @@ body {
   50%, 87% { transform: rotate(5deg); } /* 0.35s to turn, then 1s still */
   100% { transform: rotate(0deg); }
 }
+/* Its left arm swings along with the head: the pose's -30 while the head is tilted, -26 while it isn't.
+   Same timing as ponder, and the same point as the pose's own turn: the shoulder. */
+.guy.think .pose-arm-back {
+  transform-box: view-box;
+  transform-origin: 19.22px 43.67px;
+  animation: ponder-arm 2.7s ease-in-out infinite;
+}
+@keyframes ponder-arm {
+  0%, 37% { transform: rotate(0deg); }
+  50%, 87% { transform: rotate(4deg); }
+  100% { transform: rotate(0deg); }
+}
 /* And now and then its right foot taps twice: just the toe tips up, hinged at the hip's outer
-   corner so the leg stays joined to the torso there, while the head is still. Same length as ponder, so the two stay in step. */
+   corner so the leg stays joined to the torso there, while the head is still. Same length as ponder,
+   so they all stay in step. */
 .guy.think .leg-r {
   transform-box: view-box;
   transform-origin: 35px 57px;
