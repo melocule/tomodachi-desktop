@@ -349,6 +349,28 @@ body {
   transform: translate(1.2px, -0.9px); /* gazing up, lost in thought */
 }
 
+/* distracted (a friend who left the phone page): standing still, eyes down on the phone in its hand.
+   The raised arm and the head's tilt come from poses.js. */
+.body .phone {
+  display: none;
+  fill: var(--line);
+  pointer-events: none;
+}
+.guy.distracted .phone {
+  display: inline;
+}
+.phone-screen {
+  fill: #a9d8ff;
+  animation: phone-scroll 2.4s steps(1) infinite;
+}
+@keyframes phone-scroll {
+  40% { fill: #ffd3e0; }
+  70% { fill: #fff3b8; }
+}
+.guy.distracted .pupils {
+  transform: translate(2px, 1.4px);
+}
+
 /* ---------- laptop ---------- */
 .laptop {
   /* Behind the chibi, floating so the keyboard sits right under the front arm. */

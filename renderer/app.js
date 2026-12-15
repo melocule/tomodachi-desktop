@@ -379,6 +379,9 @@ if (demo) {
       render();
     }, 9000 + i * 2500);
   });
+  // Friends on the phone page: one who's there, and one who has left it.
+  bots.set('bot-Kai', { name: 'Kai', activity: { kind: 'phone', label: 'here, on their phone' } });
+  bots.set('bot-Nori', { name: 'Nori', activity: { kind: 'distracted', label: 'distracted' } });
   // Pretend typing: bursts of a few seconds, with pauses in between.
   const fakeTyping = (person) => {
     const flip = () => {

@@ -70,6 +70,7 @@ const CHIBI_SVG = `
   <g class="outline">${PARTS}</g>
   <g class="fill">${PARTS}</g>
   <g class="pose-torso"><g class="logo"></g></g>
+  <g class="pose-arm"><g class="phone"><rect x="42" y="31.5" width="8.5" height="14" rx="2"/><rect class="phone-screen" x="43.6" y="33.3" width="5.3" height="10.4" rx="0.8"/></g></g>
   <g class="pose-head">
     <g class="face">${eyeSvg('l')}${eyeSvg('r')}</g>
     <image class="photo" x="9" y="5" width="32" height="32"/>
@@ -524,6 +525,7 @@ class Guy {
     this.el.classList.toggle('sit', mode === 'sit');
     this.el.classList.toggle('sleep', mode === 'sleep');
     this.el.classList.toggle('think', mode === 'think');
+    this.el.classList.toggle('distracted', mode === 'distracted');
     this.el.classList.toggle('held', mode === 'held' || mode === 'fall');
     this.el.classList.toggle('away', AWAY_MODES.has(mode));
     for (const m of AWAY_MODES) this.el.classList.toggle(m, mode === m);
@@ -569,6 +571,9 @@ class Guy {
         this.nextDecision = now + 5000;
       } else if (kind === 'thinking') {
         this.setMode('think'); // stands still, hand on chin
+        this.nextDecision = now + 5000;
+      } else if (kind === 'distracted') {
+        this.setMode('distracted'); // stands still, looking at its phone
         this.nextDecision = now + 5000;
       } else if (USES_LAPTOP.has(kind)) {
         // Mostly sit and use the laptop; now and then stretch the legs.
