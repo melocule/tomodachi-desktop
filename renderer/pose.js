@@ -29,8 +29,6 @@ try {
 const asked = new URLSearchParams(location.search).get('state');
 if (STATES.includes(asked)) selected = asked;
 const pose = () => poses[selected];
-// The point a part is joined at in this state, if it may only turn about it and not move.
-const joint = (key) => POSE_STATES[selected].joints?.[key];
 
 // ---------- the dachi, one per state ----------
 // Where each one stands on the stage (its box's left edge, in the stage's px), placed so none overlap:
@@ -152,7 +150,6 @@ function select(state) {
   focusPart(null);
   // Only sleeping dachi shut their eyes, so only they have a curve to bow.
   curveRow.hidden = state !== 'sleeping';
-  for (const [key, rows] of moveRows) for (const row of rows) row.hidden = Boolean(joint(key));
   apply();
 }
 
@@ -193,7 +190,6 @@ function addRow(fieldset, { label, min, max, step, get, set }) {
 }
 
 let curveRow;
-const moveRows = new Map(); // part -> its right and down rows
 for (const group of GROUPS) {
   const fieldset = document.createElement('fieldset');
   fieldset.dataset.key = group.key;
@@ -210,10 +206,8 @@ for (const group of GROUPS) {
       [pose()[key].x, pose()[key].y] = fromScreen(key, screen);
     },
   });
-  moveRows.set(key, [
-    addRow(fieldset, { label: '→ right', ...axis(0) }),
-    addRow(fieldset, { label: '↓ down', ...axis(1) }),
-  ]);
+  addRow(fieldset, { label: '→ right', ...axis(0) });
+  addRow(fieldset, { label: '↓ down', ...axis(1) });
   addRow(fieldset, {
     label: group.eyes ? 'Tilt °' : 'Turn °',
     min: group.eyes ? -90 : -180,
@@ -283,7 +277,6 @@ stage.addEventListener('pointerdown', (e) => {
 });
 stage.addEventListener('pointermove', (e) => {
   if (!drag) return;
-  if (joint(drag.key)) return dragTurn(e);
   const unit = dachi[selected].getBoundingClientRect().width / 110; // screen px per drawing unit
   const screenMove = [(e.clientX - drag.x) / unit, (e.clientY - drag.y) / unit];
   drag.x = e.clientX;
@@ -294,19 +287,6 @@ stage.addEventListener('pointermove', (e) => {
   pose()[drag.key].y += dy;
   apply();
 });
-// Dragging a part that's joined on turns it about its joint, following the pointer.
-function dragTurn(e) {
-  const [x, y] = joint(drag.key);
-  const frame = dachi[selected].querySelector('.pose-body').getScreenCTM();
-  const at = new DOMPoint(x, y).matrixTransform(frame);
-  const angleTo = (px, py) => (Math.atan2(py - at.y, px - at.x) * 180) / Math.PI;
-  let by = angleTo(e.clientX, e.clientY) - angleTo(drag.x, drag.y);
-  by = ((by + 540) % 360) - 180; // the short way round
-  pose()[drag.key].angle += facingLeft() ? -by : by;
-  drag.x = e.clientX;
-  drag.y = e.clientY;
-  apply();
-}
 const endDrag = () => {
   drag?.grab?.classList.remove('dragging');
   drag = null;

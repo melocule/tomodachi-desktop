@@ -114,8 +114,8 @@ const POSE_STATES = {
   walking: { label: 'Walking', selector: '.guy.walk:not(.sit, .sleep, .jump, .held)', classes: 'walk' },
   sitting: { label: 'Sitting', selector: '.guy.sit', classes: 'sit' },
   sleeping: { label: 'Sleeping', selector: '.guy.sleep', classes: 'sleep' },
-  // The raised arm stays joined to the torso's side, right where the usual arm comes out of it, and only
-  // turns about that point. (Turning about the body's center line would slide the joint up to the neck.)
+  // The raised arm turns about the torso's side, right where the usual arm comes out of it. (Turning
+  // about the body's center line would slide the joint up to the neck.)
   thinking: { label: 'Thinking', selector: '.guy.think', classes: 'think', joints: { armRight: [35.9, 43] } },
   distracted: { label: 'Distracted', selector: '.guy.distracted', classes: 'distracted' },
   hopping: { label: 'Hopping', selector: '.guy.jump:not(.held)', classes: 'jump' },
