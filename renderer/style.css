@@ -322,28 +322,22 @@ body {
   }
 }
 
-/* thinking (an agent at work): standing still with its head tilted and a hand on its chin. The tilt
-   comes from poses.js; the arm is its own drawing (guys.js), in place of the usual right arm. */
-.think-arm {
+/* thinking (an agent at work): standing still. The tilted head and the hand on its cheek come from
+   poses.js. */
+.arm-in-front {
   display: none;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
 }
-.guy.think .think-arm {
+.guy.think .arm-in-front {
   display: inline;
 }
-.think-arm-line {
+.arm-line {
+  fill: none;
   stroke: var(--line);
-  stroke-width: 11; /* the arm, plus the same 2.2px outline all around */
+  stroke-width: 4.4; /* like .outline: half of it shows */
+  stroke-linecap: round;
 }
-.think-arm-fill {
-  stroke: var(--c);
-  stroke-width: 6.6; /* as thick as the usual arms */
-}
-.guy.think .arm {
-  display: none;
+.arm-fill {
+  fill: var(--c);
 }
 .guy.think .pupils {
   transform: translate(1.2px, -0.9px); /* gazing up, lost in thought */

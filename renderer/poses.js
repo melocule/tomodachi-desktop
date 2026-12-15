@@ -62,10 +62,10 @@ const POSES = {
   },
   thinking: {
     body: { x: 0, y: 0, angle: 0 },
-    head: { x: 1.5, y: 0.5, angle: 12 },
+    head: { x: 0, y: 0, angle: -12 },
     torso: { x: 0, y: 0, angle: 0 },
-    armRight: { x: 0, y: 0, angle: 0 },
-    armLeft: { x: 0, y: 0, angle: -35 },
+    armRight: { x: 0, y: 0, angle: -42 },
+    armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
     eyes: { x: 0, y: 0, angle: 0, curve: 0 },
@@ -73,7 +73,7 @@ const POSES = {
   },
   distracted: {
     body: { x: 0, y: 0, angle: 0 },
-    head: { x: 1, y: 0.8, angle: 8 },
+    head: { x: -1.51, y: 0.62, angle: 8 },
     torso: { x: 0, y: 0, angle: 0 },
     armRight: { x: 1.5, y: 0, angle: 6 },
     armLeft: { x: 0, y: 0, angle: 0 },
@@ -123,7 +123,7 @@ const POSE_STATES = {
 // What each pose key moves (a pose-* group in guys.js), and the point it turns about.
 const POSE_PARTS = {
   body: { label: 'Whole body (turns about the feet)', selector: '.pose-body', pivot: [25, 66] },
-  head: { label: 'Head', selector: '.pose-head', pivot: [25, 21] },
+  head: { label: 'Head (turns about the neck)', selector: '.pose-head', pivot: [25, 39] },
   torso: { label: 'Torso', selector: '.pose-torso', pivot: [25, 47] },
   armRight: { label: 'Right arm', selector: '.pose-arm', pivot: [25, 44.5] },
   armLeft: { label: 'Left arm', selector: '.pose-arm-back', pivot: [25, 44.5] },

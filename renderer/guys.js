@@ -78,13 +78,12 @@ const CHIBI_SVG = `
     <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
     <path class="alert-mark" d="M25 -17 L25 -9 M25 -4 L25 -3.9"/>
   </g>
-  <!-- Thinking: the right arm again, bent up with its hand on the chin. The usual arms are behind the
-       head, so this one is drawn over the face, with its own outline. The outline starts a little
-       further along than the fill, so there's no line where the arm leaves the body. -->
-  <g class="pose-arm think-arm">
-    <path class="think-arm-line" d="M34.5 48.5 L41 50.5 L35.5 37"/>
-    <path class="think-arm-fill" d="M31 47.4 L41 50.5 L35.5 37"/>
-  </g>
+  <!-- Thinking: the same right arm, at the same angle, but in front of the face, so its hand shows on the
+       cheek. The outline starts past the shoulder, so no line crosses the body. -->
+  <g class="pose-arm arm-in-front"><g transform="rotate(-8 25 44.5)">
+    <path class="arm-line" d="M33 41.2 H39.7 A3.3 3.3 0 0 1 39.7 47.8 H33"/>
+    <rect class="arm-fill" x="25" y="41.2" width="18" height="6.6" rx="3.3"/>
+  </g></g>
 </g></svg>`;
 
 // Just a dachi's head, looking at you: for the menu and the corner button. In whatever --c is there.
@@ -570,7 +569,7 @@ class Guy {
         this.setMode('sleep');
         this.nextDecision = now + 5000;
       } else if (kind === 'thinking') {
-        this.setMode('think'); // stands still, hand on chin
+        this.setMode('think'); // stands still, hand on its cheek
         this.nextDecision = now + 5000;
       } else if (kind === 'distracted') {
         this.setMode('distracted'); // stands still, looking at its phone
