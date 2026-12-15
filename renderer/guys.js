@@ -77,6 +77,13 @@ const CHIBI_SVG = `
     <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
     <path class="alert-mark" d="M25 -17 L25 -9 M25 -4 L25 -3.9"/>
   </g>
+  <!-- Thinking: the right arm again, bent up with its hand on the chin. The usual arms are behind the
+       head, so this one is drawn over the face, with its own outline. The outline starts a little
+       further along than the fill, so there's no line where the arm leaves the body. -->
+  <g class="pose-arm think-arm">
+    <path class="think-arm-line" d="M34.5 48.5 L41 50.5 L35.5 37"/>
+    <path class="think-arm-fill" d="M31 47.4 L41 50.5 L35.5 37"/>
+  </g>
 </g></svg>`;
 
 // Just a dachi's head, looking at you: for the menu and the corner button. In whatever --c is there.
@@ -516,6 +523,7 @@ class Guy {
     this.el.classList.toggle('walk', mode === 'walk');
     this.el.classList.toggle('sit', mode === 'sit');
     this.el.classList.toggle('sleep', mode === 'sleep');
+    this.el.classList.toggle('think', mode === 'think');
     this.el.classList.toggle('held', mode === 'held' || mode === 'fall');
     this.el.classList.toggle('away', AWAY_MODES.has(mode));
     for (const m of AWAY_MODES) this.el.classList.toggle(m, mode === m);
@@ -558,6 +566,9 @@ class Guy {
     if (now >= this.nextDecision) {
       if (kind === 'away') {
         this.setMode('sleep');
+        this.nextDecision = now + 5000;
+      } else if (kind === 'thinking') {
+        this.setMode('think'); // stands still, hand on chin
         this.nextDecision = now + 5000;
       } else if (USES_LAPTOP.has(kind)) {
         // Mostly sit and use the laptop; now and then stretch the legs.
@@ -605,7 +616,7 @@ class Guy {
       document.documentElement.classList.remove('dragging');
       captureMouse(false);
     }
-    this.el.classList.remove('walk', 'sit', 'sleep', 'jump', 'held', 'carrying', 'clickable', 'incognito');
+    this.el.classList.remove('walk', 'sit', 'sleep', 'think', 'jump', 'held', 'carrying', 'clickable', 'incognito');
     this.el.classList.add('ghost');
     // Colors are set on the element itself, so the ghost's pale ones have to be too.
     this.el.style.setProperty('--c', '#f4f6ff');

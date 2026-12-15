@@ -35,10 +35,11 @@ const LAYOUT = {
   walking: { left: 58 },
   sitting: { left: 118 },
   sleeping: { left: 250 },
-  hopping: { left: 270 },
-  held: { left: 322, lift: 14 },
+  thinking: { left: 270 },
+  hopping: { left: 330 },
+  held: { left: 382, lift: 14 },
 };
-const STAGE_WIDTH = 380;
+const STAGE_WIDTH = 440;
 
 const dachi = {};
 for (const state of STATES) {

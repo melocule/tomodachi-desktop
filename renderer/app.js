@@ -254,17 +254,17 @@ if (inElectron) {
   });
 }
 
-// ---------- AI agents as NPCs: they type while working, hop when done, nap otherwise ----------
+// ---------- AI agents as NPCs: they think while working, hop when done, nap otherwise ----------
 const WAKE_HOP_MS = 1200; // the hop when one wakes up
 const STAY_AWAKE_MS = 30000; // how long it stays up once you leave its app
 const AGENTS = [
-  { id: 'claude', name: 'Claude', color: '#d97757', app: 'Claude', logo: 'claude' },
-  { id: 'coco', name: 'CoCo', color: '#29b5e8', app: 'Cortex Code', logo: 'snowflake' },
+  { id: 'claude', name: 'Claude', color: '#d97757', logo: 'claude' },
+  { id: 'coco', name: 'CoCo', color: '#29b5e8', logo: 'snowflake' },
 ];
 
-function makeAgentNpc({ id, name, color, app, logo }) {
+function makeAgentNpc({ id, name, color, logo }) {
   const views = {
-    thinking: { kind: 'app', app, label: 'thinking…' },
+    thinking: { kind: 'thinking', label: 'thinking…' },
     done: { kind: 'idle', label: 'done! check the chat', done: true },
     idle: { kind: 'away', label: 'napping · click to wake', nap: true },
     waking: { kind: 'idle', label: 'awake!', done: true },
@@ -291,7 +291,6 @@ function makeAgentNpc({ id, name, color, app, logo }) {
     if (v === shown) return;
     shown = v;
     bot.activity = views[v];
-    bot.typing = v === 'thinking'; // an agent at work types the whole time
     render();
   };
   const wake = () => {

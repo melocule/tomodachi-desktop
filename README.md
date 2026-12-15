@@ -118,8 +118,8 @@ every state's pose into `renderer/poses.js` and restarts the app (or **Copy pose
 
 ### AI agents as NPCs: Claude and Snowflake CoCo
 
-An orange **Claude** chibi and a blue **CoCo** (Snowflake Cortex Code) chibi type while their agent is
-working, hop when it finishes (or needs your permission) until you switch to its app, and nap otherwise.
+An orange **Claude** chibi and a blue **CoCo** (Snowflake Cortex Code) chibi stand
+thinking, head tilted and a hand on the chin, while their agent is working, hop when it finishes (or needs your permission) until you switch to its app, and nap otherwise.
 Click one, or switch to its app, to wake it. The agents report through hooks that run
 `scripts/claude-hook.sh <thinking|done> <claude|coco>`, which writes `~/.tomodachi/<agent>.json`.
 
