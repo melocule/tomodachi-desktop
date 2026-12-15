@@ -67,7 +67,6 @@ for (const el of Object.values(dachi)) {
     const grab = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     grab.setAttribute('class', 'eye-grab');
     grab.setAttribute('r', '3.2');
-    grab.dataset.side = side;
     el.querySelector(`.eye-${side} .pose-eye`).appendChild(grab);
   }
 }
@@ -157,7 +156,7 @@ function select(state) {
 // Each row is a slider plus a number box. x/y rows show screen directions (see "frames").
 const GROUPS = [
   ...Object.entries(POSE_PARTS).map(([key, part]) => ({ key, label: part.label, move: key === 'body' ? 40 : 20 })),
-  { key: 'eyes', label: 'Eyes (drag one; the other mirrors it)', move: 8, eyes: true },
+  { key: 'eyes', label: 'Eyes (drag either to move both)', move: 8, eyes: true },
 ];
 const controls = [];
 
@@ -208,6 +207,16 @@ for (const group of GROUPS) {
   });
   addRow(fieldset, { label: '→ right', ...axis(0) });
   addRow(fieldset, { label: '↓ down', ...axis(1) });
+  if (group.eyes) {
+    addRow(fieldset, {
+      label: '↔ spacing',
+      min: -12,
+      max: 12,
+      step: 0.1,
+      get: () => pose().eyes.spacing,
+      set: (v) => (pose().eyes.spacing = v),
+    });
+  }
   addRow(fieldset, {
     label: group.eyes ? 'Tilt °' : 'Turn °',
     min: group.eyes ? -90 : -180,
@@ -255,7 +264,7 @@ window.addEventListener('keydown', (e) => {
 function partAt(target) {
   const el = dachi[selected];
   if (!el.contains(target)) return null;
-  if (target.closest('.eye-grab')) return { key: 'eyes', side: target.dataset.side };
+  if (target.closest('.eye-grab')) return { key: 'eyes' };
   for (const [key, part] of Object.entries(POSE_PARTS)) {
     if (key !== 'body' && target.closest(part.selector)) return { key };
   }
@@ -281,8 +290,7 @@ stage.addEventListener('pointermove', (e) => {
   const screenMove = [(e.clientX - drag.x) / unit, (e.clientY - drag.y) / unit];
   drag.x = e.clientX;
   drag.y = e.clientY;
-  let [dx, dy] = fromScreen(drag.key, screenMove);
-  if (drag.side === 'r') dx = -dx; // the eyes' pose is the left eye's; the right one is its mirror image
+  const [dx, dy] = fromScreen(drag.key, screenMove);
   pose()[drag.key].x += dx;
   pose()[drag.key].y += dy;
   apply();

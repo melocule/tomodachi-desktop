@@ -123,8 +123,8 @@ This starts a small helper on your computer (Ctrl+C stops it) and opens a custom
 with one dachi per state: standing, walking, sitting at the laptop, sleeping, hopping and held. The one you're
 editing is solid and the others are faded; click a faded one to edit it. Drag any body part to move
 it, or use the sliders to move and turn the whole body, head, torso, each arm and each leg. Drag an eye
-to move both eyes (they stay mirror images) and tilt them with a slider; sleeping dachi's shut eyes can
-also bow into a curve. Clicking a part shows only that part's sliders; click empty space (or press Esc)
+to move both eyes together, and use sliders for the space between them and their tilt; sleeping dachi's
+shut eyes can also bow into a curve. Clicking a part shows only that part's sliders; click empty space (or press Esc)
 to see them all again. Your experiment is saved in the browser. When you like it, **Set pose** writes
 every state's pose into `renderer/poses.js` and restarts the app (or **Copy poses** and paste them over
 `POSES` there yourself). Each state's name tag spot is worked out for you.

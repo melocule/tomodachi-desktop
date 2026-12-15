@@ -29,7 +29,7 @@ const FIELDS = {
   armLeft: ['x', 'y', 'angle'],
   legRight: ['x', 'y', 'angle'],
   legLeft: ['x', 'y', 'angle'],
-  eyes: ['x', 'y', 'angle', 'curve'],
+  eyes: ['x', 'y', 'spacing', 'angle', 'curve'],
   tag: ['x', 'y'],
 };
 

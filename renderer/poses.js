@@ -7,9 +7,9 @@
 // the whole drawing, turning about the feet. A pose moves a part's "pose-*" group (see guys.js), so
 // it adds to whatever that state's animations do to the part.
 //
-// eyes: x/y move the left eye (the right one mirrors it), angle tilts the left eye (the right one
-// tilts the other way). curve bows the shut eyes' line (+ arches up, - sags down): only sleeping
-// dachi shut their eyes.
+// eyes: x/y move both eyes together, spacing is how much further apart they are than usual (- is
+// closer), and angle tilts the left eye (the right one tilts the other way). curve bows the shut eyes'
+// line (+ arches up, - sags down): only sleeping dachi shut their eyes.
 // tag: where the hover name tag sits (facing right; facing left mirrors it). pose.html works it out
 // from where the body ends up.
 //
@@ -24,7 +24,7 @@ const POSES = {
     armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
-    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
     tag: { x: 30, y: 84 },
   },
   walking: {
@@ -35,7 +35,7 @@ const POSES = {
     armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
-    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
     tag: { x: 30, y: 84 },
   },
   sitting: {
@@ -46,7 +46,7 @@ const POSES = {
     armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
-    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
     tag: { x: 30.14, y: 84 },
   },
   sleeping: {
@@ -57,7 +57,7 @@ const POSES = {
     armLeft: { x: 13.39, y: 6.6, angle: 0 },
     legRight: { x: 3.94, y: -11, angle: 0 },
     legLeft: { x: 3.94, y: -11, angle: 0 },
-    eyes: { x: 18.35, y: 6.73, angle: -10, curve: -0.5 },
+    eyes: { x: 0, y: 6.73, spacing: 0.7, angle: 10, curve: -0.5 },
     tag: { x: -9.6, y: 60.79 },
   },
   thinking: {
@@ -68,7 +68,7 @@ const POSES = {
     armLeft: { x: 0, y: 0, angle: -26 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
-    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
     tag: { x: 26.26, y: 86.96 },
   },
   distracted: {
@@ -79,7 +79,7 @@ const POSES = {
     armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
-    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
     tag: { x: 31, y: 85.53 },
   },
   hopping: {
@@ -90,7 +90,7 @@ const POSES = {
     armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
-    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
     tag: { x: 30, y: 84 },
   },
   held: {
@@ -101,7 +101,7 @@ const POSES = {
     armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
-    eyes: { x: 0, y: 0, angle: 0, curve: 0 },
+    eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
     tag: { x: 30.14, y: 84 },
   },
 };
@@ -151,12 +151,12 @@ function poseCss(state, pose) {
   }
   // Each eye's pose group is centered on the eye, so it turns about the eye's own middle.
   const { eyes, tag } = pose;
-  if (moves(eyes)) {
+  if (moves(eyes) || round(eyes.spacing) !== 0) {
     for (const [side, flip] of [['l', 1], ['r', -1]]) {
       rules.push(`${at} .eye-${side} .pose-eye {
   transform-box: view-box;
   transform-origin: 0 0;
-  translate: ${round(eyes.x * flip)}px ${round(eyes.y)}px;
+  translate: ${round(eyes.x - (flip * eyes.spacing) / 2)}px ${round(eyes.y)}px;
   rotate: ${round(eyes.angle * flip)}deg;
 }`);
     }
