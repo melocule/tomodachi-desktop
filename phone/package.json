@@ -1,0 +1,4 @@
+{
+  "//": "Tells Node (for the tests) that the phone page's .js files are ES modules, as browsers load them.",
+  "type": "module"
+}
