@@ -94,7 +94,7 @@ function menuItems(mine) {
   const choice = (label, icon, run) => ({ label, icon, run });
   const items = [];
   if (group) {
-    const note = connected ? `${friends.size + 1} online` : channel ? 'Connecting…' : 'Offline';
+    const note = connected ? `${[...friends.values()].filter((f) => f.activity.kind !== 'distracted').length + 1} online` : channel ? 'Connecting…' : 'Offline';
     items.push({ note, on: connected });
   }
   if (mine) items.push(choice('Hide my dachi', 'hide', () => setMeHidden(true)));
@@ -165,12 +165,7 @@ function connect() {
         .map(([id, metas]) => [id, metas[metas.length - 1].box]);
       const opened = await window.tomodachi.open(room, boxes);
       if (channel !== mine || sync !== syncs) return; // we've left, or there's newer news
-      friends = new Map();
-      for (const [id, friend] of opened) {
-        if (!friend?.activity) continue; // not locked with our group's secret: not one of us
-        const { name, color, activity, face, typing } = friend;
-        friends.set(id, { name, color, activity, face, typing: typing === true });
-      }
+      friends = mergeFriends(friends, opened, Date.now());
       render();
     })
     .subscribe((status, err) => {
@@ -210,6 +205,12 @@ if (canConnect) {
     render();
   });
 }
+
+// Friends who left the phone page: keep their "distracted for 5 min" up to date, and drop them in the end.
+setInterval(() => {
+  friends = ageFriends(friends, Date.now());
+  render();
+}, 60_000);
 
 function setOnline(on) {
   if (on) {

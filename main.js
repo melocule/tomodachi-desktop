@@ -13,6 +13,7 @@ const { edgeWatcher } = require('./edge');
 if (process.env.HIDDEN) app.setPath('userData', `${app.getPath('userData')}-${process.env.NAME || 'friend'}`);
 
 const POLL_MS = 3000;
+const PHONE_URL = 'https://melocule.github.io/tomodachi-desktop/phone/'; // the page phones join on (phone/)
 const EDGE_MS = 100; // how often to look for the mouse at the screen's bottom edge, while dachi are hidden
 
 // AI agents shown as NPC chibis. Their hooks (scripts/claude-hook.sh) write {state, at} to
@@ -71,6 +72,11 @@ function setUpGroup(win) {
     boxes.map(([who, box]) => [who, keys?.room === room ? groups.open(keys.key, who, box) : null]),
   );
 
+  // The invite's QR code needs more room than the rest.
+  ipcMain.on('fit-group', (_e, height) => {
+    if (groupWin && !groupWin.isDestroyed()) groupWin.setContentSize(380, Math.min(800, Math.max(300, Math.ceil(height))));
+  });
+
   // `action` is what you picked from the menu; the window gets straight on with it.
   ipcMain.on('open-group', (_e, action) => {
     if (groupWin && !groupWin.isDestroyed()) {
@@ -90,7 +96,9 @@ function setUpGroup(win) {
       invite = null; // the code works only while it's on screen
       join = null;
     });
-    groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), { query: { ...server(), action: String(action) } });
+    groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), {
+      query: { ...server(), phoneUrl: process.env.PHONE_URL || PHONE_URL, action: String(action) },
+    });
     app.focus({ steal: true }); // so you can type in it right away
   });
 }

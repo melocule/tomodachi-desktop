@@ -1,0 +1,97 @@
+/* The phone page. renderer/style.css draws the dachi and sets up a see-through, click-through overlay;
+   this makes it a normal page again. Dark, because the screen stays on the whole time. */
+html,
+body {
+  height: 100%;
+  overflow: auto;
+  pointer-events: auto;
+  background: #1c1d26;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+main {
+  box-sizing: border-box;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 150px);
+  font-size: 17px;
+  line-height: 1.45;
+}
+main * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 14px; }
+p { margin: 0 0 14px; }
+a { color: #9fe0c1; }
+.quiet { color: #b9bccb; font-size: 14px; }
+#message { color: #ff9d9d; }
+
+form label { display: block; font-weight: 700; margin-bottom: 14px; }
+input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 14px;
+  font: inherit; /* 16px or more: iPhone zooms in on smaller boxes */
+  font-weight: 400;
+  color: inherit;
+  background: #2a2c39;
+  border: 1px solid #454859;
+  border-radius: 12px;
+}
+#code { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.2em; }
+
+button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: #0d2b1e;
+  background: #3ecf8e;
+  border: 0;
+  border-radius: 999px;
+}
+button:disabled { opacity: 0.5; }
+button.secondary { background: #3a3c4a; color: #fff; }
+button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+header h1 { margin: 0; }
+
+#people { list-style: none; margin: 0 0 16px; padding: 0; }
+#people li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #343644;
+}
+#people .head-only { flex: none; width: 34px; height: 34px; --line: #363333; }
+#people b,
+#people span { display: block; overflow-wrap: anywhere; }
+#people span { color: #b9bccb; font-size: 14px; }
+#people .distracted span { color: #ffb59d; }
+
+/* Just a note while it's working; a button when the phone wants a tap first. */
+.wake:disabled {
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+  color: #b9bccb;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 1;
+}
+
+/* The dachi live along the bottom, over the page. */
+#ground {
+  position: fixed;
+  bottom: env(safe-area-inset-bottom);
+  pointer-events: none;
+}
+/* A faint light edge, so the dark outline shows on the dark page. */
+.guy svg.body { filter: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.5)); }

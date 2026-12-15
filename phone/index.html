@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: wss:"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#1c1d26" />
+    <title>Tomodachi on your phone</title>
+    <link rel="stylesheet" href="../renderer/style.css" />
+    <link rel="stylesheet" href="phone.css" />
+  </head>
+  <body>
+    <main>
+      <section id="no-link" hidden>
+        <h1>You need an invite</h1>
+        <p>
+          Ask a friend who has Tomodachi Desktop to right-click a dachi and pick <b>Invite friends</b>, then scan the
+          code on their screen with your phone's camera.
+        </p>
+        <p><a href="?demo=1">See it with pretend friends</a></p>
+      </section>
+
+      <form id="join" hidden>
+        <h1>Join your friends</h1>
+        <label>Your name <input id="name" autocomplete="nickname" maxlength="20" required /></label>
+        <label>
+          Invite code
+          <input id="code" maxlength="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required />
+        </label>
+        <button id="join-button">Join</button>
+        <button id="stay" type="button" class="secondary" hidden>Stay in my group</button>
+        <p class="quiet">Your friend needs their invite code on screen while you join.</p>
+      </form>
+
+      <section id="room" hidden>
+        <header>
+          <h1 id="online"></h1>
+          <button id="leave" class="secondary small">Leave group</button>
+        </header>
+        <ul id="people"></ul>
+        <button id="wake" class="wake" disabled></button>
+        <p class="quiet">Keep this page open. If you leave it, or lock your phone, your friends see you as distracted.</p>
+      </section>
+
+      <p id="message" role="status"></p>
+    </main>
+
+    <div id="ground"></div>
+
+    <script src="vendor/supabase/supabase.js"></script>
+    <script src="../renderer/poses.js"></script>
+    <script src="../renderer/ledge.js"></script>
+    <script src="../renderer/guys.js"></script>
+    <script src="../renderer/friends.js"></script>
+    <script type="module" src="phone.js"></script>
+  </body>
+</html>

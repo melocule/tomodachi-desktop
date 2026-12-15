@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@noble/curves": "2.5.0",
-    "@supabase/supabase-js": "^2.120.0"
+    "@supabase/supabase-js": "^2.120.0",
+    "qrcode-generator": "^2.0.4"
   }
 }

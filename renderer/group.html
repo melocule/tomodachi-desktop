@@ -85,6 +85,20 @@
         background: #3a3c4a;
         color: #fff;
       }
+      #phone {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+      }
+      #qr svg {
+        display: block;
+        width: 168px;
+        height: 168px;
+        border-radius: 10px;
+      }
+      #phone button {
+        margin-top: 10px;
+      }
       button:disabled {
         opacity: 0.5;
         cursor: default;
@@ -123,12 +137,20 @@
       <p>Only people in this group can read what you share. The server can't.</p>
       <div id="invite-code" hidden></div>
       <p id="invite-note" hidden></p>
+      <section id="phone" hidden>
+        <div id="qr"></div>
+        <div>
+          <p>On a phone? Scan this with its camera to join from a web page.</p>
+          <button id="copy-link" class="secondary">Copy link</button>
+        </div>
+      </section>
       <button id="invite">Invite friends</button>
       <button id="leave" class="secondary">Leave group</button>
     </section>
 
     <p id="message" role="status"></p>
     <script src="../node_modules/@supabase/supabase-js/dist/umd/supabase.js"></script>
+    <script src="../node_modules/qrcode-generator/dist/qrcode.js"></script>
     <script src="group.js"></script>
   </body>
 </html>

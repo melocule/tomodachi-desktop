@@ -45,11 +45,33 @@ function show(group) {
 }
 
 // ---------- inviting ----------
+// The link that lets a phone join (phone/phone.js reads it). Everything it carries comes after the #,
+// which browsers keep to themselves: it never reaches the web server hosting the page.
+let phoneLink = '';
+function showPhone(code) {
+  const parts = { u: params.get('supabaseUrl'), k: params.get('supabaseKey'), c: code };
+  phoneLink = code && `${params.get('phoneUrl')}#${new URLSearchParams(parts)}`;
+  $('phone').hidden = !code;
+  $('copy-link').textContent = 'Copy link';
+  if (code) {
+    const qr = window.qrcode(0, 'L'); // as small as the link allows, for easy scanning off a screen
+    qr.addData(phoneLink);
+    qr.make();
+    $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+  }
+  api.fitGroup(code ? 620 : 372);
+}
+$('copy-link').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(phoneLink);
+  $('copy-link').textContent = 'Copied!';
+});
+
 let countdown = null;
 function endInvite(note = '') {
   clearInterval(countdown);
   countdown = null;
   leaveLobby();
+  showPhone('');
   $('invite-code').hidden = true;
   $('invite-note').hidden = !note;
   $('invite-note').textContent = note;
@@ -70,6 +92,7 @@ async function startInvite() {
     };
     $('invite-code').textContent = code;
     $('invite-code').hidden = false;
+    showPhone(code);
     $('invite-note').hidden = false;
     $('invite').textContent = 'New code';
     const tick = () => {
