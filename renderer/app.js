@@ -254,17 +254,18 @@ if (inElectron) {
   });
 }
 
-// ---------- AI agents as NPCs: they think while working, hop when done, nap otherwise ----------
+// ---------- AI agents as NPCs: they think and type while working, hop when done, nap otherwise ----------
 const WAKE_HOP_MS = 1200; // the hop when one wakes up
 const STAY_AWAKE_MS = 30000; // how long it stays up once you leave its app
 const AGENTS = [
-  { id: 'claude', name: 'Claude', color: '#d97757', logo: 'claude' },
-  { id: 'coco', name: 'CoCo', color: '#29b5e8', logo: 'snowflake' },
+  { id: 'claude', name: 'Claude', color: '#d97757', app: 'Claude', logo: 'claude' },
+  { id: 'coco', name: 'CoCo', color: '#29b5e8', app: 'Cortex Code', logo: 'snowflake' },
 ];
 
-function makeAgentNpc({ id, name, color, logo }) {
+function makeAgentNpc({ id, name, color, app, logo }) {
   const views = {
     thinking: { kind: 'thinking', label: 'thinking…' },
+    working: { kind: 'app', app, label: 'working…' }, // using a tool: running a command, editing a file…
     done: { kind: 'idle', label: 'done! check the chat', done: true },
     idle: { kind: 'away', label: 'napping · click to wake', nap: true },
     waking: { kind: 'idle', label: 'awake!', done: true },
@@ -273,7 +274,7 @@ function makeAgentNpc({ id, name, color, logo }) {
   const bot = { name, color, npc: true, logo, activity: views.idle };
   bots.set(`npc-${id}`, bot);
   let runningKnown = false;
-  let reported = 'idle'; // what the agent's hooks last said: thinking, done or idle
+  let reported = 'idle'; // what the agent's hooks last said: thinking, working, done or idle
   let front = false; // is the agent's app the active window?
   let awakeUntil = 0;
   let hopUntil = 0;
@@ -281,7 +282,7 @@ function makeAgentNpc({ id, name, color, logo }) {
   // Work news wins; otherwise it hops awake, stays up while you're in its app (and a while after),
   // then naps.
   const view = (now) => {
-    if (reported === 'thinking' || reported === 'done') return reported;
+    if (reported !== 'idle') return reported;
     if (now < hopUntil) return 'waking';
     if (front || now < awakeUntil) return 'awake';
     return 'idle';
@@ -291,6 +292,7 @@ function makeAgentNpc({ id, name, color, logo }) {
     if (v === shown) return;
     shown = v;
     bot.activity = views[v];
+    bot.typing = v === 'working';
     render();
   };
   const wake = () => {
@@ -341,7 +343,7 @@ if (inElectron) {
   window.tomodachi.onAgentRunning((id, running) => agentNpcs.get(id)?.setRunning(running));
 } else {
   // In a browser there are no agents to watch: act it out, each on its own rhythm.
-  const cycle = [['thinking', 9000], ['done', 5000], ['idle', 8000]];
+  const cycle = [['thinking', 5000], ['working', 6000], ['done', 5000], ['idle', 8000]];
   [...agentNpcs.values()].forEach((npc, n) => {
     let i = -1;
     const next = () => {

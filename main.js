@@ -6,6 +6,7 @@ const { execFile } = require('node:child_process');
 const { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
 const calendar = require('./calendar');
 const groups = require('./group');
+const { agentState } = require('./agent-state');
 const { edgeWatcher } = require('./edge');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
@@ -15,7 +16,8 @@ const POLL_MS = 3000;
 const EDGE_MS = 100; // how often to look for the mouse at the screen's bottom edge, while dachi are hidden
 
 // AI agents shown as NPC chibis. Their hooks (scripts/claude-hook.sh) write {state, at} to
-// ~/.tomodachi/<id>.json: "thinking" or "done". "done" lasts until you switch to the agent's app
+// ~/.tomodachi/<id>.json: "thinking", "working" or "worked" (before and after each tool; see
+// agent-state.js), or "done". "done" lasts until you switch to the agent's app
 // (after a short hop, so you always see it).
 const AGENTS = [
   { id: 'claude', app: 'Claude' },
@@ -255,7 +257,7 @@ app.whenReady().then(() => {
       try {
         status = JSON.parse(fs.readFileSync(statusFile(agent.id), 'utf8'));
       } catch {}
-      let state = status.state;
+      let state = agentState(status);
       if (state === 'done') {
         const doneFor = Date.now() - status.at * 1000;
         if (status.at <= w.seenAt) state = 'idle';
