@@ -53,7 +53,7 @@ const POSES = {
     body: { x: -6, y: -11.5, angle: -90 },
     head: { x: 10.29, y: 2.7, angle: 0 },
     torso: { x: 3.94, y: 0.6, angle: 0 },
-    armRight: { x: -0.49, y: -6.57, angle: 74 },
+    armRight: { x: -4.5, y: 1.73, angle: 74 },
     armLeft: { x: 13.39, y: 6.6, angle: 0 },
     legRight: { x: 3.94, y: -11, angle: 0 },
     legLeft: { x: 3.94, y: -11, angle: 0 },
@@ -64,23 +64,23 @@ const POSES = {
     body: { x: 0, y: 0, angle: 0 },
     head: { x: 0, y: 0, angle: -12 },
     torso: { x: 0, y: 0, angle: 0 },
-    armRight: { x: 0, y: 0, angle: -60 },
-    armLeft: { x: 0, y: 0, angle: 0 },
+    armRight: { x: 0, y: 0, angle: -106 },
+    armLeft: { x: 0, y: 0, angle: -26 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
     eyes: { x: 0, y: 0, angle: 0, curve: 0 },
-    tag: { x: 32, y: 84 },
+    tag: { x: 26.26, y: 86.96 },
   },
   distracted: {
     body: { x: 0, y: 0, angle: 0 },
     head: { x: -1.51, y: 0.62, angle: 8 },
     torso: { x: 0, y: 0, angle: 0 },
-    armRight: { x: 1.5, y: 0, angle: 6 },
+    armRight: { x: 1.61, y: 0.79, angle: 6 },
     armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
     eyes: { x: 0, y: 0, angle: 0, curve: 0 },
-    tag: { x: 32, y: 84 },
+    tag: { x: 31, y: 85.53 },
   },
   hopping: {
     body: { x: 0, y: 0, angle: 0 },
@@ -114,21 +114,21 @@ const POSE_STATES = {
   walking: { label: 'Walking', selector: '.guy.walk:not(.sit, .sleep, .jump, .held)', classes: 'walk' },
   sitting: { label: 'Sitting', selector: '.guy.sit', classes: 'sit' },
   sleeping: { label: 'Sleeping', selector: '.guy.sleep', classes: 'sleep' },
-  // The raised arm turns about the torso's side, right where the usual arm comes out of it. (Turning
-  // about the body's center line would slide the joint up to the neck.)
-  thinking: { label: 'Thinking', selector: '.guy.think', classes: 'think', joints: { armRight: [35.9, 43] } },
+  thinking: { label: 'Thinking', selector: '.guy.think', classes: 'think' },
   distracted: { label: 'Distracted', selector: '.guy.distracted', classes: 'distracted' },
   hopping: { label: 'Hopping', selector: '.guy.jump:not(.held)', classes: 'jump' },
   held: { label: 'Held', selector: '.guy.held', classes: 'held' },
 };
 
-// What each pose key moves (a pose-* group in guys.js), and the point it turns about.
+// What each pose key moves (a pose-* group in guys.js), and the point it turns about. The arms turn
+// about a point just inside each shoulder, so a raised arm stays attached there. (They're drawn from
+// the body's center line, but turning about that would slide them up to the neck.)
 const POSE_PARTS = {
   body: { label: 'Whole body (turns about the feet)', selector: '.pose-body', pivot: [25, 66] },
   head: { label: 'Head (turns about the neck)', selector: '.pose-head', pivot: [25, 39] },
   torso: { label: 'Torso', selector: '.pose-torso', pivot: [25, 47] },
-  armRight: { label: 'Right arm', selector: '.pose-arm', pivot: [25, 44.5] },
-  armLeft: { label: 'Left arm', selector: '.pose-arm-back', pivot: [25, 44.5] },
+  armRight: { label: 'Right arm (turns about the shoulder)', selector: '.pose-arm', pivot: [32.51, 43.01] },
+  armLeft: { label: 'Left arm (turns about the shoulder)', selector: '.pose-arm-back', pivot: [19.22, 43.67] },
   legRight: { label: 'Right leg', selector: '.pose-leg-r', pivot: [30.5, 52] },
   legLeft: { label: 'Left leg', selector: '.pose-leg-l', pivot: [19.5, 52] },
 };
@@ -142,10 +142,9 @@ function poseCss(state, pose) {
   for (const [key, part] of Object.entries(POSE_PARTS)) {
     if (!moves(pose[key])) continue;
     const { x, y, angle } = pose[key];
-    const pivot = POSE_STATES[state].joints?.[key] || part.pivot;
     rules.push(`${at} ${part.selector} {
   transform-box: view-box;
-  transform-origin: ${pivot[0]}px ${pivot[1]}px;
+  transform-origin: ${part.pivot[0]}px ${part.pivot[1]}px;
   translate: ${round(x)}px ${round(y)}px;
   rotate: ${round(angle)}deg;
 }`);

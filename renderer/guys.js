@@ -79,7 +79,7 @@ const CHIBI_SVG = `
     <path class="alert-mark" d="M25 -17 L25 -9 M25 -4 L25 -3.9"/>
   </g>
   <!-- Thinking: the same right arm, at the same angle, but in front of the face, so its hand shows on the
-       cheek. It starts just inside the shoulder, the point it turns about (see joints in poses.js), so
+       cheek. It starts just inside the shoulder, near the point it turns about (see poses.js), so
        neither its outline nor its inner end shows on the body. -->
   <g class="pose-arm arm-in-front"><g transform="rotate(-8 25 44.5)">
     <path class="arm-line" d="M37 41.2 H39.7 A3.3 3.3 0 0 1 39.7 47.8 H36"/>
