@@ -33,10 +33,12 @@
       }
       #stage {
         position: relative;
-        width: 500px; /* STAGE_WIDTH in pose.js */
-        height: 115px;
-        zoom: 2.2;
-        overflow: hidden;
+        width: 645px; /* STAGE_WIDTH in pose.js */
+        height: 150px;
+        overflow: hidden; /* no zoom: the dachi are the size they are on your screen */
+      }
+      #stage.enlarged {
+        zoom: 2.2; /* for dragging small things, like an eye */
       }
       #stage::after {
         /* the ground: where standing feet touch down */
@@ -63,10 +65,14 @@
         pointer-events: auto;
       }
       #stage .tag {
+        opacity: 0;
+      }
+      /* At their real size the names would overlap, so only the one you're editing, or pointing at. */
+      #stage .guy:not(.unselected) .tag,
+      #stage .guy:hover .tag {
         opacity: 1;
         visibility: visible;
-        font-size: 5px; /* smaller than in the app, so they fit; only where they sit matters here */
-        padding: 1px 3px;
+        z-index: 2;
       }
       /* The states you aren't editing: faded, and a click picks one. */
       #stage .guy.unselected {
@@ -198,6 +204,7 @@
         <div class="options">
           <label><input type="checkbox" id="animate" checked /> Animate</label>
           <label><input type="checkbox" id="face-left" /> Facing left</label>
+          <label><input type="checkbox" id="enlarge" /> Enlarge (off: the size they are on your screen)</label>
           <span class="hint" style="margin: 0">
             Click a faded dachi to edit that state. Click or drag a part to show just its controls
             (click empty space or press Esc to show them all); drag an eye to move both.

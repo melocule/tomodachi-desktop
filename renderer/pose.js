@@ -35,15 +35,15 @@ const pose = () => poses[selected];
 // the sitting one has its laptop to the right, the sleeping one lies off to the left of its box.
 const LAYOUT = {
   standing: { left: 8 },
-  walking: { left: 58 },
-  sitting: { left: 118 },
-  sleeping: { left: 250 },
-  thinking: { left: 270 },
-  distracted: { left: 330 },
-  hopping: { left: 390 },
-  held: { left: 442, lift: 14 },
+  walking: { left: 78 },
+  sitting: { left: 148 },
+  sleeping: { left: 313 },
+  thinking: { left: 335 },
+  distracted: { left: 410 },
+  hopping: { left: 490 },
+  held: { left: 555, lift: 14 },
 };
-const STAGE_WIDTH = 500;
+const STAGE_WIDTH = 645;
 
 const dachi = {};
 for (const state of STATES) {
@@ -311,6 +311,9 @@ document.getElementById('animate').addEventListener('change', (e) => {
       a.currentTime = 0;
     }
   }
+});
+document.getElementById('enlarge').addEventListener('change', (e) => {
+  stage.classList.toggle('enlarged', e.target.checked);
 });
 document.getElementById('face-left').addEventListener('change', () => {
   place();
