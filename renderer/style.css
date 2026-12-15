@@ -357,14 +357,19 @@ body {
   50%, 87% { transform: rotate(5deg); } /* 0.35s to turn, then 1s still */
   100% { transform: rotate(0deg); }
 }
-/* And its right foot taps: up, quickly down, and a beat on the ground. */
+/* And now and then its right foot taps twice: just the toe tips up, hinged at the hip's outer
+   corner so the leg stays joined to the torso there, while the head is still. Same length as ponder, so the two stay in step. */
 .guy.think .leg-r {
-  animation: foot-tap 0.6s infinite;
+  transform-box: view-box;
+  transform-origin: 35px 57px;
+  animation: foot-tap 2.7s ease-in-out infinite;
 }
 @keyframes foot-tap {
-  0% { transform: translateY(0); animation-timing-function: ease-out; }
-  30% { transform: translateY(-2.6px); animation-timing-function: ease-in; }
-  50%, 100% { transform: translateY(0); }
+  0%, 8% { transform: translateY(0) rotate(0deg); }
+  13% { transform: translateY(-1.3px) rotate(-9deg); }
+  17%, 20% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-1.3px) rotate(-9deg); }
+  29%, 100% { transform: translateY(0) rotate(0deg); }
 }
 
 /* distracted (a friend who left the phone page): standing still, eyes down on the phone in its hand.
