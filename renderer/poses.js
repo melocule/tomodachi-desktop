@@ -64,7 +64,7 @@ const POSES = {
     body: { x: 0, y: 0, angle: 0 },
     head: { x: 0, y: 0, angle: -12 },
     torso: { x: 0, y: 0, angle: 0 },
-    armRight: { x: 0, y: 0, angle: -42 },
+    armRight: { x: 0, y: 0, angle: -60 },
     armLeft: { x: 0, y: 0, angle: 0 },
     legRight: { x: 0, y: 0, angle: 0 },
     legLeft: { x: 0, y: 0, angle: 0 },
@@ -114,7 +114,9 @@ const POSE_STATES = {
   walking: { label: 'Walking', selector: '.guy.walk:not(.sit, .sleep, .jump, .held)', classes: 'walk' },
   sitting: { label: 'Sitting', selector: '.guy.sit', classes: 'sit' },
   sleeping: { label: 'Sleeping', selector: '.guy.sleep', classes: 'sleep' },
-  thinking: { label: 'Thinking', selector: '.guy.think', classes: 'think' },
+  // The raised arm stays joined to the torso's side, right where the usual arm comes out of it, and only
+  // turns about that point. (Turning about the body's center line would slide the joint up to the neck.)
+  thinking: { label: 'Thinking', selector: '.guy.think', classes: 'think', joints: { armRight: [35.9, 43] } },
   distracted: { label: 'Distracted', selector: '.guy.distracted', classes: 'distracted' },
   hopping: { label: 'Hopping', selector: '.guy.jump:not(.held)', classes: 'jump' },
   held: { label: 'Held', selector: '.guy.held', classes: 'held' },
@@ -140,9 +142,10 @@ function poseCss(state, pose) {
   for (const [key, part] of Object.entries(POSE_PARTS)) {
     if (!moves(pose[key])) continue;
     const { x, y, angle } = pose[key];
+    const pivot = POSE_STATES[state].joints?.[key] || part.pivot;
     rules.push(`${at} ${part.selector} {
   transform-box: view-box;
-  transform-origin: ${part.pivot[0]}px ${part.pivot[1]}px;
+  transform-origin: ${pivot[0]}px ${pivot[1]}px;
   translate: ${round(x)}px ${round(y)}px;
   rotate: ${round(angle)}deg;
 }`);

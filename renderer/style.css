@@ -330,6 +330,9 @@ body {
 .guy.think .arm-in-front {
   display: inline;
 }
+.guy.think .arm {
+  display: none; /* the one in front stands in for it */
+}
 .arm-line {
   fill: none;
   stroke: var(--line);
