@@ -209,15 +209,11 @@ function bodyColor(name, color) {
 }
 
 const SPEED = 34; // px per second
-const GRAVITY = 2200; // px per second², for chibis you drop
 // Throwing: a dachi you let go of mid-swing keeps a little of your mouse's speed.
 const THROW_WINDOW = 80; // ms: only the mouse's movement this soon before letting go counts
 const THROW_CARRY = 0.2; // the share of the mouse's speed it keeps
 const THROW_MAX = 400; // px per second, however hard the flick
-// Then it skips off the ground once, like a stone on water: low, and still moving forward.
-const SKIP_UP = 240; // px per second: how fast it springs up (about 11px high)
-const SKIP_KEEP = 0.8; // the share of its sideways speed it keeps
-const SKIP_MIN = 60; // px per second: going sideways slower than this, it just lands
+// Then it skips off the ground once and comes to a stop: see fly in floor.js.
 const GROUND = 2; // px: where chibis stand, above the bottom of the screen
 // Hiding: a startled moment, then a hop that comes down past the bottom of the screen. (ledge.js has
 // the way back up.)
@@ -233,11 +229,22 @@ const liftAtRow = (row) => -(BODY_ROWS - row) * BODY_SCALE - GROUND;
 // grabbed meanwhile.
 const AWAY_MODES = new Set(['startle', 'dive', 'below', 'peek', 'climb', 'leap']);
 const DRAG_THRESHOLD = 4; // px a press must move before it counts as picking up (not a click)
+// On a floor seen from above (the phone), a dachi you hold dangles this high over the spot it lands on.
+const HOLD_LIFT = 14;
+
+// The floor seen from above, when the page sets one (the phone): a function giving the range of
+// depths a dachi can stand at, { near, far }, px up from the bottom. Without one, the floor is a line.
+let floorRange = null;
+window.setDachiFloor = (range) => {
+  floorRange = range;
+};
 
 // The chibi you're holding, if any. Document-level listeners so a fast drag can't escape it.
+// Pointer events, so a finger works the same as the mouse.
 let held = null;
-document.addEventListener('mousemove', (e) => held?.drag(e));
-document.addEventListener('mouseup', (e) => held?.release(e));
+document.addEventListener('pointermove', (e) => held?.drag(e));
+document.addEventListener('pointerup', (e) => held?.release(e));
+document.addEventListener('pointercancel', (e) => held?.release(e));
 
 // While the right-click menu is open the overlay keeps every click, whatever the dachi ask for.
 let mouseHeld = false;
@@ -272,12 +279,15 @@ class Guy {
     ground.appendChild(this.el);
     this.x = 40 + Math.random() * Math.max(0, window.innerWidth - 220);
     this.target = this.x;
+    this.depth = 0; // px up the screen it stands, on a floor seen from above (always 0 on the desktop)
+    this.targetDepth = 0;
     this.mode = 'walk';
     this.nextDecision = 0;
     this.activity = { kind: 'idle' };
 
     this.lift = 0; // px above the ground: > 0 while held up or falling
     this.vx = 0; // px per second, to the right
+    this.vd = 0; // px per second, up the screen along a floor seen from above
     this.vy = 0; // px per second, downward
     this.droppedAt = -Infinity; // when you last let go of it after a drag
     this.peeking = false; // while hidden: whether to peek over the edge (app.js sets it)
@@ -303,7 +313,7 @@ class Guy {
       const { clientX: x, clientY: y } = e;
       document.dispatchEvent(new CustomEvent('dachi-menu', { detail: { id: this.id, x, y } }));
     });
-    this.el.querySelector('.face-hit').addEventListener('mousedown', (e) => this.grab(e));
+    this.el.querySelector('.face-hit').addEventListener('pointerdown', (e) => this.grab(e));
     // A click on the body (the head's clicks go through grab/release).
     this.el.addEventListener('click', (e) => {
       if (e.timeStamp - this.droppedAt < 50) return; // letting go after a drag isn't a click
@@ -328,7 +338,7 @@ class Guy {
     e.preventDefault();
     const p = toGround(e, this.el);
     held = this;
-    this.press = { x: p.x, up: p.up, dx: p.x - this.x, dUp: p.up - this.lift, moved: false, trail: [] };
+    this.press = { x: p.x, up: p.up, dx: p.x - this.x, dUp: p.up - this.lift - this.depth, moved: false, trail: [] };
     document.documentElement.classList.add('dragging');
   }
 
@@ -348,27 +358,35 @@ class Guy {
       const head = this.el.querySelector('.face-hit').getBoundingClientRect();
       const at = toGround({ clientX: head.left + head.width / 2, clientY: head.top }, this.el);
       this.press.dx = at.x - this.x;
-      this.press.dUp = at.up - this.lift;
+      this.press.dUp = at.up - this.lift - this.depth;
       // Pulling one up calls the rest back too, like clicking it.
       if (fromBelow) document.dispatchEvent(new CustomEvent('peek-click'));
     }
     this.x = Math.min(Math.max(p.x - this.press.dx, 0), window.innerWidth - 60);
-    this.lift = Math.max(this.press.floor, p.up - this.press.dUp);
-    if (this.lift >= 0) this.press.floor = 0; // once it's up, the ground is solid again
-    this.press.trail.push({ t: e.timeStamp, x: this.x, lift: this.lift });
+    if (floorRange) {
+      // Seen from above, moving your finger up moves it up the floor; it dangles just over its spot.
+      const { near, far } = floorRange();
+      this.lift = HOLD_LIFT;
+      this.depth = Math.min(Math.max(p.up - this.press.dUp - HOLD_LIFT, near), far);
+    } else {
+      this.lift = Math.max(this.press.floor, p.up - this.press.dUp);
+      if (this.lift >= 0) this.press.floor = 0; // once it's up, the ground is solid again
+    }
+    this.press.trail.push({ t: e.timeStamp, x: this.x, lift: this.lift, depth: this.depth });
   }
 
   // The speed it leaves your hand with. Measured up to the moment you let go, so stopping first and
   // then letting go is a plain drop.
   throwSpeed(now) {
     const recent = this.press.trail.filter((p) => now - p.t <= THROW_WINDOW);
-    if (recent.length < 2) return { vx: 0, vy: 0 };
+    if (recent.length < 2) return { vx: 0, vy: 0, vd: 0 };
     const [from, to] = [recent[0], recent[recent.length - 1]];
     const seconds = Math.max(now - from.t, 16) / 1000; // at least a frame, so two quick events aren't a huge speed
     const vx = ((to.x - from.x) / seconds) * THROW_CARRY;
     const vy = ((from.lift - to.lift) / seconds) * THROW_CARRY;
-    const scale = Math.min(1, THROW_MAX / (Math.hypot(vx, vy) || 1)); // slow it down without bending its path
-    return { vx: vx * scale, vy: vy * scale };
+    const vd = ((to.depth - from.depth) / seconds) * THROW_CARRY; // along a floor seen from above
+    const scale = Math.min(1, THROW_MAX / (Math.hypot(vx, vy, vd) || 1)); // slow it down without bending its path
+    return { vx: vx * scale, vy: vy * scale, vd: vd * scale };
   }
 
   release(e) {
@@ -402,19 +420,17 @@ class Guy {
     document.dispatchEvent(new CustomEvent('npc-click', { detail: this.id }));
   }
 
-  // One step of flying through the air. Touching the ground is one skip, then a stop.
+  // The floor's edges: how far right it can go, and how far up the screen on a floor seen from above.
+  bounds() {
+    const { near, far } = floorRange ? floorRange() : { near: 0, far: 0 };
+    return { left: 0, right: window.innerWidth - 60, near, far };
+  }
+
+  // One step of flying through the air (see fly in floor.js). Returns whether it has landed.
   fall(dt) {
-    const x = this.x + this.vx * dt;
-    this.x = Math.min(Math.max(x, 0), window.innerWidth - 60);
-    if (this.x !== x) this.vx = 0; // hit the edge of the screen
-    this.vy += GRAVITY * dt;
-    this.lift = Math.max(0, this.lift - this.vy * dt);
-    if (this.lift === 0) {
-      const skips = !this.skipped && Math.abs(this.vx) >= SKIP_MIN;
-      this.skipped = true;
-      this.vy = skips ? -SKIP_UP : 0;
-      this.vx = skips ? this.vx * SKIP_KEEP : 0;
-    }
+    const s = fly(this, dt, this.bounds());
+    Object.assign(this, { x: s.x, depth: s.depth, lift: s.lift, vx: s.vx, vd: s.vd, vy: s.vy, skipped: s.skipped });
+    return s.landed;
   }
 
   // Hide below the screen, or come back up. `now` skips the show: it's simply already down there.
@@ -484,6 +500,7 @@ class Guy {
     const carrying = this.el.classList.contains('carrying');
     this.el.classList.remove('carrying');
     this.target = this.x;
+    this.targetDepth = this.depth;
     this.setMode(carrying ? 'sit' : 'walk');
     this.nextDecision = now + 1500; // stand there a moment before wandering off
   }
@@ -540,6 +557,10 @@ class Guy {
   pickTarget() {
     const max = Math.max(60, window.innerWidth - 170);
     this.target = 20 + Math.random() * max;
+    if (floorRange) {
+      const { near, far } = floorRange();
+      this.targetDepth = near + Math.random() * (far - near);
+    }
   }
 
   tick(now, dt) {
@@ -550,8 +571,7 @@ class Guy {
     }
     if (this.mode === 'held' || this.mode === 'fall') {
       if (this.mode === 'fall') {
-        this.fall(dt);
-        if (this.lift <= 0 && this.vx === 0) this.land(now);
+        if (this.fall(dt)) this.land(now);
       }
       this.place();
       return;
@@ -561,6 +581,7 @@ class Guy {
       if (this.mode !== 'walk') this.setMode('walk');
       this.el.classList.remove('walk');
       this.target = this.x;
+      this.targetDepth = this.depth;
       this.place();
       return;
     }
@@ -594,24 +615,35 @@ class Guy {
 
     if (this.mode === 'walk') {
       const dx = this.target - this.x;
+      const there = { x: this.target, depth: this.targetDepth };
       // A dachi showing its tag stands still, so the tag stays put.
       if (this.el.classList.contains('show-tag')) {
         this.el.classList.remove('walk');
-      } else if (Math.abs(dx) < 2) {
+      } else if (Math.hypot(dx, there.depth - this.depth) < 2) {
         if (USES_LAPTOP.has(kind)) this.setMode('sit');
         else this.el.classList.remove('walk'); // stand still until the next decision
       } else {
         this.el.classList.add('walk');
-        this.x += Math.sign(dx) * Math.min(Math.abs(dx), SPEED * dt);
-        this.el.classList.toggle('left', dx < 0);
+        ({ x: this.x, depth: this.depth } = stepToward(this, there, SPEED * dt));
+        // Walking (nearly) straight up or down the screen, it keeps facing the way it was.
+        if (Math.abs(dx) >= 2) this.el.classList.toggle('left', dx < 0);
       }
     }
     this.place();
   }
 
   place() {
+    if (floorRange) {
+      // The screen may have changed size: stay on the floor.
+      const { near, far } = floorRange();
+      this.depth = Math.min(Math.max(this.depth, near), far);
+      // Seen from above, the one lower on the screen is nearer, so it's drawn in front.
+      // The one you're holding or have thrown goes in front of everyone.
+      const up = this.mode === 'held' || this.mode === 'fall';
+      this.el.style.zIndex = up ? 100000 : String(50000 - Math.round(this.depth));
+    }
     this.el.style.left = `${this.x}px`;
-    this.el.style.bottom = `${GROUND + this.lift}px`;
+    this.el.style.bottom = `${GROUND + this.depth + this.lift}px`;
   }
 
   // Leaving (their app quit): a pale ghost with X eyes floats up and fades, then it's gone.

@@ -49,13 +49,22 @@ function show(section) {
   for (const id of ['no-link', 'join', 'room']) $(id).hidden = id !== section;
 }
 
-// A phone is narrow, so a new dachi turns up where there's the most room.
+// The dachi roam the whole screen, seen from above like a top-down game: from the bottom edge up to
+// where a dachi's head would reach the top (its box is 120px tall at 1.35 scale; the head ends ~90px up).
+const FLOOR_TOP = 100; // px kept clear above the floor's far edge for the head
+window.setDachiFloor(() => ({ near: 0, far: Math.max(0, ground.clientHeight - FLOOR_TOP) }));
+
+// A new dachi turns up where there's the most room.
 function newGuy(id) {
   const guy = new window.Guy(id, ground);
-  const room = (x) => Math.min(Infinity, ...[...guys.values()].map((other) => Math.abs(other.x - x)));
+  const others = [...guys.values()];
+  const room = (s) => Math.min(Infinity, ...others.map((o) => Math.hypot(o.x - s.x, o.depth - s.depth)));
   const widest = Math.max(1, window.innerWidth - 100);
-  const spots = Array.from({ length: 24 }, () => Math.random() * widest);
-  guy.x = guy.target = spots.reduce((best, x) => (room(x) > room(best) ? x : best));
+  const highest = Math.max(0, ground.clientHeight - FLOOR_TOP);
+  const spots = Array.from({ length: 24 }, () => ({ x: Math.random() * widest, depth: Math.random() * highest }));
+  const best = spots.reduce((a, b) => (room(b) > room(a) ? b : a));
+  guy.x = guy.target = best.x;
+  guy.depth = guy.targetDepth = best.depth;
   return guy;
 }
 

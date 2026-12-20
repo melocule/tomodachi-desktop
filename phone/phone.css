@@ -87,11 +87,17 @@ header h1 { margin: 0; }
   opacity: 1;
 }
 
-/* The dachi live along the bottom, over the page. */
+/* The dachi wander the whole screen, over the page. */
 #ground {
   position: fixed;
+  top: env(safe-area-inset-top);
   bottom: env(safe-area-inset-bottom);
   pointer-events: none;
 }
+/* Only a dachi's head catches a touch (to pick it up), so the page's buttons and text still work
+   under the rest of it. touch-action: none stops a drag on the head from scrolling the page. */
+.guy,
+.guy .tag { pointer-events: none; }
+.guy .face-hit { pointer-events: auto; touch-action: none; }
 /* A faint light edge, so the dark outline shows on the dark page. */
 .guy svg.body { filter: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.5)); }
