@@ -338,7 +338,11 @@ class Guy {
     e.preventDefault();
     const p = toGround(e, this.el);
     held = this;
-    this.press = { x: p.x, up: p.up, dx: p.x - this.x, dUp: p.up - this.lift - this.depth, moved: false, trail: [] };
+    // Where on the head you pressed, as a share of its width and height, so that spot stays under
+    // the pointer once it's picked up.
+    const head = this.el.querySelector('.face-hit').getBoundingClientRect();
+    const onHead = { across: (e.clientX - head.left) / head.width, down: (e.clientY - head.top) / head.height };
+    this.press = { x: p.x, up: p.up, onHead, dx: p.x - this.x, dUp: p.up - this.lift - this.depth, moved: false, trail: [] };
     document.documentElement.classList.add('dragging');
   }
 
@@ -353,10 +357,11 @@ class Guy {
       // Still holding the laptop if they were sitting at it: that arm keeps hold of it.
       this.el.classList.toggle('carrying', this.mode === 'sit');
       this.setMode('held');
-      // Hold it by the top of its head, wherever on the head you pressed. Measured after setMode,
-      // since picking it up changes its pose (a sleeper stands up).
+      // Hold it by the spot on its head you pressed. Measured after setMode, since picking it up
+      // changes its pose (a sleeper stands up), which moves the head.
       const head = this.el.querySelector('.face-hit').getBoundingClientRect();
-      const at = toGround({ clientX: head.left + head.width / 2, clientY: head.top }, this.el);
+      const { across, down } = this.press.onHead;
+      const at = toGround({ clientX: head.left + across * head.width, clientY: head.top + down * head.height }, this.el);
       this.press.dx = at.x - this.x;
       this.press.dUp = at.up - this.lift - this.depth;
       // Pulling one up calls the rest back too, like clicking it.
