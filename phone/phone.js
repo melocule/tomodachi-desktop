@@ -1,12 +1,11 @@
 // Tomodachi on a phone: the same room as the desktop app, in a web page. You join with a friend's invite
 // link or start a group yourself, see everyone's dachi, and they see yours. A web page can't tell what else you do on your phone,
 // only whether it's showing, so that's all it shares: "here", or "distracted" once you leave the page.
-import { seal, open, keysOf, isGroup, newGroup, invite, join, cleanCode } from './pairing.js';
+import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvite } from './pairing.js';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
-const HELLO_MS = 1500; // how often a joiner asks again
-const JOIN_MS = 15000; // and for how long
+const GIVE_UP_MS = 15000; // how long to try to connect just to say goodbye
 const STALE_MS = 5000; // after being hidden this long, don't trust the old connection
 const BYE_MS = 8000; // how long a goodbye gets to go out
 // Which member of the group you are comes from this phone's own random seed, not from your name.
@@ -23,14 +22,16 @@ const save = (key, value) =>
   value === null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value));
 
 // ---------- the invite link ----------
-// phone/#u=<server address>&k=<publishable key>&c=<invite code>. Browsers never send the part after # to
-// any server. Keep what it says, then take it out of the address bar.
-let linkCode = '';
+// phone/#u=<server address>&k=<publishable key>&s=<the group's secret>. Browsers never send the part after
+// # to any server. Keep what it says, then take it out of the address bar. The secret is kept until you've
+// answered the invite, so reloading the page doesn't lose it.
 function readLink() {
+  // A link with no group in it still says which server to use.
   const link = new URLSearchParams(location.hash.slice(1));
   const [url, key] = [link.get('u') || '', link.get('k')];
   if (url.startsWith('https://') && key) save('phone:server', { url, key });
-  linkCode = cleanCode(link.get('c'));
+  const invited = readInvite(location.href);
+  if (invited && url.startsWith('https://')) save('phone:invited', invited.secret);
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 }
 readLink();
@@ -180,7 +181,6 @@ document.addEventListener('visibilitychange', () => {
   if ($('room').hidden) return;
   if (!document.hidden) keepAwake();
   if (demo) return;
-  if (!document.hidden && invitation) listenForJoiners(); // back from sending someone the link
   if (document.hidden) {
     hiddenAt = Date.now();
     tellFriends();
@@ -225,192 +225,66 @@ function enterRoom() {
   if (!demo) connect();
 }
 
+// Join the group you're invited to, or start one.
 function showJoin() {
+  const invited = Boolean(load('phone:invited'));
   show('join');
+  $('join-title').textContent = invited ? 'Join your friends' : 'Hang out with friends';
+  $('join-button').textContent = invited ? 'Join' : 'Start a group';
+  $('join-hint').hidden = invited;
   $('name').value = me.name;
-  $('code').value = linkCode;
   $('stay').hidden = !group;
 }
 
-const NEED_NAME = 'Friends need a name to see.';
-
-$('start').addEventListener('click', () => {
+$('join').addEventListener('submit', (e) => {
+  e.preventDefault();
   const name = $('name').value.trim();
-  if (!name) {
-    $('name').focus();
-    return say(NEED_NAME);
-  }
+  if (!name) return say('Friends need a name to see.');
   me.name = name;
   save('phone:name', name);
-  group = newGroup();
+  const secret = load('phone:invited');
+  if (group) sayGoodbye(); // to the one you're leaving
+  group = secret ? makeGroup(secret) : newGroup();
   save('phone:group', group);
   friends = new Map();
-  linkCode = '';
+  save('phone:invited', null);
   enterRoom();
-  openInvite(); // a group of one isn't much of a group
+  if (!secret) openInvite(); // a group of one isn't much of a group
+});
+$('stay').addEventListener('click', () => {
+  save('phone:invited', null);
+  enterRoom();
 });
 
-// ---------- inviting ----------
-// Everyone's pairing goes through one "lobby" channel. Nothing in those messages gives the code away.
-let invitation = null; // the code on screen; it works only while it's there
-let lobbyClient = null;
-let countdown = null;
+// Whether to ask before going in: you're not in a group, or you're invited to a different one.
+function mustJoin() {
+  if (group && load('phone:invited') === group.secret) save('phone:invited', null);
+  return !group || Boolean(load('phone:invited'));
+}
 
-const inviteLink = (code) => {
-  const { url, key } = load('phone:server');
-  return `${location.origin}${location.pathname}#${new URLSearchParams({ u: url, k: key, c: code })}`;
-};
+// ---------- inviting ----------
+const myLink = () => inviteLink(`${location.origin}${location.pathname}`, load('phone:server'), group);
 
 function openInvite() {
-  invitation = invite(group);
-  $('invite-code').textContent = invitation.code;
   const qr = window.qrcode(0, 'L'); // as small as the link allows, for easy scanning off a screen
-  qr.addData(inviteLink(invitation.code));
+  qr.addData(myLink());
   qr.make();
   $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
   $('share').textContent = 'Share link';
-  $('invite-open').hidden = false;
-  $('new-code').hidden = true;
-  $('invite-note').textContent = 'Connecting…';
-  if (!$('invite-card').open) $('invite-card').showModal();
-  listenForJoiners();
+  $('invite-card').showModal();
 }
-
-// Answer friends who try the code. Called again when you come back to the page, since the phone cuts a
-// hidden page's connection.
-function listenForJoiners() {
-  hangUp();
-  const mine = newClient();
-  lobbyClient = mine;
-  const lobby = mine.channel('tomodachi:lobby');
-  lobby
-    .on('broadcast', { event: 'pair' }, async ({ payload }) => {
-      const open = invitation;
-      const reply = await open?.answer(payload);
-      if (lobbyClient !== mine || invitation !== open) return;
-      if (reply) lobby.send({ type: 'broadcast', event: 'pair', payload: reply });
-      if (open?.closed()) endInvite('That code had too many tries, so it stopped working.');
-    })
-    .subscribe((status) => {
-      if (lobbyClient !== mine) return;
-      clearInterval(countdown);
-      if (status !== 'SUBSCRIBED') {
-        $('invite-note').textContent = "Couldn't reach the server. Check your internet.";
-        return;
-      }
-      countdown = setInterval(tickInvite, 1000);
-      tickInvite();
-    });
-}
-
-function tickInvite() {
-  const left = Math.ceil((invitation.expires - Date.now()) / 1000);
-  if (left <= 0) return endInvite('That code ran out.');
-  const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-  $('invite-note').textContent = `Keep this on screen while your friends join. Works for ${time}.`;
-}
-
-function hangUp() {
-  clearInterval(countdown);
-  lobbyClient?.realtime.disconnect();
-  lobbyClient = null;
-}
-
-// The code stops working. The card stays, to say why and offer a new one.
-function endInvite(why) {
-  hangUp();
-  invitation = null;
-  $('invite-open').hidden = true;
-  $('new-code').hidden = false;
-  $('invite-note').textContent = why;
-}
-
 $('invite').addEventListener('click', openInvite);
-$('new-code').addEventListener('click', openInvite);
-// Stop the code first: a page that isn't showing may not hear that its card closed until it's back.
-function closeInvite() {
-  endInvite('');
-  $('invite-card').close();
-}
-$('invite-done').addEventListener('click', closeInvite);
-$('invite-card').addEventListener('close', () => endInvite('')); // closed with the phone's back button
+$('invite-done').addEventListener('click', () => $('invite-card').close());
 $('share').addEventListener('click', async () => {
-  const url = inviteLink(invitation.code);
+  const url = myLink();
   try {
     if (navigator.share) return await navigator.share({ title: 'Join my dachi', url });
     await navigator.clipboard.writeText(url);
     $('share').textContent = 'Link copied!';
   } catch (err) {
-    if (err.name !== 'AbortError') $('share').textContent = "Couldn't share it: use the code or picture";
+    if (err.name !== 'AbortError') $('share').textContent = "Couldn't share it: use the picture";
   }
 });
-
-// Ask the lobby until a friend's open Invite window answers. Resolves to the group, or null.
-function askToJoin(code) {
-  const attempt = join(code);
-  const asking = newClient();
-  let again;
-  let giveUp;
-  return new Promise((resolve, reject) => {
-    const lobby = asking.channel('tomodachi:lobby');
-    const ask = () => lobby.send({ type: 'broadcast', event: 'pair', payload: attempt.hello });
-    giveUp = setTimeout(() => resolve(null), JOIN_MS);
-    lobby
-      .on('broadcast', { event: 'pair' }, async ({ payload }) => {
-        const joined = await attempt.take(payload);
-        if (joined) resolve(joined);
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          clearInterval(again);
-          again = setInterval(ask, HELLO_MS);
-          ask();
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') reject(new Error(status));
-      });
-  }).finally(() => {
-    clearInterval(again);
-    clearTimeout(giveUp);
-    asking.realtime.disconnect();
-  });
-}
-
-$('join').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const name = $('name').value.trim();
-  const code = cleanCode($('code').value);
-  if (!name) return say(NEED_NAME);
-  if (!code) return say('A code is 4 letters or numbers.');
-  say('');
-  $('join-button').disabled = true;
-  $('join-button').textContent = 'Joining…';
-  let joined = null;
-  let reached = true;
-  try {
-    joined = await askToJoin(code);
-  } catch {
-    reached = false;
-  }
-  $('join-button').disabled = false;
-  $('join-button').textContent = 'Join';
-  if (!joined) {
-    return say(
-      reached
-        ? "That didn't match an open invite. Check the code, and that your friend's Invite window is still open."
-        : "Couldn't reach the server. Check your internet and try again.",
-    );
-  }
-  me.name = name;
-  save('phone:name', name);
-  // Already in this group (you opened the link again)? Stay the same member, so there aren't two of you.
-  if (group?.secret !== joined.secret) {
-    group = joined;
-    friends = new Map();
-  }
-  save('phone:group', group);
-  linkCode = '';
-  enterRoom();
-});
-$('stay').addEventListener('click', enterRoom);
 
 // Say goodbye, so friends see your dachi go rather than look distracted. The server passes news on in
 // batches, a few seconds apart, and hanging up too soon would cancel it, so stay on the line a bit.
@@ -429,7 +303,7 @@ async function sayGoodbye() {
     const room = mine.channel(`tomodachi:${keys.room}`, { config: { presence: { key: keys.me } } });
     await new Promise((resolve) => {
       room.subscribe((status) => status === 'SUBSCRIBED' && resolve(room.track({ box })));
-      setTimeout(resolve, JOIN_MS); // no luck: give up
+      setTimeout(resolve, GIVE_UP_MS); // no luck: give up
     });
   }
   setTimeout(() => mine.realtime.disconnect(), BYE_MS);
@@ -472,14 +346,14 @@ if (demo) {
   ]);
   enterRoom();
 } else if (!load('phone:server')) show('no-link');
-else if (group && !linkCode) enterRoom();
-else showJoin();
+else if (mustJoin()) showJoin();
+else enterRoom();
 
 // Opening a new link while the page is already up only changes the part after the #.
 window.addEventListener('hashchange', () => {
   readLink();
-  if (demo || !linkCode || !load('phone:server')) return;
-  closeInvite();
+  if (demo || !load('phone:server') || !mustJoin()) return;
+  $('invite-card').close();
   disconnect();
   showJoin();
 });

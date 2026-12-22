@@ -36,10 +36,10 @@ If there are no dachi on screen to right-click, a small face in the bottom-left 
 
 From the right-click menu you can:
 
-- **Start a group.** You get an invite code: 4 letters or numbers, upper or lower case.
-- **Join one.** Type a friend's code. Their group window has to be open with the code showing. A code works
-  for 10 minutes, for as many friends as join in that time; you can always make a new one.
-- **Leave.** To remove somebody else, everyone else starts a new group without them.
+- **Start a group.** You get an invite link, also as a QR code. It's always there under **Invite friends**.
+- **Join one.** Paste a friend's invite link, at any time; nobody else has to be around. Anyone who has the link
+  can join and see what the group shares, so send it only to people you want there.
+- **Leave.** To remove somebody else, or if the link got out, everyone else starts a new group.
 
 Only your group can read what you share. It's encrypted on your computer, and the server (and whoever runs
 it) sees only scrambled data.
@@ -50,8 +50,8 @@ offline across restarts until you pick **Go online**.
 
 ### Friends on their phones
 
-Friends can join from a phone with no app to install: **Invite friends** also shows a QR code (and **Copy link**)
-for [the phone page](phone/), which is served by GitHub Pages. Once a browser has opened one of your links, it can
+Friends can join from a phone with no app to install, by opening the invite link or scanning its QR code. Both lead
+to [the phone page](phone/), which is served by GitHub Pages. Once a browser has opened one of your links, it can
 also start a group of its own and invite others, desktops included. They see everyone's dachi (tapping one shows
 whose it is), and you see theirs. A web page can't tell what else someone does on their phone, only whether it's
 showing, so that's all it shares: they're here, or, once they leave the page or lock the phone, their dachi stands
@@ -59,9 +59,10 @@ looking at its phone, **distracted**. It takes about 3 seconds to show. The page
 doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours; **Leave
 group** on the page makes it go at once.
 
-The link carries your Supabase URL, publishable key and the invite code after its `#`, the part browsers never send
-to a web server. So none of it is in this repo, and the page does nothing without an invite. Set `PHONE_URL` to use
-your own copy of the page. `phone/vendor` holds copies of its libraries; `node scripts/vendor-phone.js` refreshes them.
+The link carries your Supabase URL, publishable key and the group's secret after its `#`, the part browsers never
+send to a web server. So none of it is in this repo, and the page does nothing without an invite. Set `PHONE_URL`
+to use your own copy of the page. `phone/vendor` holds copies of its libraries; `node scripts/vendor-phone.js`
+refreshes them.
 
 ## How it works
 
@@ -75,12 +76,9 @@ your own copy of the page. `phone/vendor` holds copies of its libraries; `node s
   Nobody has to host anything, and you disappear automatically when you quit.
 - **Encryption** (`group.js`): a group is a random 256-bit secret, saved on each member's computer
   (`group.json`, in the app's data folder). It encrypts every update (AES-256-GCM) and stands in for the room
-  id. Invite codes are far too short to encrypt with, since every one can be tried in seconds, so a code is
-  only a one-off password for handing the secret over (CPace, built on
-  [@noble/curves](https://github.com/paulmillr/noble-curves)): an eavesdropper can't test guesses against what
-  they saw, and each code answers at most 30 tries. This protocol code hasn't had an outside security review.
+  id. An invite link simply contains that secret, so whoever has the link is as good as a member.
   - The server still sees room ids, how many people are online, when updates are sent, and IP addresses.
-  - It can't protect you from a tampered copy of the app, so get the code from somewhere you trust.
+  - It can't protect you from a tampered copy of the app, so get its source from somewhere you trust.
 - **Calendar (optional)**: paste your Google Calendar's secret iCal URL and you show as "in a meeting"
   during events (only yes/no is shared, never titles).
 
@@ -163,7 +161,7 @@ argument, e.g. `/path/to/scripts/claude-hook.sh thinking coco`. CoCo's CLI also 
 
 ## Demo script (≈60s)
 
-1. `npm start` on two laptops. Start a group on one and join it from the other with the code. Two chibis appear
+1. `npm start` on two laptops. Start a group on one and join it from the other with the link. Two chibis appear
    on both screens.
 2. Open YouTube on laptop A → A's chibi sits down, YouTube logo on the screen, on both laptops.
 3. Open an incognito window → the chibi panics and turns its laptop around.

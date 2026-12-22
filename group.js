@@ -2,21 +2,12 @@
 // a long random secret that only the group's members have. The server sees a room id, which member ids
 // are connected, when they send something, and scrambled data. Never names, activity or photos.
 //
-// Invite codes are only 4 characters, so nothing may ever be derived from one and shown to the server:
-// trying all 1.7 million takes seconds. Instead a code is a one-off password for handing over the
-// secret, using CPace (a "password-authenticated key exchange"). Both sides mix the code into a
-// Diffie-Hellman exchange; only if their codes match do they end up with the same strong key. Someone
-// listening in learns nothing to test guesses against, and someone taking part gets one guess per try.
-// So tries are capped and codes run out.
+// An invite is a link with that secret in it, after the #, the part browsers never send to a web server.
+// So it works at any time, with nobody else around, and for as long as the group exists. It also means
+// anyone who gets hold of the link can join: to shut someone out, start a new group.
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const { ristretto255, ristretto255_hasher } = require('@noble/curves/ed25519.js');
 
-const CODE_LENGTH = 4;
-const CODE_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
-const INVITE_MS = 10 * 60 * 1000; // how long a code works
-const MAX_TRIES = 30; // join attempts one code will answer: a 1 in 56,000 chance for someone guessing
-const MAX_REPLIES = 20; // and answers one join attempt will consider
 const PAD = 4096; // bytes: messages are padded to a multiple of this, so their size gives little away
 
 const hkdf = (key, label, bytes) => Buffer.from(crypto.hkdfSync('sha256', key, '', `tomodachi v1 ${label}`, bytes));
@@ -82,84 +73,23 @@ function save(file, group) {
   if (group) fs.writeFileSync(file, JSON.stringify(group), { mode: 0o600 });
 }
 
-// ---------- invite codes ----------
-function newCode() {
-  return Array.from({ length: CODE_LENGTH }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join('');
+// ---------- invite links ----------
+const SECRET = /^[A-Za-z0-9_-]{43}$/; // 32 random bytes, as newGroup writes them
+
+// `page` is the web page phones join on; `server` is { url, key }, which that page needs to connect.
+function inviteLink(page, server, group) {
+  return `${page}#${new URLSearchParams({ u: server.url, k: server.key, s: group.secret })}`;
 }
 
-// Any case, stray spaces are fine. '' if it can't be a code.
-function cleanCode(code) {
-  const c = String(code ?? '').replace(/\s/g, '').toLowerCase();
-  return c.length === CODE_LENGTH && [...c].every((ch) => CODE_CHARS.includes(ch)) ? c : '';
+// What an invite link says: { url, key, secret }, or null if it isn't one.
+function readInvite(link) {
+  try {
+    const parts = new URLSearchParams(new URL(String(link).trim()).hash.slice(1));
+    const [url, key, secret] = ['u', 'k', 's'].map((name) => parts.get(name));
+    return url && key && SECRET.test(secret ?? '') ? { url, key, secret } : null;
+  } catch {
+    return null;
+  }
 }
 
-// One side of the exchange: a fresh random number, and the point to send (which hides the code).
-function half(code, id) {
-  const start = ristretto255_hasher.hashToCurve(Buffer.from(JSON.stringify(['tomodachi pair v1', code, id])), {
-    DST: 'tomodachi-cpace-ristretto255',
-  });
-  const order = ristretto255.Point.Fn.ORDER;
-  const number = (BigInt(`0x${crypto.randomBytes(64).toString('hex')}`) % (order - 1n)) + 1n;
-  return { number, point: Buffer.from(start.multiply(number).toBytes()).toString('base64url') };
-}
-
-// The key both sides arrive at if (and only if) their codes match. Throws on a malformed point.
-function sharedKey(mine, theirs, id, joinerPoint, inviterPoint) {
-  const point = ristretto255.Point.fromBytes(new Uint8Array(Buffer.from(theirs, 'base64url')));
-  if (point.is0()) throw new Error('bad point');
-  const shared = point.multiply(mine.number).toBytes();
-  return hkdf(shared, `pair ${JSON.stringify([id, joinerPoint, inviterPoint])}`, 32);
-}
-
-const isHello = (m) => m?.type === 'hello' && isText(m.id, 32) && isText(m.point, 64);
-const isReply = (m) => m?.type === 'reply' && isText(m.id, 32) && isText(m.point, 64) && isText(m.box, 8192);
-
-// An open invitation. answer() takes a joiner's hello and returns the reply: the group, locked with
-// a key only someone with the right code can work out.
-function invite(group, { now = Date.now } = {}) {
-  const code = newCode();
-  const expires = now() + INVITE_MS;
-  const answered = new Map(); // a repeated hello gets the same reply, and doesn't use up a try
-  const closed = () => now() >= expires || answered.size >= MAX_TRIES;
-  return {
-    code,
-    expires,
-    closed,
-    answer(hello) {
-      if (!isHello(hello) || now() >= expires) return null;
-      const key = `${hello.id} ${hello.point}`;
-      if (answered.has(key)) return answered.get(key);
-      if (closed()) return null;
-      let reply = null;
-      try {
-        const mine = half(code, hello.id);
-        const pairKey = sharedKey(mine, hello.point, hello.id, hello.point, mine.point);
-        const box = seal(pairKey, 'invite', { secret: group.secret });
-        reply = { type: 'reply', id: hello.id, point: mine.point, box };
-      } catch {}
-      answered.set(key, reply);
-      return reply;
-    },
-  };
-}
-
-// An attempt to join. Send `hello`, then give take() every reply until one returns the group.
-function join(code) {
-  const id = crypto.randomBytes(16).toString('base64url');
-  const mine = half(cleanCode(code), id);
-  let replies = 0;
-  return {
-    hello: { type: 'hello', id, point: mine.point },
-    take(reply) {
-      if (!isReply(reply) || reply.id !== id || ++replies > MAX_REPLIES) return null;
-      try {
-        const got = open(sharedKey(mine, reply.point, id, mine.point, reply.point), 'invite', reply.box);
-        return isText(got?.secret, 64) ? makeGroup(got.secret) : null;
-      } catch {
-        return null;
-      }
-    },
-  };
-}
-
-module.exports = { seal, open, newGroup, keysOf, load, save, newCode, cleanCode, invite, join, MAX_TRIES, MAX_REPLIES, INVITE_MS };
+module.exports = { seal, open, newGroup, makeGroup, keysOf, load, save, inviteLink, readInvite };

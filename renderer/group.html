@@ -5,7 +5,7 @@
     <title>Your group</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https: wss:"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
     />
     <style>
       body {
@@ -53,24 +53,6 @@
         border-radius: 10px;
         padding: 8px 12px;
       }
-      #code,
-      #invite-code {
-        font-family: ui-monospace, 'SF Mono', Menlo, monospace; /* 0 and o, 1 and l look different */
-      }
-      #code {
-        letter-spacing: 0.2em;
-      }
-      #invite-code {
-        font-size: 44px;
-        font-weight: 700;
-        letter-spacing: 0.2em;
-        text-indent: 0.2em;
-        text-align: center;
-        background: #2a2c39;
-        border-radius: 14px;
-        padding: 10px 0;
-        user-select: text;
-      }
       button {
         font: inherit;
         font-weight: 700;
@@ -85,19 +67,12 @@
         background: #3a3c4a;
         color: #fff;
       }
-      #phone {
-        flex-direction: row;
-        align-items: center;
-        gap: 14px;
-      }
       #qr svg {
         display: block;
-        width: 168px;
-        height: 168px;
+        width: 200px;
+        height: 200px;
+        margin: 0 auto;
         border-radius: 10px;
-      }
-      #phone button {
-        margin-top: 10px;
       }
       button:disabled {
         opacity: 0.5;
@@ -123,33 +98,26 @@
       <button id="create">Start a group</button>
       <hr />
       <form id="join">
-        <label for="code">Or join a friend's group</label>
+        <label for="link">Or join a friend's group</label>
         <div class="row">
-          <input id="code" placeholder="4-character code" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <input id="link" placeholder="Paste their invite link" autocomplete="off" spellcheck="false" />
           <button id="join-button">Join</button>
         </div>
-        <p>Your friend needs their invite code on screen while you join.</p>
       </form>
     </section>
 
     <section id="in" hidden>
       <h1>Your group</h1>
-      <p>Only people in this group can read what you share. The server can't.</p>
-      <div id="invite-code" hidden></div>
-      <p id="invite-note" hidden></p>
-      <section id="phone" hidden>
-        <div id="qr"></div>
-        <div>
-          <p>On a phone? Scan this with its camera to join from a web page.</p>
-          <button id="copy-link" class="secondary">Copy link</button>
-        </div>
-      </section>
-      <button id="invite">Invite friends</button>
+      <div id="qr"></div>
+      <button id="copy-link">Copy invite link</button>
+      <p>
+        Friends can join at any time: on a phone, by scanning this or opening the link; in the desktop app, by pasting
+        the link. Anyone who has it can join and see what you share, so send it only to people you want here.
+      </p>
       <button id="leave" class="secondary">Leave group</button>
     </section>
 
     <p id="message" role="status"></p>
-    <script src="../node_modules/@supabase/supabase-js/dist/umd/supabase.js"></script>
     <script src="../node_modules/qrcode-generator/dist/qrcode.js"></script>
     <script src="group.js"></script>
   </body>

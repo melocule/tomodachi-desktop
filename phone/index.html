@@ -18,23 +18,18 @@
       <section id="no-link" hidden>
         <h1>You need an invite</h1>
         <p>
-          Ask a friend who has Tomodachi Desktop to right-click a dachi and pick <b>Invite friends</b>, then scan the
-          code on their screen with your phone's camera.
+          Ask a friend for their invite link, or scan the picture on their screen with your phone's camera. In
+          Tomodachi Desktop, it's under <b>Invite friends</b> when they right-click a dachi.
         </p>
         <p><a href="?demo=1">See it with pretend friends</a></p>
       </section>
 
       <form id="join" hidden>
-        <h1>Hang out with friends</h1>
+        <h1 id="join-title"></h1>
         <label>Your name <input id="name" autocomplete="nickname" maxlength="20" required /></label>
-        <label>
-          Invite code
-          <input id="code" maxlength="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required />
-        </label>
-        <p class="quiet">Your friend needs their invite code on screen while you join.</p>
-        <button id="join-button">Join</button>
-        <button id="start" type="button" class="secondary">Or start a group</button>
+        <button id="join-button"></button>
         <button id="stay" type="button" class="secondary" hidden>Stay in my group</button>
+        <p id="join-hint" class="quiet">To join friends instead, open the invite link they sent you.</p>
         <p class="quiet">
           Once you're in, keep this page open: if you leave it, or lock your phone, your friends see you as distracted.
         </p>
@@ -54,13 +49,12 @@
     <!-- A dialog sits above everything, so the dachi pass behind it. -->
     <dialog id="invite-card" aria-labelledby="invite-title">
       <h1 id="invite-title">Invite friends</h1>
-      <div id="invite-open">
-        <div id="invite-code"></div>
-        <div id="qr"></div>
-        <button id="share">Share link</button>
-      </div>
-      <p id="invite-note" class="quiet" role="status"></p>
-      <button id="new-code" hidden>New code</button>
+      <div id="qr"></div>
+      <button id="share">Share link</button>
+      <p class="quiet">
+        Friends can scan this or open the link at any time. Anyone who has it can join, so send it only to people you
+        want here.
+      </p>
       <button id="invite-done" class="secondary">Done</button>
     </dialog>
 

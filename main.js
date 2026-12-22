@@ -31,17 +31,13 @@ function setUpGroup(win) {
   const file = path.join(app.getPath('userData'), 'group.json');
   let group = groups.load(file);
   let keys = group && groups.keysOf(group, myName());
-  let invite = null;
-  let join = null;
   let groupWin = null;
-  // What pages get to know: never the secret.
+  // What pages get to know: not the secret, except that the group window shows it as an invite link.
   const shown = () => group && { room: keys.room, me: keys.me };
   const change = (next) => {
     groups.save(file, next);
     group = next;
     keys = next && groups.keysOf(next, myName());
-    invite = null;
-    join = null;
     if (!win.isDestroyed()) win.webContents.send('group', shown());
     return shown();
   };
@@ -49,21 +45,17 @@ function setUpGroup(win) {
   ipcMain.handle('group', shown);
   ipcMain.handle('create-group', () => change(groups.newGroup()));
   ipcMain.handle('leave-group', () => change(null));
-  ipcMain.handle('start-invite', () => {
-    invite = groups.invite(group);
-    return { code: invite.code, expires: invite.expires };
+  ipcMain.handle('invite-link', () => {
+    const { supabaseUrl: url, supabaseKey: key } = server();
+    return group && groups.inviteLink(process.env.PHONE_URL || PHONE_URL, { url, key }, group);
   });
-  ipcMain.handle('answer-invite', (_e, hello) => {
-    const reply = invite?.answer(hello) || null;
-    return { reply, closed: !invite || invite.closed() };
-  });
-  ipcMain.handle('start-join', (_e, code) => {
-    join = groups.cleanCode(code) ? groups.join(code) : null;
-    return join && join.hello;
-  });
-  ipcMain.handle('finish-join', (_e, reply) => {
-    const joined = join?.take(reply);
-    return joined ? change(joined) : null;
+  // Resolves to what's wrong with the link, or '' once you've joined.
+  ipcMain.handle('join-group', (_e, link) => {
+    const invited = groups.readInvite(link);
+    if (!invited) return "That isn't an invite link. Copy the whole link your friend sent you.";
+    if (invited.url !== server().supabaseUrl) return 'That group is on a different server than the one in your .env.';
+    if (group?.secret !== invited.secret) change(groups.makeGroup(invited.secret));
+    return '';
   });
   // `room` says which group the page means, in case you've just switched.
   ipcMain.handle('seal', (_e, room, value) => (keys?.room === room ? groups.seal(keys.key, keys.me, value) : null));
@@ -91,12 +83,8 @@ function setUpGroup(win) {
       title: 'Your group',
       webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false },
     });
-    groupWin.on('closed', () => {
-      invite = null; // the code works only while it's on screen
-      join = null;
-    });
     groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), {
-      query: { ...server(), phoneUrl: process.env.PHONE_URL || PHONE_URL, action: String(action) },
+      query: { ready: server().supabaseUrl && server().supabaseKey ? '1' : '', action: String(action) },
     });
     app.focus({ steal: true }); // so you can type in it right away
   });

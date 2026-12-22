@@ -1,18 +1,10 @@
-// group.js for the browser: the same locking, keys and invite-code exchange, so a phone and the desktop
-// app can read each other's messages. Node's crypto module isn't in browsers, so this uses the browser's
-// built-in Web Crypto instead, and the same noble library for the curve maths. It must give exactly the
-// same bytes as group.js; test/pairing.test.js checks the two against each other.
-import { ristretto255, ristretto255_hasher } from './vendor/noble/curves/ed25519.js';
-
+// group.js for the browser: the same locking, keys and invite links, so the web page and the desktop app
+// can read each other's messages. Node's crypto module isn't in browsers, so this uses the browser's
+// built-in Web Crypto instead. It must give exactly the same bytes as group.js; test/pairing.test.js
+// checks the two against each other.
 const subtle = globalThis.crypto.subtle;
 const encode = (s) => new TextEncoder().encode(s);
-const CODE_LENGTH = 4;
-const CODE_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const PAD = 4096; // bytes, as in group.js
-// How long a code works, and how many tries and answers it gets: see group.js for why.
-const INVITE_MS = 10 * 60 * 1000;
-const MAX_TRIES = 30;
-const MAX_REPLIES = 20;
 
 const isText = (s, max) => typeof s === 'string' && s.length > 0 && s.length <= max;
 const random = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
@@ -89,89 +81,19 @@ export async function keysOf(group, myName) {
   };
 }
 
-// ---------- invite codes ----------
-function newCode() {
-  let code = '';
-  while (code.length < CODE_LENGTH) {
-    const [n] = random(1);
-    if (n < 252) code += CODE_CHARS[n % 36]; // 252 is 7 x 36: skipping the rest keeps every character as likely
+// ---------- invite links (see group.js) ----------
+const SECRET = /^[A-Za-z0-9_-]{43}$/;
+
+export function inviteLink(page, server, group) {
+  return `${page}#${new URLSearchParams({ u: server.url, k: server.key, s: group.secret })}`;
+}
+
+export function readInvite(link) {
+  try {
+    const parts = new URLSearchParams(new URL(String(link).trim()).hash.slice(1));
+    const [url, key, secret] = ['u', 'k', 's'].map((name) => parts.get(name));
+    return url && key && SECRET.test(secret ?? '') ? { url, key, secret } : null;
+  } catch {
+    return null;
   }
-  return code;
-}
-
-export function cleanCode(code) {
-  const c = String(code ?? '').replace(/\s/g, '').toLowerCase();
-  return c.length === CODE_LENGTH && [...c].every((ch) => CODE_CHARS.includes(ch)) ? c : '';
-}
-
-function half(code, id) {
-  const start = ristretto255_hasher.hashToCurve(encode(JSON.stringify(['tomodachi pair v1', code, id])), {
-    DST: 'tomodachi-cpace-ristretto255',
-  });
-  const order = ristretto255.Point.Fn.ORDER;
-  const number = (BigInt(`0x${hex(random(64))}`) % (order - 1n)) + 1n;
-  return { number, point: toBase64url(start.multiply(number).toBytes()) };
-}
-
-async function sharedKey(mine, theirs, id, joinerPoint, inviterPoint) {
-  const point = ristretto255.Point.fromBytes(fromBase64url(theirs));
-  if (point.is0()) throw new Error('bad point');
-  const shared = point.multiply(mine.number).toBytes();
-  return aesKey(await hkdf(shared, `pair ${JSON.stringify([id, joinerPoint, inviterPoint])}`, 32));
-}
-
-const isHello = (m) => m?.type === 'hello' && isText(m.id, 32) && isText(m.point, 64);
-const isReply = (m) => m?.type === 'reply' && isText(m.id, 32) && isText(m.point, 64) && isText(m.box, 8192);
-
-// An open invitation. answer() takes a joiner's hello and resolves to the reply, or null.
-export function invite(group, { now = Date.now } = {}) {
-  const code = newCode();
-  const expires = now() + INVITE_MS;
-  const answered = new Map(); // a repeated hello gets the same reply, and doesn't use up a try
-  const closed = () => now() >= expires || answered.size >= MAX_TRIES;
-  async function reply(hello) {
-    try {
-      const mine = half(code, hello.id);
-      const key = await sharedKey(mine, hello.point, hello.id, hello.point, mine.point);
-      const box = await seal(key, 'invite', { secret: group.secret });
-      return { type: 'reply', id: hello.id, point: mine.point, box };
-    } catch {
-      return null;
-    }
-  }
-  return {
-    code,
-    expires,
-    closed,
-    async answer(hello) {
-      if (!isHello(hello) || now() >= expires) return null;
-      const key = `${hello.id} ${hello.point}`;
-      // Counted before any waiting, so a burst of tries can't slip past the limit.
-      if (!answered.has(key)) {
-        if (closed()) return null;
-        answered.set(key, reply(hello));
-      }
-      return answered.get(key);
-    },
-  };
-}
-
-// Send `hello`, then give take() every reply until one resolves to the group.
-export function join(code) {
-  const id = toBase64url(random(16));
-  const mine = half(cleanCode(code), id);
-  let replies = 0;
-  return {
-    hello: { type: 'hello', id, point: mine.point },
-    async take(reply) {
-      if (!isReply(reply) || reply.id !== id || ++replies > MAX_REPLIES) return null;
-      try {
-        const key = await sharedKey(mine, reply.point, id, mine.point, reply.point);
-        const got = await open(key, 'invite', reply.box);
-        return isText(got?.secret, 64) ? makeGroup(got.secret) : null;
-      } catch {
-        return null;
-      }
-    },
-  };
 }

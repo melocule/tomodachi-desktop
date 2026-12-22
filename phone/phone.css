@@ -59,7 +59,6 @@ input {
   border: 1px solid #8fa388;
   border-radius: 12px;
 }
-#code { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.2em; }
 
 button {
   display: block;
@@ -105,13 +104,6 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; }
   pointer-events: auto;
 }
 #invite-card::backdrop { background: rgba(44, 58, 43, 0.25); }
-#invite-code {
-  font: 700 44px/1.2 ui-monospace, Menlo, monospace; /* 0 and o, 1 and l look different */
-  letter-spacing: 0.2em;
-  text-indent: 0.2em;
-  user-select: text;
-  -webkit-user-select: text;
-}
 #qr svg { display: block; width: 190px; height: 190px; margin: 4px auto 12px; }
 #invite-card > :last-child { margin-bottom: 0; }
 

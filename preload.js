@@ -14,7 +14,8 @@ contextBridge.exposeInMainWorld('tomodachi', {
   onAgentStatus: (cb) => ipcRenderer.on('agent-status', (_e, id, state) => cb(id, state)),
   onAgentFront: (cb) => ipcRenderer.on('agent-front', (_e, id, front) => cb(id, front)),
   focusAgent: (id) => ipcRenderer.send('focus-agent', id),
-  // Your friend group (group.js). Pages never see the group's secret; they hand over what to lock or unlock.
+  // Your friend group (group.js). Only the group window sees its secret, in the invite link; pages hand
+  // over what to lock or unlock.
   getGroup: () => ipcRenderer.invoke('group'),
   onGroup: (cb) => ipcRenderer.on('group', (_e, group) => cb(group)),
   openGroup: (action) => ipcRenderer.send('open-group', action), // 'start', 'join', 'invite' or 'leave'
@@ -22,10 +23,8 @@ contextBridge.exposeInMainWorld('tomodachi', {
   fitGroup: (height) => ipcRenderer.send('fit-group', height),
   createGroup: () => ipcRenderer.invoke('create-group'),
   leaveGroup: () => ipcRenderer.invoke('leave-group'),
-  startInvite: () => ipcRenderer.invoke('start-invite'),
-  answerInvite: (hello) => ipcRenderer.invoke('answer-invite', hello),
-  startJoin: (code) => ipcRenderer.invoke('start-join', code),
-  finishJoin: (reply) => ipcRenderer.invoke('finish-join', reply),
+  inviteLink: () => ipcRenderer.invoke('invite-link'),
+  joinGroup: (link) => ipcRenderer.invoke('join-group', link), // resolves to what's wrong, or ''
   seal: (room, value) => ipcRenderer.invoke('seal', room, value),
   open: (room, boxes) => ipcRenderer.invoke('open', room, boxes),
   onAgentRunning: (cb) => ipcRenderer.on('agent-running', (_e, id, running) => cb(id, running)),
