@@ -2,8 +2,6 @@
 // app can read each other's messages. Node's crypto module isn't in browsers, so this uses the browser's
 // built-in Web Crypto instead, and the same noble library for the curve maths. It must give exactly the
 // same bytes as group.js; test/pairing.test.js checks the two against each other.
-//
-// Only the joining side is here: a phone joins a group with a code from someone's desktop.
 import { ristretto255, ristretto255_hasher } from './vendor/noble/curves/ed25519.js';
 
 const subtle = globalThis.crypto.subtle;
@@ -11,6 +9,9 @@ const encode = (s) => new TextEncoder().encode(s);
 const CODE_LENGTH = 4;
 const CODE_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const PAD = 4096; // bytes, as in group.js
+// How long a code works, and how many tries and answers it gets: see group.js for why.
+const INVITE_MS = 10 * 60 * 1000;
+const MAX_TRIES = 30;
 const MAX_REPLIES = 20;
 
 const isText = (s, max) => typeof s === 'string' && s.length > 0 && s.length <= max;
@@ -68,6 +69,8 @@ export async function open(key, who, box) {
 }
 
 // ---------- the group ----------
+export const newGroup = () => makeGroup(toBase64url(random(32)));
+
 export function makeGroup(secret) {
   return { secret, seed: toBase64url(random(16)) };
 }
@@ -86,7 +89,16 @@ export async function keysOf(group, myName) {
   };
 }
 
-// ---------- joining with an invite code ----------
+// ---------- invite codes ----------
+function newCode() {
+  let code = '';
+  while (code.length < CODE_LENGTH) {
+    const [n] = random(1);
+    if (n < 252) code += CODE_CHARS[n % 36]; // 252 is 7 x 36: skipping the rest keeps every character as likely
+  }
+  return code;
+}
+
 export function cleanCode(code) {
   const c = String(code ?? '').replace(/\s/g, '').toLowerCase();
   return c.length === CODE_LENGTH && [...c].every((ch) => CODE_CHARS.includes(ch)) ? c : '';
@@ -108,7 +120,41 @@ async function sharedKey(mine, theirs, id, joinerPoint, inviterPoint) {
   return aesKey(await hkdf(shared, `pair ${JSON.stringify([id, joinerPoint, inviterPoint])}`, 32));
 }
 
+const isHello = (m) => m?.type === 'hello' && isText(m.id, 32) && isText(m.point, 64);
 const isReply = (m) => m?.type === 'reply' && isText(m.id, 32) && isText(m.point, 64) && isText(m.box, 8192);
+
+// An open invitation. answer() takes a joiner's hello and resolves to the reply, or null.
+export function invite(group, { now = Date.now } = {}) {
+  const code = newCode();
+  const expires = now() + INVITE_MS;
+  const answered = new Map(); // a repeated hello gets the same reply, and doesn't use up a try
+  const closed = () => now() >= expires || answered.size >= MAX_TRIES;
+  async function reply(hello) {
+    try {
+      const mine = half(code, hello.id);
+      const key = await sharedKey(mine, hello.point, hello.id, hello.point, mine.point);
+      const box = await seal(key, 'invite', { secret: group.secret });
+      return { type: 'reply', id: hello.id, point: mine.point, box };
+    } catch {
+      return null;
+    }
+  }
+  return {
+    code,
+    expires,
+    closed,
+    async answer(hello) {
+      if (!isHello(hello) || now() >= expires) return null;
+      const key = `${hello.id} ${hello.point}`;
+      // Counted before any waiting, so a burst of tries can't slip past the limit.
+      if (!answered.has(key)) {
+        if (closed()) return null;
+        answered.set(key, reply(hello));
+      }
+      return answered.get(key);
+    },
+  };
+}
 
 // Send `hello`, then give take() every reply until one resolves to the group.
 export function join(code) {

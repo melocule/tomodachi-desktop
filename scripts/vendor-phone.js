@@ -1,5 +1,5 @@
 // Copies the libraries the phone page needs from node_modules into phone/vendor, because GitHub Pages
-// serves only the repo's own files. Run it again after updating @noble/curves or @supabase/supabase-js:
+// serves only the repo's own files. Run it again after updating @noble/curves, @supabase/supabase-js or qrcode-generator:
 //   node scripts/vendor-phone.js
 //
 // The noble files are copied as they are, following their imports from ed25519.js. Their imports of
@@ -44,4 +44,8 @@ const supabase = path.join(modules, '@supabase/supabase-js');
 fs.copyFileSync(path.join(supabase, 'dist/umd/supabase.js'), path.join(out, 'supabase', 'supabase.js'));
 fs.copyFileSync(path.join(supabase, 'LICENSE'), path.join(out, 'supabase', 'LICENSE'));
 
-console.log(`Copied ${copied.size} noble files and supabase.js into phone/vendor`);
+// Its license (MIT) is in the comment at the top of the file.
+fs.mkdirSync(path.join(out, 'qrcode'), { recursive: true });
+fs.copyFileSync(path.join(modules, 'qrcode-generator/dist/qrcode.js'), path.join(out, 'qrcode', 'qrcode.js'));
+
+console.log(`Copied ${copied.size} noble files, supabase.js and qrcode.js into phone/vendor`);

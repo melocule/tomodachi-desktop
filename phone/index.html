@@ -25,22 +25,24 @@
       </section>
 
       <form id="join" hidden>
-        <h1>Join your friends</h1>
+        <h1>Hang out with friends</h1>
         <label>Your name <input id="name" autocomplete="nickname" maxlength="20" required /></label>
         <label>
           Invite code
           <input id="code" maxlength="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required />
         </label>
+        <p class="quiet">Your friend needs their invite code on screen while you join.</p>
         <button id="join-button">Join</button>
+        <button id="start" type="button" class="secondary">Or start a group</button>
         <button id="stay" type="button" class="secondary" hidden>Stay in my group</button>
         <p class="quiet">
-          Your friend needs their invite code on screen while you join. Then keep this page open: if you leave it, or
-          lock your phone, your friends see you as distracted.
+          Once you're in, keep this page open: if you leave it, or lock your phone, your friends see you as distracted.
         </p>
       </form>
 
       <section id="room" hidden>
         <p id="connecting" role="status">Connecting…</p>
+        <button id="invite" class="secondary small">Invite</button>
         <button id="leave" class="secondary small">Leave group</button>
       </section>
 
@@ -49,7 +51,21 @@
 
     <div id="ground"></div>
 
+    <!-- A dialog sits above everything, so the dachi pass behind it. -->
+    <dialog id="invite-card" aria-labelledby="invite-title">
+      <h1 id="invite-title">Invite friends</h1>
+      <div id="invite-open">
+        <div id="invite-code"></div>
+        <div id="qr"></div>
+        <button id="share">Share link</button>
+      </div>
+      <p id="invite-note" class="quiet" role="status"></p>
+      <button id="new-code" hidden>New code</button>
+      <button id="invite-done" class="secondary">Done</button>
+    </dialog>
+
     <script src="vendor/supabase/supabase.js"></script>
+    <script src="vendor/qrcode/qrcode.js"></script>
     <script src="../renderer/poses.js"></script>
     <script src="../renderer/ledge.js"></script>
     <script src="../renderer/floor.js"></script>

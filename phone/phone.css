@@ -78,7 +78,7 @@ button:disabled { opacity: 0.5; }
 button.secondary { background: #e0ead9; color: #2c3a2b; }
 button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; }
 
-/* In the room there's just the field, with one button in the top corner. The dachi stay below it (see
+/* In the room there's just the field, with two buttons in the top corner. The dachi stay below it (see
    FLOOR_TOP in phone.js). */
 #room {
   display: flex;
@@ -88,8 +88,32 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; }
   top: calc(env(safe-area-inset-top) + 12px);
   right: calc(env(safe-area-inset-right) + 12px);
 }
-#leave { background: rgba(255, 255, 250, 0.9); }
+#room button { background: rgba(255, 255, 250, 0.9); }
 #connecting { margin: 0; font-weight: 700; }
+
+#invite-card {
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 32px));
+  padding: 20px;
+  border: 0;
+  border-radius: 24px;
+  background: #fffffa;
+  color: inherit;
+  font-size: 17px;
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: auto;
+}
+#invite-card::backdrop { background: rgba(44, 58, 43, 0.25); }
+#invite-code {
+  font: 700 44px/1.2 ui-monospace, Menlo, monospace; /* 0 and o, 1 and l look different */
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#qr svg { display: block; width: 190px; height: 190px; margin: 4px auto 12px; }
+#invite-card > :last-child { margin-bottom: 0; }
 
 /* The dachi wander the whole screen. */
 #ground {
