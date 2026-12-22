@@ -31,6 +31,13 @@ function fleeTo(x, from, dist, { left, right }) {
   return goRight ? Math.min(x + dist, right) : Math.max(x - dist, left);
 }
 
+// How fast one that's running goes with `left` px still to go: flat out, then slowing evenly over
+// `slowing` px, so that it walks the last `walking` px.
+function runSpeed(left, { run, walk, slowing, walking }) {
+  const t = clamp((left - walking) / slowing, 0, 1);
+  return Math.sqrt(walk ** 2 + (run ** 2 - walk ** 2) * t);
+}
+
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 // One step of flying through the air: falls toward its spot while sliding along the floor, stopped by
@@ -59,5 +66,5 @@ function fly(s, dt, bounds) {
 
 // Node's tests load this file too.
 if (typeof module !== 'undefined') {
-  module.exports = { stepToward, fleeTo, fly, GRAVITY, SKIP_MIN };
+  module.exports = { stepToward, fleeTo, runSpeed, fly, GRAVITY, SKIP_MIN };
 }

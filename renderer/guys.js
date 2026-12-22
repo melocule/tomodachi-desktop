@@ -209,10 +209,12 @@ function bodyColor(name, color) {
 }
 
 const SPEED = 34; // px per second
-// Poked: it runs off a few body widths.
-const RUN_SPEED = 140; // px per second
-const RUN_WIDTHS = 3;
+// Poked: it runs off a few body widths, slows down over another, and walks one more.
 const BODY_WIDTH = 49; // px on screen, across the head (or arm to arm)
+const RUN = { run: 140, walk: SPEED, slowing: BODY_WIDTH, walking: BODY_WIDTH }; // see runSpeed in floor.js
+const RUN_DISTANCE = 3 * BODY_WIDTH + RUN.slowing + RUN.walking;
+const RUN_STRIDE = 280; // ms per step cycle: --stride in style.css, running
+const WALK_STRIDE = 500; // and walking
 const BODY_MIDDLE = 40; // px on screen, from its box's left edge
 // Throwing: a dachi you let go of mid-swing keeps a little of your mouse's speed.
 const THROW_WINDOW = 80; // ms: only the mouse's movement this soon before letting go counts
@@ -333,15 +335,42 @@ class Guy {
   poke(e) {
     if (AWAY_MODES.has(this.mode) || this.mode === 'held' || this.mode === 'fall') return;
     const from = toGround(e, this.el).x - BODY_MIDDLE;
-    this.target = fleeTo(this.x, from, RUN_WIDTHS * BODY_WIDTH, this.bounds());
+    this.target = fleeTo(this.x, from, RUN_DISTANCE, this.bounds());
     this.targetDepth = this.depth;
     this.el.classList.toggle('left', this.target < this.x);
     this.el.classList.remove('show-tag');
     captureMouse(false); // it's off, even if the pointer stays put
-    // If it was walking, start the steps afresh, so its body and legs stay in step (see torso-run).
+    this.restartSteps();
+    this.setMode('run');
+    this.cycle = 0;
+  }
+
+  // Start the next steps afresh, so its body and legs stay in step (see torso-run in style.css).
+  restartSteps() {
     this.el.classList.remove('walk', 'run');
     void this.el.offsetWidth;
-    this.setMode('run');
+  }
+
+  // Run, slow down, and turn into a walk.
+  tickRun(now, dt) {
+    const left = Math.hypot(this.target - this.x, this.targetDepth - this.depth);
+    const speed = runSpeed(left, RUN);
+    ({ x: this.x, depth: this.depth } = stepToward(this, { x: this.target, depth: this.targetDepth }, speed * dt));
+    // Its steps slow down with it.
+    const slowest = RUN_STRIDE / WALK_STRIDE;
+    const rate = slowest + ((speed - RUN.walk) / (RUN.run - RUN.walk)) * (1 - slowest);
+    const steps = this.el.getAnimations({ subtree: true }).filter((a) => a.animationName);
+    for (const a of steps) a.updatePlaybackRate(rate);
+    // Once it's at walking speed, it swaps to walking steps when its feet are level (the start of a
+    // cycle), where running and walking look the same.
+    const shuffle = steps.find((a) => a.animationName === 'shuffle');
+    const cycle = shuffle ? Math.floor((shuffle.currentTime ?? 0) / RUN_STRIDE) : Infinity;
+    const level = cycle > this.cycle;
+    this.cycle = cycle;
+    if (speed > RUN.walk || !level) return;
+    this.restartSteps();
+    this.setMode('walk'); // on to its target
+    this.nextDecision = now + (RUN.walking / SPEED) * 1000 + 1500; // then a moment to catch its breath
   }
 
   // Only your own chibi opens the camera when you click (rather than drag) its face.
@@ -610,13 +639,7 @@ class Guy {
       return;
     }
     if (this.mode === 'run') {
-      const step = stepToward(this, { x: this.target, depth: this.targetDepth }, RUN_SPEED * dt);
-      ({ x: this.x, depth: this.depth } = step);
-      if (step.arrived) {
-        this.setMode('walk');
-        this.el.classList.remove('walk'); // stand there and catch its breath
-        this.nextDecision = now + 1500;
-      }
+      this.tickRun(now, dt);
       this.place();
       return;
     }

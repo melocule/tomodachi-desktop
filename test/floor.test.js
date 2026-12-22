@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stepToward, fleeTo, fly, SKIP_MIN } = require('../renderer/floor');
+const { stepToward, fleeTo, runSpeed, fly, SKIP_MIN } = require('../renderer/floor');
 
 test('walking goes straight toward the spot, no faster on a diagonal, and stops on it', () => {
   const step = stepToward({ x: 0, depth: 0 }, { x: 30, depth: 40 }, 10);
@@ -16,6 +16,22 @@ test('poked, it runs away from the pointer, or the other way when there is no ro
   assert.equal(fleeTo(950, 940, 150, screen), 800, 'no room on the right');
   assert.equal(fleeTo(20, 30, 150, screen), 170, 'no room on the left');
   assert.equal(fleeTo(40, 30, 150, { left: 0, right: 100 }), 100, 'room for it nowhere: as far as it can');
+});
+
+test('a run slows evenly into a walk, never speeding up or jumping', () => {
+  const pace = { run: 140, walk: 34, slowing: 50, walking: 50 };
+  assert.equal(runSpeed(250, pace), 140);
+  assert.equal(runSpeed(100, pace), 140, 'flat out until it starts slowing');
+  assert.equal(runSpeed(50, pace), 34, 'walking by the last stretch');
+  assert.equal(runSpeed(0, pace), 34, 'and it never stops short of its spot');
+  let left = 250;
+  const speeds = [];
+  while (left > 0) {
+    speeds.push(runSpeed(left, pace));
+    left -= speeds.at(-1) / 60;
+  }
+  const drops = speeds.slice(1).map((v, i) => speeds[i] - v);
+  assert.ok(drops.every((d) => d >= -1e-9 && d < 5), `each frame a little slower at most (${Math.max(...drops)})`);
 });
 
 const fling = (s, bounds, seconds = 3) => {
