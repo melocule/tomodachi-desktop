@@ -255,7 +255,7 @@ if (inElectron) {
   });
 }
 
-// ---------- AI agents as NPCs: they think and type while working, hop when done, nap otherwise ----------
+// ---------- AI agents as NPCs: they think and type while working, hop when done or waiting for you, nap otherwise ----------
 const WAKE_HOP_MS = 1200; // the hop when one wakes up
 const STAY_AWAKE_MS = 30000; // how long it stays up once you leave its app
 const AGENTS = [
@@ -267,6 +267,7 @@ function makeAgentNpc({ id, name, color, app, logo }) {
   const views = {
     thinking: { kind: 'thinking', label: 'thinking…' },
     working: { kind: 'app', app, label: 'working…' }, // using a tool: running a command, editing a file…
+    waiting: { kind: 'idle', label: 'waiting for your OK', done: true }, // `done` is what makes it hop
     done: { kind: 'idle', label: 'done! check the chat', done: true },
     idle: { kind: 'away', label: 'napping · click to wake', nap: true },
     waking: { kind: 'idle', label: 'awake!', done: true },
@@ -275,7 +276,7 @@ function makeAgentNpc({ id, name, color, app, logo }) {
   const bot = { name, color, npc: true, logo, activity: views.idle };
   bots.set(`npc-${id}`, bot);
   let runningKnown = false;
-  let reported = 'idle'; // what the agent's hooks last said: thinking, working, done or idle
+  let reported = 'idle'; // what the agent's hooks last said: thinking, working, waiting, done or idle
   let front = false; // is the agent's app the active window?
   let awakeUntil = 0;
   let hopUntil = 0;
@@ -344,7 +345,7 @@ if (inElectron) {
   window.tomodachi.onAgentRunning((id, running) => agentNpcs.get(id)?.setRunning(running));
 } else {
   // In a browser there are no agents to watch: act it out, each on its own rhythm.
-  const cycle = [['thinking', 5000], ['working', 6000], ['done', 5000], ['idle', 8000]];
+  const cycle = [['thinking', 5000], ['waiting', 4000], ['working', 6000], ['done', 5000], ['idle', 8000]];
   [...agentNpcs.values()].forEach((npc, n) => {
     let i = -1;
     const next = () => {

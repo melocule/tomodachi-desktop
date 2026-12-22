@@ -1,26 +1,32 @@
 #!/bin/sh
 # Agent hook (Claude Code, Snowflake CoCo): records what the agent is doing, for its chibi.
-# Usage: claude-hook.sh thinking|working|worked|done [claude|coco]   (agent defaults to claude)
+# Usage: claude-hook.sh thinking|working|worked|waiting|done [claude|coco]   (agent defaults to claude)
 #   thinking: it got your message      working: it's about to use a tool
-#   worked:   that tool finished       done:    it finished, or needs you
+#   worked:   that tool finished       waiting: it needs you to approve or answer something
+#   done:     it finished
 #
 # It runs before and after every tool, so it must never get in the way: it prints nothing and always
 # exits 0 (before a tool, exit code 2 would block the tool).
 agent="${2:-claude}"
 # CoCo's CLI also runs the hooks in ~/.claude/settings.json; it sets CORTEX_PROJECT_DIR, so credit CoCo.
 [ -n "$CORTEX_PROJECT_DIR" ] && agent=coco
-# The agent sends event details on stdin. All we want from them is whether a subagent used the tool:
-# one working in the background can outlast the reply, and would leave a finished agent "working".
-# (Inside a tool's text, the quotes would be escaped, so this only matches the real field.)
-from_subagent=$(LC_ALL=C grep -c '"agent_id" *:')
-case "$1" in
-  working|worked) [ "$from_subagent" = 0 ] || exit 0 ;;
-esac
 case "$agent" in claude|coco) ;; *) exit 0 ;; esac
 file="$HOME/.tomodachi/$agent.json"
+state="$1"
+# The agent sends event details on stdin. All we want from them is two fields. (Inside a tool's text,
+# the quotes would be escaped, so these only match the real fields.)
+details=$(LC_ALL=C grep -oE '"agent_id" *:|"notification_type" *: *"permission_prompt"')
+# A notification that you still haven't approved something isn't "done".
+case "$details" in *permission_prompt*) state=waiting ;; esac
+# Skip the tools a subagent uses: one working in the background can outlast the reply, and would leave
+# a finished agent "working". Except that when its tool finishes, it's no longer waiting for you.
+case "$state $details" in
+  working*agent_id*) exit 0 ;;
+  worked*agent_id*) grep -q '"waiting"' "$file" 2> /dev/null || exit 0 ;;
+esac
 {
   mkdir -p "$HOME/.tomodachi"
   # Written aside, then moved into place, so the app never reads half a file.
-  printf '{"state":"%s","at":%s}\n' "$1" "$(date +%s)" > "$file.$$" && mv -f "$file.$$" "$file"
+  printf '{"state":"%s","at":%s}\n' "$state" "$(date +%s)" > "$file.$$" && mv -f "$file.$$" "$file"
 } 2> /dev/null
 exit 0

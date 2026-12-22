@@ -133,10 +133,10 @@ every state's pose into `renderer/poses.js` and restarts the app (or **Copy pose
 
 An orange **Claude** chibi and a blue **CoCo** (Snowflake Cortex Code) chibi act out
 their agent: they stand thinking, a foot tapping and a hand on the cheek; type at a laptop while it uses tools
-(running commands, editing files); hop when it finishes (or needs your permission) until you switch to its
+(running commands, editing files); hop when it finishes, or is waiting for you to approve something, until you switch to its
 app; and nap otherwise.
 Click one, or switch to its app, to wake it. The agents report through hooks that run
-`scripts/claude-hook.sh <thinking|working|worked|done> <claude|coco>`, which writes `~/.tomodachi/<agent>.json`.
+`scripts/claude-hook.sh <thinking|working|worked|waiting|done> <claude|coco>`, which writes `~/.tomodachi/<agent>.json`.
 
 Claude Code: add to `~/.claude/settings.json` (full path to your copy of the script):
 
@@ -145,6 +145,7 @@ Claude Code: add to `~/.claude/settings.json` (full path to your copy of the scr
   "hooks": {
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh thinking" }] }],
     "PreToolUse": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh working" }] }],
+    "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh waiting" }] }],
     "PostToolUse": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh worked" }] }],
     "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh worked" }] }],
     "Stop": [{ "hooks": [{ "type": "command", "command": "/path/to/scripts/claude-hook.sh done" }] }],

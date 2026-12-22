@@ -6,7 +6,7 @@ const { execFile } = require('node:child_process');
 const { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
 const calendar = require('./calendar');
 const groups = require('./group');
-const { agentState } = require('./agent-state');
+const { untilSeen } = require('./agent-state');
 const { edgeWatcher } = require('./edge');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
@@ -18,14 +18,13 @@ const EDGE_MS = 100; // how often to look for the mouse at the screen's bottom e
 
 // AI agents shown as NPC chibis. Their hooks (scripts/claude-hook.sh) write {state, at} to
 // ~/.tomodachi/<id>.json: "thinking", "working" or "worked" (before and after each tool; see
-// agent-state.js), or "done". "done" lasts until you switch to the agent's app
-// (after a short hop, so you always see it).
+// agent-state.js), "waiting" (for you to approve something), or "done". The last two make it hop until
+// you switch to the agent's app.
 const AGENTS = [
   { id: 'claude', app: 'Claude' },
   { id: 'coco', app: 'Cortex Code' },
 ];
 const statusFile = (id) => path.join(os.homedir(), '.tomodachi', `${id}.json`);
-const MIN_HOP_MS = 1500;
 
 // Your friend group: kept on this computer only, and unlocked only here in the main process.
 function setUpGroup(win) {
@@ -265,15 +264,8 @@ app.whenReady().then(() => {
       try {
         status = JSON.parse(fs.readFileSync(statusFile(agent.id), 'utf8'));
       } catch {}
-      let state = agentState(status);
-      if (state === 'done') {
-        const doneFor = Date.now() - status.at * 1000;
-        if (status.at <= w.seenAt) state = 'idle';
-        else if (doneFor > MIN_HOP_MS && isFront) {
-          w.seenAt = status.at;
-          state = 'idle';
-        }
-      }
+      const { state, seenAt } = untilSeen(status, { front: isFront, seenAt: w.seenAt });
+      w.seenAt = seenAt;
       if (state !== w.last && !win.isDestroyed()) {
         w.last = state;
         win.webContents.send('agent-status', agent.id, state);
