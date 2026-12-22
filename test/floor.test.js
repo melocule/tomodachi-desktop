@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stepToward, fleeTo, runSpeed, fly, isOff, nearestSpot, nextStop, runway, SKIP_MIN } = require('../renderer/floor');
+const { stepToward, fleeTo, runSpeed, fly, SKIP_MIN } = require('../renderer/floor');
 
 test('walking goes straight toward the spot, no faster on a diagonal, and stops on it', () => {
   const step = stepToward({ x: 0, depth: 0 }, { x: 30, depth: 40 }, 10);
@@ -69,55 +69,4 @@ test('on the desktop the floor is a line: a throw never leaves it', () => {
   const path = fling({ x: 500, depth: 0, lift: 80, vx: 300, vd: 0, vy: -200, skipped: false }, line);
   assert.ok(path.every((s) => s.depth === 0));
   assert.ok(path.at(-1).landed && path.at(-1).x > 500);
-});
-
-// The phone page's card. On a phone it's nearly as wide as the screen, so the only field is below it.
-const narrow = { left: 0, right: 315, near: 0, far: 700, off: { left: -40, right: 330, near: 250, far: 790 } };
-// On a wide screen there's field on both sides too.
-const wide = { left: 0, right: 1000, near: 0, far: 500, off: { left: 300, right: 700, near: 200, far: 590 } };
-
-test('a spot on the card moves to the closest edge that is on the screen', () => {
-  assert.deepEqual(nearestSpot({ x: 100, depth: 600 }, narrow), { x: 100, depth: 250 }); // not above: no field there
-  assert.deepEqual(nearestSpot({ x: 320, depth: 400 }, wide), { x: 300, depth: 400 });
-  assert.deepEqual(nearestSpot({ x: 100, depth: 80 }, narrow), { x: 100, depth: 80 }, 'fine already');
-  assert.deepEqual(nearestSpot({ x: 5, depth: 9 }, { left: 0, right: 10, near: 0, far: 0 }), { x: 5, depth: 0 }, 'desktop');
-});
-
-test('walking anywhere on the field never steps on the card, and always arrives', () => {
-  let seed = 7;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const bounds of [narrow, wide]) {
-    const spot = () => nearestSpot({ x: random() * bounds.right, depth: random() * bounds.far }, bounds);
-    for (let walk = 0; walk < 300; walk++) {
-      const goal = spot();
-      let at = spot();
-      let steps = 0;
-      while (Math.hypot(goal.x - at.x, goal.depth - at.depth) > 0.5) {
-        const { x, depth } = stepToward(at, nextStop(at, goal, bounds), 5);
-        at = { x, depth };
-        assert.ok(!isOff(at, bounds.off), `on the card at ${at.x}, ${at.depth}`);
-        assert.ok(++steps < 600, 'never got there');
-      }
-    }
-  }
-});
-
-test('it goes around the card by the shorter way', () => {
-  const stop = nextStop({ x: 250, depth: 300 }, { x: 750, depth: 300 }, wide);
-  assert.deepEqual(stop, { x: 300, depth: 200 }); // under it: there is no room above
-});
-
-test('thrown at the card, it stops at the edge but keeps sliding along it', () => {
-  let s = { x: 50, depth: 240, lift: 14, vx: 100, vd: 400, vy: 0, skipped: false };
-  for (let i = 0; i < 200 && !s.landed; i++) {
-    s = fly(s, 0.016, narrow);
-    assert.ok(!isOff(s, narrow.off));
-  }
-  assert.ok(s.landed && s.x > 60);
-});
-
-test('poked beside the card, it only has the field on that side to run on', () => {
-  assert.deepEqual(runway({ x: 100, depth: 300 }, wide), { left: 0, right: 300 });
-  assert.deepEqual(runway({ x: 800, depth: 300 }, wide), { left: 700, right: 1000 });
-  assert.deepEqual(runway({ x: 100, depth: 50 }, wide), { left: 0, right: 1000 }, 'below it');
 });

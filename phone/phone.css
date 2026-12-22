@@ -81,15 +81,7 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 header h1 { margin: 0; }
 
-/* A long list scrolls inside the card, so there's always some field left for the dachi. */
-#room {
-  display: flex;
-  flex-direction: column;
-  max-height: max(340px, calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 206px));
-  max-height: max(340px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 206px));
-}
-#room > * { flex: none; }
-#people { flex: 0 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0 0 16px; padding: 0; }
+#people { list-style: none; margin: 0 0 16px; padding: 0; }
 #people li {
   display: flex;
   align-items: center;
@@ -115,7 +107,7 @@ header h1 { margin: 0; }
   opacity: 1;
 }
 
-/* The dachi wander the field, over the page but not onto the card (see measureFloor in phone.js). */
+/* The dachi wander the whole screen, over the page. */
 #ground {
   position: fixed;
   top: env(safe-area-inset-top);

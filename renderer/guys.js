@@ -209,7 +209,6 @@ function bodyColor(name, color) {
 }
 
 const SPEED = 34; // px per second
-const SCOOT = 160; // px per second: getting out from under the phone page's card
 // Poked: it runs off a few body widths, slows down over another, and walks one more.
 const BODY_WIDTH = 49; // px on screen, across the head (or arm to arm)
 const RUN = { run: 140, walk: SPEED, slowing: BODY_WIDTH, walking: BODY_WIDTH }; // see runSpeed in floor.js
@@ -241,8 +240,7 @@ const DRAG_THRESHOLD = 4; // px a press must move before it counts as picking up
 const HOLD_LIFT = 14;
 
 // The floor seen from above, when the page sets one (the phone): a function giving the range of
-// depths a dachi can stand at, { near, far }, px up from the bottom, and optionally `off`, a part of it
-// they keep off (see floor.js). Without one, the floor is a line.
+// depths a dachi can stand at, { near, far }, px up from the bottom. Without one, the floor is a line.
 let floorRange = null;
 window.setDachiFloor = (range) => {
   floorRange = range;
@@ -337,7 +335,7 @@ class Guy {
   poke(e) {
     if (AWAY_MODES.has(this.mode) || this.mode === 'held' || this.mode === 'fall') return;
     const from = toGround(e, this.el).x - BODY_MIDDLE;
-    this.target = fleeTo(this.x, from, RUN_DISTANCE, runway(this, this.bounds()));
+    this.target = fleeTo(this.x, from, RUN_DISTANCE, this.bounds());
     this.targetDepth = this.depth;
     this.el.classList.toggle('left', this.target < this.x);
     this.el.classList.remove('show-tag');
@@ -419,10 +417,9 @@ class Guy {
     this.x = Math.min(Math.max(p.x - this.press.dx, 0), window.innerWidth - 60);
     if (floorRange) {
       // Seen from above, moving your finger up moves it up the floor; it dangles just over its spot.
-      // Over something off limits, it stays at the edge.
+      const { near, far } = floorRange();
       this.lift = HOLD_LIFT;
-      const spot = { x: this.x, depth: p.up - this.press.dUp - HOLD_LIFT };
-      ({ x: this.x, depth: this.depth } = nearestSpot(spot, this.bounds()));
+      this.depth = Math.min(Math.max(p.up - this.press.dUp - HOLD_LIFT, near), far);
     } else {
       this.lift = Math.max(this.press.floor, p.up - this.press.dUp);
       if (this.lift >= 0) this.press.floor = 0; // once it's up, the ground is solid again
@@ -477,8 +474,8 @@ class Guy {
 
   // The floor's edges: how far right it can go, and how far up the screen on a floor seen from above.
   bounds() {
-    const floor = floorRange ? floorRange() : { near: 0, far: 0 };
-    return { left: 0, right: window.innerWidth - 60, ...floor };
+    const { near, far } = floorRange ? floorRange() : { near: 0, far: 0 };
+    return { left: 0, right: window.innerWidth - 60, near, far };
   }
 
   // One step of flying through the air (see fly in floor.js). Returns whether it has landed.
@@ -613,26 +610,10 @@ class Guy {
   pickTarget() {
     const max = Math.max(60, window.innerWidth - 170);
     this.target = 20 + Math.random() * max;
-    if (!floorRange) return;
-    const bounds = this.bounds();
-    const { near, far, off } = bounds;
-    this.targetDepth = near + Math.random() * (far - near);
-    // Landed on a part that's off limits: pick again, so they spread evenly over the rest.
-    for (let i = 0; i < 30 && isOff({ x: this.target, depth: this.targetDepth }, off); i++) {
-      this.target = 20 + Math.random() * max;
+    if (floorRange) {
+      const { near, far } = floorRange();
       this.targetDepth = near + Math.random() * (far - near);
     }
-    ({ x: this.target, depth: this.targetDepth } = nearestSpot({ x: this.target, depth: this.targetDepth }, bounds));
-  }
-
-  // The part that's off limits grew over it, or over where it's headed (someone joined, so the list got
-  // longer): scoot out of the way.
-  keepOff(dt) {
-    const bounds = this.bounds();
-    if (!bounds.off) return;
-    ({ x: this.target, depth: this.targetDepth } = nearestSpot({ x: this.target, depth: this.targetDepth }, bounds));
-    if (!isOff(this, bounds.off)) return;
-    ({ x: this.x, depth: this.depth } = stepToward(this, nearestSpot(this, bounds), SCOOT * dt));
   }
 
   tick(now, dt) {
@@ -648,7 +629,6 @@ class Guy {
       this.place();
       return;
     }
-    this.keepOff(dt);
     if (this.activity.done) {
       // Finished something for you: stand still and hop until you look.
       if (this.mode !== 'walk') this.setMode('walk');
@@ -693,19 +673,18 @@ class Guy {
 
     if (this.mode === 'walk') {
       const dx = this.target - this.x;
-      const goal = { x: this.target, depth: this.targetDepth };
+      const there = { x: this.target, depth: this.targetDepth };
       // A dachi showing its tag stands still, so the tag stays put.
       if (this.el.classList.contains('show-tag')) {
         this.el.classList.remove('walk');
-      } else if (Math.hypot(dx, goal.depth - this.depth) < 2) {
+      } else if (Math.hypot(dx, there.depth - this.depth) < 2) {
         if (USES_LAPTOP.has(kind)) this.setMode('sit');
         else this.el.classList.remove('walk'); // stand still until the next decision
       } else {
         this.el.classList.add('walk');
-        const stop = nextStop(this, goal, this.bounds());
+        ({ x: this.x, depth: this.depth } = stepToward(this, there, SPEED * dt));
         // Walking (nearly) straight up or down the screen, it keeps facing the way it was.
-        if (Math.abs(stop.x - this.x) >= 2) this.el.classList.toggle('left', stop.x < this.x);
-        ({ x: this.x, depth: this.depth } = stepToward(this, stop, SPEED * dt));
+        if (Math.abs(dx) >= 2) this.el.classList.toggle('left', dx < 0);
       }
     }
     this.place();
