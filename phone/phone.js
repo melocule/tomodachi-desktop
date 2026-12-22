@@ -52,16 +52,36 @@ function show(section) {
 // The dachi roam the whole screen, seen from above like a top-down game: from the bottom edge up to
 // where a dachi's head would reach the top (its box is 120px tall at 1.35 scale; the head ends ~90px up).
 const FLOOR_TOP = 100; // px kept clear above the floor's far edge for the head
-window.setDachiFloor(() => ({ near: 0, far: Math.max(0, ground.clientHeight - FLOOR_TOP) }));
+// They keep their feet off the card with the words and buttons. Coming up to it from below, their head
+// and body may overlap it. Where the feet are in a dachi's box, in px on screen:
+const FEET = { left: 27, right: 54, tall: 16 };
+const FEET_GAP = 4; // px between the feet and the card
+let floor = { near: 0, far: 0 };
+window.setDachiFloor(() => floor);
+function measureFloor() {
+  const box = ground.getBoundingClientRect();
+  const card = $('room').getBoundingClientRect();
+  floor = {
+    near: 0,
+    far: Math.max(0, box.height - FLOOR_TOP),
+    off: {
+      left: card.left - FEET.right - FEET_GAP,
+      right: card.right - FEET.left + FEET_GAP,
+      near: box.bottom - card.bottom - FEET.tall - FEET_GAP,
+      far: box.bottom - card.top + FEET_GAP,
+    },
+  };
+}
 
 // A new dachi turns up where there's the most room.
 function newGuy(id) {
   const guy = new window.Guy(id, ground);
   const others = [...guys.values()];
   const room = (s) => Math.min(Infinity, ...others.map((o) => Math.hypot(o.x - s.x, o.depth - s.depth)));
-  const widest = Math.max(1, window.innerWidth - 100);
-  const highest = Math.max(0, ground.clientHeight - FLOOR_TOP);
-  const spots = Array.from({ length: 24 }, () => ({ x: Math.random() * widest, depth: Math.random() * highest }));
+  const spots = Array.from({ length: 24 }, () => {
+    guy.pickTarget();
+    return { x: guy.target, depth: guy.targetDepth };
+  });
   const best = spots.reduce((a, b) => (room(b) > room(a) ? b : a));
   guy.x = guy.target = best.x;
   guy.depth = guy.targetDepth = best.depth;
@@ -71,6 +91,10 @@ function newGuy(id) {
 function render() {
   if ($('room').hidden) return;
   const everyone = new Map([['me', me], ...friends]);
+  const here = 1 + [...friends.values()].filter((f) => f.activity.kind !== 'distracted').length;
+  $('online').textContent = connected || demo ? `${here} online` : 'Connecting…';
+  $('people').replaceChildren(...[...everyone].map(([id, person]) => personRow(id, person)));
+  measureFloor(); // the list is what sets the card's size, and new dachi need to know where they can stand
   for (const [id, person] of everyone) {
     if (!guys.has(id)) guys.set(id, newGuy(id));
     guys.get(id).update(person);
@@ -80,9 +104,6 @@ function render() {
     guy.ghost();
     guys.delete(id);
   }
-  const here = 1 + [...friends.values()].filter((f) => f.activity.kind !== 'distracted').length;
-  $('online').textContent = connected || demo ? `${here} online` : 'Connecting…';
-  $('people').replaceChildren(...[...everyone].map(([id, person]) => personRow(id, person)));
 }
 
 function personRow(id, person) {
@@ -104,6 +125,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if (guys.size) measureFloor();
   for (const guy of guys.values()) guy.tick(now, dt);
   requestAnimationFrame(frame);
 }
