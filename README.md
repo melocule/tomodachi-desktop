@@ -136,7 +136,8 @@ their agent: they stand thinking, a foot tapping and a hand on the cheek; type a
 (running commands, editing files); hop when it finishes, or is waiting for you to approve something, until you switch to its
 app; and nap otherwise.
 Click one, or switch to its app, to wake it. The agents report through hooks that run
-`scripts/claude-hook.sh <thinking|working|worked|waiting|done> <claude|coco>`, which writes `~/.tomodachi/<agent>.json`.
+`scripts/claude-hook.sh <thinking|working|worked|waiting|done> <claude|coco>`, which writes `~/.tomodachi/<agent>/<session>.json`.
+With several sessions open, one that wants you wins over the busy ones.
 
 Claude Code: add to `~/.claude/settings.json` (full path to your copy of the script):
 

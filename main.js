@@ -6,7 +6,7 @@ const { execFile } = require('node:child_process');
 const { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
 const calendar = require('./calendar');
 const groups = require('./group');
-const { untilSeen } = require('./agent-state');
+const { sessionsState, readSessions } = require('./agent-state');
 const { edgeWatcher } = require('./edge');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
@@ -17,14 +17,14 @@ const PHONE_URL = 'https://melocule.github.io/tomodachi-desktop/phone/'; // the 
 const EDGE_MS = 100; // how often to look for the mouse at the screen's bottom edge, while dachi are hidden
 
 // AI agents shown as NPC chibis. Their hooks (scripts/claude-hook.sh) write {state, at} to
-// ~/.tomodachi/<id>.json: "thinking", "working" or "worked" (before and after each tool; see
+// ~/.tomodachi/<id>/<session>.json: "thinking", "working" or "worked" (before and after each tool; see
 // agent-state.js), "waiting" (for you to approve something), or "done". The last two make it hop until
 // you switch to the agent's app.
 const AGENTS = [
   { id: 'claude', app: 'Claude' },
   { id: 'coco', app: 'Cortex Code' },
 ];
-const statusFile = (id) => path.join(os.homedir(), '.tomodachi', `${id}.json`);
+const sessionsDir = (id) => path.join(os.homedir(), '.tomodachi', id);
 
 // Your friend group: kept on this computer only, and unlocked only here in the main process.
 function setUpGroup(win) {
@@ -260,11 +260,7 @@ app.whenReady().then(() => {
         w.wasFront = isFront;
         win.webContents.send('agent-front', agent.id, isFront);
       }
-      let status = { state: 'idle', at: 0 };
-      try {
-        status = JSON.parse(fs.readFileSync(statusFile(agent.id), 'utf8'));
-      } catch {}
-      const { state, seenAt } = untilSeen(status, { front: isFront, seenAt: w.seenAt });
+      const { state, seenAt } = sessionsState(readSessions(sessionsDir(agent.id)), { front: isFront, seenAt: w.seenAt });
       w.seenAt = seenAt;
       if (state !== w.last && !win.isDestroyed()) {
         w.last = state;

@@ -11,11 +11,15 @@ agent="${2:-claude}"
 # CoCo's CLI also runs the hooks in ~/.claude/settings.json; it sets CORTEX_PROJECT_DIR, so credit CoCo.
 [ -n "$CORTEX_PROJECT_DIR" ] && agent=coco
 case "$agent" in claude|coco) ;; *) exit 0 ;; esac
-file="$HOME/.tomodachi/$agent.json"
 state="$1"
-# The agent sends event details on stdin. All we want from them is two fields. (Inside a tool's text,
+# The agent sends event details on stdin. All we want from them is three fields. (Inside a tool's text,
 # the quotes would be escaped, so these only match the real fields.)
-details=$(LC_ALL=C grep -oE '"agent_id" *:|"notification_type" *: *"permission_prompt"')
+details=$(LC_ALL=C grep -oE '"session_id" *: *"[A-Za-z0-9_-]+"|"agent_id" *:|"notification_type" *: *"permission_prompt"')
+# Each session has its own file, so a busy one can't cover up one that's waiting for you. The details
+# start with the session's id; a later one would be a tool's.
+session=$(printf '%s\n' "$details" | sed -n 's/^"session_id" *: *"\(.*\)"$/\1/p' | head -n 1)
+dir="$HOME/.tomodachi/$agent"
+file="$dir/${session:-unknown}.json"
 # A notification that you still haven't approved something isn't "done".
 case "$details" in *permission_prompt*) state=waiting ;; esac
 # Skip the tools a subagent uses: one working in the background can outlast the reply, and would leave
@@ -25,7 +29,7 @@ case "$state $details" in
   worked*agent_id*) grep -q '"waiting"' "$file" 2> /dev/null || exit 0 ;;
 esac
 {
-  mkdir -p "$HOME/.tomodachi"
+  mkdir -p "$dir"
   # Written aside, then moved into place, so the app never reads half a file.
   printf '{"state":"%s","at":%s}\n' "$state" "$(date +%s)" > "$file.$$" && mv -f "$file.$$" "$file"
 } 2> /dev/null

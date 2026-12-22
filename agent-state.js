@@ -1,3 +1,6 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
 // What an agent's chibi should act out, from the last thing its hooks reported (scripts/claude-hook.sh).
 // Most tools finish in a blink, so it goes on typing a little after each one. Otherwise it would flick
 // between typing and thinking, or the app (which looks once a second) would miss the tool altogether.
@@ -22,4 +25,32 @@ function untilSeen(status, { front, seenAt }, now = Date.now()) {
   return { state: status.at <= seenAt ? AFTER_SEEN[state] : state, seenAt };
 }
 
-module.exports = { agentState, untilSeen, WORK_LINGER_MS, MIN_HOP_MS };
+// One dachi acts for all of an agent's sessions. Any that wants you (waiting, then done) wins, however
+// busy the others are. Otherwise it's whichever reported last: a session that was interrupted never says
+// so, and would have it typing forever.
+function sessionsState(statuses, { front, seenAt }, now = Date.now()) {
+  const each = statuses.map((s) => ({ at: s.at, ...untilSeen(s, { front, seenAt }, now) }));
+  const latest = each.reduce((a, b) => (b.at > a.at ? b : a), { at: 0, state: 'idle' });
+  const wantsYou = ['waiting', 'done'].find((state) => each.some((s) => s.state === state));
+  return { state: wantsYou || latest.state, seenAt: Math.max(seenAt, ...each.map((s) => s.seenAt)) };
+}
+
+// What each of an agent's sessions last reported: one file each in `dir`. Day-old ones are cleared away.
+const FORGET_MS = 24 * 60 * 60 * 1000;
+function readSessions(dir, now = Date.now()) {
+  let files = [];
+  try {
+    files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
+  } catch {} // it hasn't reported anything yet
+  return files.flatMap((f) => {
+    const file = path.join(dir, f);
+    try {
+      const status = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (now - status.at * 1000 < FORGET_MS) return [status];
+      fs.unlinkSync(file);
+    } catch {}
+    return [];
+  });
+}
+
+module.exports = { agentState, untilSeen, sessionsState, readSessions, WORK_LINGER_MS, MIN_HOP_MS };

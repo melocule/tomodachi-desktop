@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { agentState, untilSeen, WORK_LINGER_MS, MIN_HOP_MS } = require('../agent-state.js');
+const { agentState, untilSeen, sessionsState, readSessions, WORK_LINGER_MS, MIN_HOP_MS } = require('../agent-state.js');
 
 test('an agent types during a tool and a moment after, then goes back to thinking', () => {
   const at = 1000;
@@ -22,7 +22,8 @@ function hook(home, args, details, env = {}) {
     encoding: 'utf8',
   });
 }
-const reported = (home, agent) => JSON.parse(fs.readFileSync(path.join(home, '.tomodachi', `${agent}.json`), 'utf8')).state;
+const reported = (home, agent, session = 'unknown') =>
+  JSON.parse(fs.readFileSync(path.join(home, '.tomodachi', agent, `${session}.json`), 'utf8')).state;
 
 test('the hook reports each state, for the right agent, and leaves nothing else behind', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dachi-'));
@@ -37,7 +38,8 @@ test('the hook reports each state, for the right agent, and leaves nothing else 
   hook(home, ['worked'], {}, { CORTEX_PROJECT_DIR: '/x' }); // CoCo running Claude's hooks
   assert.equal(reported(home, 'coco'), 'worked');
   assert.equal(reported(home, 'claude'), 'done');
-  assert.deepEqual(fs.readdirSync(path.join(home, '.tomodachi')).sort(), ['claude.json', 'coco.json']);
+  assert.deepEqual(fs.readdirSync(path.join(home, '.tomodachi')).sort(), ['claude', 'coco']);
+  assert.deepEqual(fs.readdirSync(path.join(home, '.tomodachi', 'claude')), ['unknown.json']);
 });
 
 test("a background subagent's tools don't put a finished agent back to work", (t) => {
@@ -65,6 +67,33 @@ test('an agent waiting for your OK hops until you look, then carries on; a finis
     assert.equal(untilSeen({ state, at }, { front: false, seenAt: at }, later).state, after, 'stays seen once you leave');
     assert.equal(untilSeen({ state, at: at + 6 }, { front: false, seenAt: at }, later).state, state, 'a new one hops again');
   }
+});
+
+test('a session that wants you wins over busy ones; otherwise the latest news does', () => {
+  const now = 2_000_000;
+  const away = { front: false, seenAt: 0 };
+  const show = (sessions, how = away) => sessionsState(sessions.map(([state, at]) => ({ state, at })), how, now).state;
+  assert.equal(show([['waiting', 1900], ['working', 1999]]), 'waiting');
+  assert.equal(show([['working', 1999], ['done', 1900]]), 'done');
+  assert.equal(show([['done', 1950], ['waiting', 1900], ['thinking', 1999]]), 'waiting');
+  assert.equal(show([['working', 1900], ['thinking', 1999]]), 'thinking');
+  assert.equal(show([]), 'idle');
+  // Once you've looked, back to whoever is busy.
+  assert.equal(show([['waiting', 1900], ['done', 1950], ['thinking', 1999]], { front: true, seenAt: 0 }), 'thinking');
+});
+
+test("a busy session doesn't cover up one that's waiting, all the way from the hook", (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dachi-'));
+  t.after(() => fs.rmSync(home, { recursive: true }));
+  const show = (now) => sessionsState(readSessions(path.join(home, '.tomodachi', 'claude'), now), { front: false, seenAt: 0 }, now).state;
+  hook(home, ['waiting'], { session_id: 'a-1', tool_name: 'Bash' });
+  hook(home, ['working'], { session_id: 'b-2', tool_input: { session_id: 'a-1' } }); // a tool's own field isn't it
+  assert.equal(reported(home, 'claude', 'a-1'), 'waiting');
+  assert.equal(show(), 'waiting');
+  hook(home, ['worked'], { session_id: 'a-1', tool_name: 'Bash' }); // approved, and it ran
+  assert.equal(show(), 'working');
+  assert.equal(show(Date.now() + 25 * 60 * 60 * 1000), 'idle'); // a day later
+  assert.deepEqual(fs.readdirSync(path.join(home, '.tomodachi', 'claude')), [], 'old reports are cleared away');
 });
 
 test("a reminder that you haven't approved something counts as waiting, other notifications as done", (t) => {
