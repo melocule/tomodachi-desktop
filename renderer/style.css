@@ -195,20 +195,34 @@ body {
 
 /* walking: legs never rotate. Each one shuffles forward and back, lifting a little only at the
    forward end; the two legs run half a step apart, and the body bobs each time a foot lifts. */
+.guy.walk {
+  --stride: 0.5s; /* one step with each leg */
+  --reach: 1.3px; /* how far each leg goes forward and back */
+  --arm-swing: 2deg;
+}
+/* running (poked): quicker, the legs reaching a little further and the arms swinging twice as far */
+.guy.run {
+  --stride: 0.28s;
+  --reach: 1.8px;
+  --arm-swing: 4deg;
+}
 .guy.walk svg.body {
-  animation: bob 0.25s ease-in-out infinite alternate;
+  animation: bob calc(var(--stride) / 2) ease-in-out infinite alternate;
 }
 .guy.walk .leg {
-  animation: shuffle 0.5s ease-in-out infinite;
+  animation: shuffle var(--stride) ease-in-out infinite;
 }
 .guy.walk .leg-r {
-  animation-delay: -0.25s;
+  animation-delay: calc(var(--stride) / -2);
 }
 /* The torso's bottom corners ride along with the legs, so each one stays on its leg's outer edge
    (see the torso in guys.js). Same clock and easing as shuffle: the left leg runs shuffle from
    the start, the right one half a step later, so at 25% the legs have closed in and at 75% spread out. */
 .guy.walk .torso {
-  animation: torso-shuffle 0.5s ease-in-out infinite;
+  animation: torso-shuffle var(--stride) ease-in-out infinite;
+}
+.guy.run .torso {
+  animation-name: torso-run; /* the corners move as far as the legs: --reach */
 }
 @keyframes torso-shuffle {
   0%, 50%, 100% {
@@ -221,34 +235,45 @@ body {
     d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.3 58.5 L13.7 58.5 Z');
   }
 }
+@keyframes torso-run {
+  0%, 50%, 100% {
+    d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L35 58.5 L15 58.5 Z');
+  }
+  25% {
+    d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L33.2 58.5 L16.8 58.5 Z');
+  }
+  75% {
+    d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.8 58.5 L13.2 58.5 Z');
+  }
+}
 @keyframes shuffle {
   0% { transform: translate(0, 0); }
-  25% { transform: translate(1.3px, 0); }
+  25% { transform: translate(var(--reach), 0); }
   50% { transform: translate(0, 0); }
-  75% { transform: translate(-1.3px, 0); }
+  75% { transform: translate(calc(-1 * var(--reach)), 0); }
   100% { transform: translate(0, 0); }
 }
 @keyframes bob {
   from { transform: translateY(0); }
   to { transform: translateY(-1.2px); }
 }
-/* The arms lift 2° in time with the bob: highest body, highest arms. The front arm points right, so
+/* The arms lift (by --arm-swing) in time with the bob: highest body, highest arms. The front arm points right, so
    raising it turns it counter-clockwise (-); the back arm points left, so it turns clockwise (+). */
 .guy.walk .arm,
 .guy.walk .arm-back {
   transform-origin: 25px 44.5px; /* the arms' root on the body's center line */
-  animation: arm-bob-front 0.25s ease-in-out infinite alternate;
+  animation: arm-bob-front calc(var(--stride) / 2) ease-in-out infinite alternate;
 }
 .guy.walk .arm-back {
   animation-name: arm-bob-back;
 }
 @keyframes arm-bob-front {
   from { rotate: 0deg; }
-  to { rotate: -2deg; }
+  to { rotate: calc(-1 * var(--arm-swing)); }
 }
 @keyframes arm-bob-back {
   from { rotate: 0deg; }
-  to { rotate: 2deg; }
+  to { rotate: var(--arm-swing); }
 }
 
 /* sitting at the laptop: legs tucked, typing jiggle on the front arm, eyes on the screen.

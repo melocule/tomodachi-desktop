@@ -15,7 +15,7 @@ they're doing mirrors what that friend is doing right now:
 At the laptop, a dachi's arm only types while that friend is actually typing (and for a second after); otherwise
 it holds still. Only "typing or not" is shared, never which keys.
 
-Hover a chibi to see who it is and what they're up to. Click **your own** chibi's face to take a selfie:
+Hover a chibi to see who it is and what they're up to. Click its body to poke it: it runs off a little way. Click **your own** chibi's face to take a selfie:
 it's cropped to a circle and becomes your chibi's face on every friend's screen (sent as a ~5 KB image
 alongside your activity, and saved on your computer so it survives restarts).
 

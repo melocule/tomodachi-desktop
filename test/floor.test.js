@@ -1,12 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stepToward, fly, SKIP_MIN } = require('../renderer/floor');
+const { stepToward, fleeTo, fly, SKIP_MIN } = require('../renderer/floor');
 
 test('walking goes straight toward the spot, no faster on a diagonal, and stops on it', () => {
   const step = stepToward({ x: 0, depth: 0 }, { x: 30, depth: 40 }, 10);
   assert.ok(Math.abs(step.x - 6) < 1e-9 && Math.abs(step.depth - 8) < 1e-9); // 10px along a 3-4-5 line
   assert.equal(step.arrived, false);
   assert.deepEqual(stepToward({ x: 29, depth: 39 }, { x: 30, depth: 40 }, 10), { x: 30, depth: 40, arrived: true });
+});
+
+test('poked, it runs away from the pointer, or the other way when there is no room', () => {
+  const screen = { left: 0, right: 1000 };
+  assert.equal(fleeTo(500, 490, 150, screen), 650); // poked on its left side: off to the right
+  assert.equal(fleeTo(500, 510, 150, screen), 350);
+  assert.equal(fleeTo(950, 940, 150, screen), 800, 'no room on the right');
+  assert.equal(fleeTo(20, 30, 150, screen), 170, 'no room on the left');
+  assert.equal(fleeTo(40, 30, 150, { left: 0, right: 100 }), 100, 'room for it nowhere: as far as it can');
 });
 
 const fling = (s, bounds, seconds = 3) => {

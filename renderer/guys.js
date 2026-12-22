@@ -209,6 +209,11 @@ function bodyColor(name, color) {
 }
 
 const SPEED = 34; // px per second
+// Poked: it runs off a few body widths.
+const RUN_SPEED = 140; // px per second
+const RUN_WIDTHS = 3;
+const BODY_WIDTH = 49; // px on screen, across the head (or arm to arm)
+const BODY_MIDDLE = 40; // px on screen, from its box's left edge
 // Throwing: a dachi you let go of mid-swing keeps a little of your mouse's speed.
 const THROW_WINDOW = 80; // ms: only the mouse's movement this soon before letting go counts
 const THROW_CARRY = 0.2; // the share of the mouse's speed it keeps
@@ -318,8 +323,25 @@ class Guy {
         document.dispatchEvent(new CustomEvent('peek-click'));
         return;
       }
-      if (this.wantsClick() && !e.target.closest('.face-hit')) this.answer();
+      if (e.target.closest('.face-hit')) return;
+      if (this.wantsClick()) this.answer();
+      else this.poke(e);
     });
+  }
+
+  // Poked in the body: run away from the pointer, then carry on as before.
+  poke(e) {
+    if (AWAY_MODES.has(this.mode) || this.mode === 'held' || this.mode === 'fall') return;
+    const from = toGround(e, this.el).x - BODY_MIDDLE;
+    this.target = fleeTo(this.x, from, RUN_WIDTHS * BODY_WIDTH, this.bounds());
+    this.targetDepth = this.depth;
+    this.el.classList.toggle('left', this.target < this.x);
+    this.el.classList.remove('show-tag');
+    captureMouse(false); // it's off, even if the pointer stays put
+    // If it was walking, start the steps afresh, so its body and legs stay in step (see torso-run).
+    this.el.classList.remove('walk', 'run');
+    void this.el.offsetWidth;
+    this.setMode('run');
   }
 
   // Only your own chibi opens the camera when you click (rather than drag) its face.
@@ -539,7 +561,8 @@ class Guy {
 
   setMode(mode) {
     this.mode = mode;
-    this.el.classList.toggle('walk', mode === 'walk');
+    this.el.classList.toggle('walk', mode === 'walk' || mode === 'run'); // running is walking, but more so
+    this.el.classList.toggle('run', mode === 'run');
     this.el.classList.toggle('sit', mode === 'sit');
     this.el.classList.toggle('sleep', mode === 'sleep');
     this.el.classList.toggle('think', mode === 'think');
@@ -583,6 +606,17 @@ class Guy {
       this.el.classList.remove('walk');
       this.target = this.x;
       this.targetDepth = this.depth;
+      this.place();
+      return;
+    }
+    if (this.mode === 'run') {
+      const step = stepToward(this, { x: this.target, depth: this.targetDepth }, RUN_SPEED * dt);
+      ({ x: this.x, depth: this.depth } = step);
+      if (step.arrived) {
+        this.setMode('walk');
+        this.el.classList.remove('walk'); // stand there and catch its breath
+        this.nextDecision = now + 1500;
+      }
       this.place();
       return;
     }
@@ -654,7 +688,7 @@ class Guy {
       document.documentElement.classList.remove('dragging');
       captureMouse(false);
     }
-    this.el.classList.remove('walk', 'sit', 'sleep', 'think', 'jump', 'held', 'carrying', 'clickable', 'incognito');
+    this.el.classList.remove('walk', 'run', 'sit', 'sleep', 'think', 'jump', 'held', 'carrying', 'clickable', 'incognito');
     this.el.classList.add('ghost');
     // Colors are set on the element itself, so the ghost's pale ones have to be too.
     this.el.style.setProperty('--c', '#f4f6ff');

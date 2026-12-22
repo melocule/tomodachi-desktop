@@ -21,6 +21,16 @@ function stepToward(from, to, dist) {
   return { x: from.x + (dx / far) * dist, depth: from.depth + (dd / far) * dist, arrived: false };
 }
 
+// Where one at `x` runs to when poked from `from`: `dist` away on the other side, or if there isn't room
+// there, whichever way has more.
+function fleeTo(x, from, dist, { left, right }) {
+  const roomLeft = x - left;
+  const roomRight = right - x;
+  let goRight = from <= x;
+  if ((goRight ? roomRight : roomLeft) < dist) goRight = roomRight > roomLeft;
+  return goRight ? Math.min(x + dist, right) : Math.max(x - dist, left);
+}
+
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 // One step of flying through the air: falls toward its spot while sliding along the floor, stopped by
@@ -49,5 +59,5 @@ function fly(s, dt, bounds) {
 
 // Node's tests load this file too.
 if (typeof module !== 'undefined') {
-  module.exports = { stepToward, fly, GRAVITY, SKIP_MIN };
+  module.exports = { stepToward, fleeTo, fly, GRAVITY, SKIP_MIN };
 }
