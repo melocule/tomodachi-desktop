@@ -412,6 +412,29 @@ $('join').addEventListener('submit', async (e) => {
 });
 $('stay').addEventListener('click', enterRoom);
 
+// Say goodbye, so friends see your dachi go rather than look distracted. The server passes news on in
+// batches, a few seconds apart, and hanging up too soon would cancel it, so stay on the line a bit.
+async function sayGoodbye() {
+  let mine = client;
+  if (connected) {
+    channel.track({ box: boxes.bye });
+    client = null; // so that disconnect() leaves this one be
+  } else {
+    // Not connected (you left just after coming back, say): connect only for this.
+    const left = group;
+    mine = newClient();
+    const keys = await keysOf(left, MEMBER);
+    const box = await seal(keys.key, keys.me, { name: me.name, activity: { kind: 'bye' }, face: '', typing: false, phone: true });
+    if (group?.secret === left.secret) return mine.realtime.disconnect(); // already back in it
+    const room = mine.channel(`tomodachi:${keys.room}`, { config: { presence: { key: keys.me } } });
+    await new Promise((resolve) => {
+      room.subscribe((status) => status === 'SUBSCRIBED' && resolve(room.track({ box })));
+      setTimeout(resolve, JOIN_MS); // no luck: give up
+    });
+  }
+  setTimeout(() => mine.realtime.disconnect(), BYE_MS);
+}
+
 // Leaving can't be undone without a new invite, so it takes two taps.
 let leaving = null;
 function resetLeave() {
@@ -427,14 +450,7 @@ $('leave').addEventListener('click', () => {
     return;
   }
   resetLeave();
-  if (connected) {
-    // Say goodbye, so friends see your dachi go rather than look distracted. The server passes news on in
-    // batches, a few seconds apart, and hanging up too soon would cancel it, so stay on the line a bit.
-    const leavingClient = client;
-    channel.track({ box: boxes.bye });
-    setTimeout(() => leavingClient.realtime.disconnect(), BYE_MS);
-    client = null;
-  }
+  sayGoodbye();
   disconnect();
   group = null;
   save('phone:group', null);
