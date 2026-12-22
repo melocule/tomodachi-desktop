@@ -64,6 +64,8 @@ send to a web server. So none of it is in this repo, and the page does nothing w
 to use your own copy of the page. `phone/vendor` holds copies of its libraries; `node scripts/vendor-phone.js`
 refreshes them.
 
+`npm run web` shows the landing page and the phone page from your own files, and reloads them whenever you save one.
+
 ## How it works
 
 - **Electron** draws a transparent, always-on-top, click-through strip along the bottom of the screen.
