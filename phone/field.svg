@@ -1,0 +1,55 @@
+<!-- The phone page's field, seen from above. One tile: phone.css repeats it, so nothing crosses its edges. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="440" viewBox="0 0 390 440">
+  <defs>
+    <g id="daisy"><g fill="#ffffff"><ellipse cy="-4.4" rx="1.7" ry="3.4" transform="rotate(0)"/><ellipse cy="-4.4" rx="1.7" ry="3.4" transform="rotate(45)"/><ellipse cy="-4.4" rx="1.7" ry="3.4" transform="rotate(90)"/><ellipse cy="-4.4" rx="1.7" ry="3.4" transform="rotate(135)"/><ellipse cy="-4.4" rx="1.7" ry="3.4" transform="rotate(180)"/><ellipse cy="-4.4" rx="1.7" ry="3.4" transform="rotate(225)"/><ellipse cy="-4.4" rx="1.7" ry="3.4" transform="rotate(270)"/><ellipse cy="-4.4" rx="1.7" ry="3.4" transform="rotate(315)"/></g><circle r="2.3" fill="#f6c945"/></g>
+    <g id="pink"><g fill="#f7a8c4"><ellipse cy="-3.9" rx="2.7" ry="3.3" transform="rotate(0)"/><ellipse cy="-3.9" rx="2.7" ry="3.3" transform="rotate(72)"/><ellipse cy="-3.9" rx="2.7" ry="3.3" transform="rotate(144)"/><ellipse cy="-3.9" rx="2.7" ry="3.3" transform="rotate(216)"/><ellipse cy="-3.9" rx="2.7" ry="3.3" transform="rotate(288)"/></g><circle r="2.3" fill="#fff3c4"/></g>
+    <g id="yellow"><g fill="#ffdc5e"><ellipse cy="-3.6" rx="2.6" ry="3" transform="rotate(0)"/><ellipse cy="-3.6" rx="2.6" ry="3" transform="rotate(72)"/><ellipse cy="-3.6" rx="2.6" ry="3" transform="rotate(144)"/><ellipse cy="-3.6" rx="2.6" ry="3" transform="rotate(216)"/><ellipse cy="-3.6" rx="2.6" ry="3" transform="rotate(288)"/></g><circle r="2.3" fill="#e99a3c"/></g>
+    <g id="blue"><g fill="#a9b8f5"><ellipse cy="-3.5" rx="2.4" ry="2.9" transform="rotate(0)"/><ellipse cy="-3.5" rx="2.4" ry="2.9" transform="rotate(72)"/><ellipse cy="-3.5" rx="2.4" ry="2.9" transform="rotate(144)"/><ellipse cy="-3.5" rx="2.4" ry="2.9" transform="rotate(216)"/><ellipse cy="-3.5" rx="2.4" ry="2.9" transform="rotate(288)"/></g><circle r="2.3" fill="#fff3c4"/></g>
+    <path id="grass" d="M-4 0 Q-4 -4 -6 -6 M0 0 V-8 M4 0 Q4 -4 6 -6" fill="none" stroke="#a5d391" stroke-width="1.8" stroke-linecap="round"/>
+  </defs>
+  <rect width="390" height="440" fill="#d0f0c0"/>
+  <use href="#daisy" transform="translate(178 244) rotate(59) scale(1.12)"/>
+  <use href="#daisy" transform="translate(178 365) rotate(65) scale(0.87)"/>
+  <use href="#daisy" transform="translate(83 198) rotate(68) scale(0.85)"/>
+  <use href="#daisy" transform="translate(306 299) rotate(50) scale(0.81)"/>
+  <use href="#daisy" transform="translate(236 80) rotate(67) scale(0.81)"/>
+  <use href="#daisy" transform="translate(39 31) rotate(3) scale(1.11)"/>
+  <use href="#daisy" transform="translate(295 149) rotate(25) scale(1.01)"/>
+  <use href="#pink" transform="translate(180 129) rotate(10) scale(1.15)"/>
+  <use href="#pink" transform="translate(98 134) rotate(13) scale(0.82)"/>
+  <use href="#pink" transform="translate(319 16) rotate(6) scale(0.87)"/>
+  <use href="#pink" transform="translate(158 46) rotate(34) scale(1.02)"/>
+  <use href="#yellow" transform="translate(21 183) rotate(17) scale(1.12)"/>
+  <use href="#yellow" transform="translate(37 341) rotate(71) scale(0.86)"/>
+  <use href="#yellow" transform="translate(369 330) rotate(49) scale(0.95)"/>
+  <use href="#yellow" transform="translate(48 254) rotate(47) scale(0.89)"/>
+  <use href="#blue" transform="translate(359 213) rotate(49) scale(1.00)"/>
+  <use href="#blue" transform="translate(281 400) rotate(49) scale(0.87)"/>
+  <use href="#blue" transform="translate(30 409) rotate(50) scale(0.88)"/>
+  <use href="#grass" transform="translate(108 352) scale(0.92 1)"/>
+  <use href="#grass" transform="translate(79 310) scale(-0.85 1)"/>
+  <use href="#grass" transform="translate(188 283) scale(-0.91 1)"/>
+  <use href="#grass" transform="translate(344 99) scale(-0.83 1)"/>
+  <use href="#grass" transform="translate(33 131) scale(-0.84 1)"/>
+  <use href="#grass" transform="translate(134 315) scale(-1.04 1)"/>
+  <use href="#grass" transform="translate(144 143) scale(-0.81 1)"/>
+  <use href="#grass" transform="translate(244 213) scale(0.93 1)"/>
+  <use href="#grass" transform="translate(374 47) scale(1.09 1)"/>
+  <use href="#grass" transform="translate(338 317) scale(-1.12 1)"/>
+  <use href="#grass" transform="translate(344 160) scale(1.16 1)"/>
+  <use href="#grass" transform="translate(328 186) scale(-1.15 1)"/>
+  <use href="#grass" transform="translate(221 271) scale(0.95 1)"/>
+  <use href="#grass" transform="translate(48 63) scale(1.15 1)"/>
+  <use href="#grass" transform="translate(277 174) scale(0.98 1)"/>
+  <use href="#grass" transform="translate(316 50) scale(-0.92 1)"/>
+  <use href="#grass" transform="translate(148 74) scale(-1.01 1)"/>
+  <use href="#grass" transform="translate(106 275) scale(-1.15 1)"/>
+  <use href="#grass" transform="translate(356 129) scale(-0.85 1)"/>
+  <use href="#grass" transform="translate(272 359) scale(0.93 1)"/>
+  <use href="#grass" transform="translate(117 161) scale(-1.06 1)"/>
+  <use href="#grass" transform="translate(245 166) scale(-1.07 1)"/>
+  <use href="#grass" transform="translate(80 20) scale(1.01 1)"/>
+  <use href="#grass" transform="translate(295 236) scale(-0.96 1)"/>
+  <use href="#grass" transform="translate(275 69) scale(0.88 1)"/>
+  <use href="#grass" transform="translate(347 66) scale(-1.16 1)"/>
+</svg>

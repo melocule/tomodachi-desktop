@@ -1,30 +1,50 @@
 /* The phone page. renderer/style.css draws the dachi and sets up a see-through, click-through overlay;
-   this makes it a normal page again. Dark, because the screen stays on the whole time. */
+   this makes it a normal page again: a tea green field of flowers, with the words on a pale card. */
 html,
 body {
   height: 100%;
   overflow: auto;
   pointer-events: auto;
-  background: #1c1d26;
-  color: #fff;
+  color: #2c3a2b;
   -webkit-tap-highlight-color: transparent;
+}
+html { background: #d0f0c0; }
+body { background: none; }
+/* The field stays put while the page scrolls. (A fixed layer, because iPhones ignore
+   background-attachment: fixed.) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url(field.svg);
 }
 main {
   box-sizing: border-box;
   max-width: 460px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 150px);
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 150px);
   font-size: 17px;
   line-height: 1.45;
 }
 main * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Flowers behind words are hard to read, so the words get a card. */
+main > section,
+main > form,
+#message:not(:empty) {
+  padding: 18px;
+  background: rgba(255, 255, 250, 0.88);
+  border-radius: 20px;
+}
+main > section > :last-child,
+main > form > :last-child { margin-bottom: 0; }
 
 h1 { font-size: 26px; line-height: 1.2; margin: 0 0 14px; }
 p { margin: 0 0 14px; }
-a { color: #9fe0c1; }
-.quiet { color: #b9bccb; font-size: 14px; }
-#message { color: #ff9d9d; }
+a { color: #14663f; }
+.quiet { color: #566353; font-size: 14px; }
+#message { margin-top: 12px; color: #a82626; }
 
 form label { display: block; font-weight: 700; margin-bottom: 14px; }
 input {
@@ -35,8 +55,8 @@ input {
   font: inherit; /* 16px or more: iPhone zooms in on smaller boxes */
   font-weight: 400;
   color: inherit;
-  background: #2a2c39;
-  border: 1px solid #454859;
+  background: #fff;
+  border: 1px solid #8fa388;
   border-radius: 12px;
 }
 #code { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.2em; }
@@ -55,7 +75,7 @@ button {
   border-radius: 999px;
 }
 button:disabled { opacity: 0.5; }
-button.secondary { background: #3a3c4a; color: #fff; }
+button.secondary { background: #e0ead9; color: #2c3a2b; }
 button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; }
 
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
@@ -67,13 +87,13 @@ header h1 { margin: 0; }
   align-items: center;
   gap: 10px;
   padding: 9px 0;
-  border-bottom: 1px solid #343644;
+  border-bottom: 1px solid #d5e0ce;
 }
 #people .head-only { flex: none; width: 34px; height: 34px; --line: #363333; }
 #people b,
 #people span { display: block; overflow-wrap: anywhere; }
-#people span { color: #b9bccb; font-size: 14px; }
-#people .distracted span { color: #ffb59d; }
+#people span { color: #566353; font-size: 14px; }
+#people .distracted span { color: #a5431f; }
 
 /* Just a note while it's working; a button when the phone wants a tap first. */
 .wake:disabled {
@@ -81,7 +101,7 @@ header h1 { margin: 0; }
   padding: 0;
   text-align: left;
   background: none;
-  color: #b9bccb;
+  color: #566353;
   font-size: 14px;
   font-weight: 400;
   opacity: 1;
@@ -98,5 +118,3 @@ header h1 { margin: 0; }
    under the rest of it. touch-action: none stops a drag on the head from scrolling the page. */
 .guy .body .fill * { pointer-events: none; }
 .guy .face-hit { pointer-events: auto; touch-action: none; }
-/* A faint light edge, so the dark outline shows on the dark page. */
-.guy svg.body { filter: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.5)); }
