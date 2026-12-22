@@ -9,7 +9,8 @@
     />
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#d0f0c0" />
-    <title>Tomodachi on your phone</title>
+    <title>tomodachi on your phone</title>
+    <link rel="stylesheet" href="../renderer/ui.css" />
     <link rel="stylesheet" href="../renderer/style.css" />
     <link rel="stylesheet" href="phone.css" />
   </head>
@@ -28,7 +29,7 @@
         <h1 id="join-title"></h1>
         <label>Your name <input id="name" autocomplete="nickname" maxlength="20" required /></label>
         <button id="join-button"></button>
-        <button id="stay" type="button" class="secondary" hidden>Stay in my group</button>
+        <button id="stay" type="button" class="yellow" hidden>Stay in my group</button>
         <p id="join-hint" class="quiet">To join friends instead, open the invite link they sent you.</p>
         <p class="quiet">
           Once you're in, keep this page open: if you leave it, or lock your phone, your friends see you as distracted.
@@ -37,11 +38,11 @@
 
       <section id="room" hidden>
         <p id="connecting" role="status">Connecting…</p>
-        <button id="invite" class="secondary small">Invite</button>
-        <button id="leave" class="secondary small">Leave group</button>
+        <button id="invite" class="pink small">Invite</button>
+        <button id="leave" class="red small">Leave group</button>
       </section>
 
-      <p id="message" role="status"></p>
+      <p id="message" class="oops" role="status"></p>
     </main>
 
     <div id="ground"></div>
@@ -50,12 +51,12 @@
     <dialog id="invite-card" aria-labelledby="invite-title">
       <h1 id="invite-title">Invite friends</h1>
       <div id="qr"></div>
-      <button id="share">Share link</button>
+      <button id="share" class="blue">Share link</button>
       <p class="quiet">
         Friends can scan this or open the link at any time. Anyone who has it can join, so send it only to people you
         want here.
       </p>
-      <button id="invite-done" class="secondary">Done</button>
+      <button id="invite-done" class="green">Done</button>
     </dialog>
 
     <script src="vendor/supabase/supabase.js"></script>

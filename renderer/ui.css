@@ -1,0 +1,94 @@
+/* The look every screen shares: the overlay, the group and camera windows, the phone page, the website
+   and the pose editor. OpenDyslexic, all lowercase, in the color the dachi are drawn in (never black),
+   on warm paper, with outlined buttons in smartie colors. */
+@font-face {
+  font-family: 'OpenDyslexic';
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/opendyslexic-400.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'OpenDyslexic';
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/opendyslexic-700.woff2) format('woff2');
+}
+
+:root {
+  --line: #363333; /* the dachi's lines, and all text */
+  --paper: #fffdf6;
+  --font: 'OpenDyslexic', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  /* Smarties. Each is light enough to read --line on (5:1 or better). */
+  --red: #ff8078;
+  --orange: #ffa64d;
+  --yellow: #ffd93b;
+  --green: #74d680;
+  --blue: #6cc1ff;
+  --violet: #c3a0ff;
+  --pink: #ff9dcb;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--line);
+  text-transform: lowercase;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+/* Things you have to type or copy exactly keep their capitals. */
+code,
+textarea,
+.exact {
+  text-transform: none;
+}
+
+/* What a button's color says: green goes ahead, blue is for links, pink is for friends, yellow shows,
+   violet goes quiet, orange does it over, red ends it. */
+button {
+  padding: 8px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--line);
+  text-transform: inherit;
+  background: var(--smartie, var(--green));
+  border: 2.5px solid var(--line);
+  border-radius: 999px;
+  box-shadow: inset 0 -3px 0 rgba(54, 51, 51, 0.13); /* a candy's rounded underside */
+  cursor: pointer;
+}
+button:hover:enabled { filter: brightness(1.06); }
+button:active:enabled { transform: translateY(1px); box-shadow: none; }
+button:disabled { opacity: 0.5; cursor: default; }
+:is(button, input, a):focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.red { --smartie: var(--red); }
+.orange { --smartie: var(--orange); }
+.yellow { --smartie: var(--yellow); }
+.green { --smartie: var(--green); }
+.blue { --smartie: var(--blue); }
+.violet { --smartie: var(--violet); }
+.pink { --smartie: var(--pink); }
+
+input:not([type]),
+input[type='number'] {
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  background: #fff;
+  border: 2.5px solid var(--line);
+  border-radius: 14px;
+}
+input.exact { text-transform: none; }
+input::placeholder { color: inherit; opacity: 0.6; text-transform: lowercase; }
+input[type='range'],
+input[type='checkbox'] { accent-color: var(--blue); }
+
+/* Something went wrong: said on a pink card, since the words stay in the line color. */
+.oops:not(:empty) {
+  padding: 8px 12px;
+  background: #ffdcd8;
+  border: 2.5px solid var(--line);
+  border-radius: 14px;
+}

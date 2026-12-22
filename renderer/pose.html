@@ -2,19 +2,19 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Pose customizer</title>
+    <title>pose customizer</title>
+    <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="style.css" />
     <style>
       /* style.css is written for the see-through overlay; this is an ordinary page. */
       html,
       body {
         pointer-events: auto;
-        background: #eef0f3;
+        background: var(--paper);
         overflow: auto;
         height: auto;
         margin: 0;
-        font: 13px -apple-system, BlinkMacSystemFont, sans-serif;
-        color: #222;
+        font-size: 12px;
       }
       main {
         padding: 0 16px 16px;
@@ -23,13 +23,14 @@
         position: sticky;
         top: 0;
         z-index: 20;
-        background: #eef0f3;
+        background: var(--paper);
         padding-top: 12px;
       }
       #stage-scroll {
         overflow-x: auto;
         background: #fff;
-        border-radius: 8px;
+        border: 2.5px solid var(--line);
+        border-radius: 14px;
       }
       #stage {
         position: relative;
@@ -103,7 +104,6 @@
         stroke-width: 0.35;
       }
       .hint {
-        color: #667;
         margin: 8px 2px 0;
         line-height: 1.5;
       }
@@ -123,14 +123,14 @@
         gap: 10px;
       }
       fieldset {
-        border: 1px solid #d5d9df;
-        border-radius: 8px;
+        border: 2.5px solid var(--line);
+        border-radius: 14px;
         margin: 0;
         padding: 6px 10px 8px;
         background: #fff;
       }
       legend {
-        font-weight: 600;
+        font-weight: 700;
         padding: 0 4px;
       }
       .row {
@@ -147,7 +147,6 @@
       }
       #show-all {
         font-size: 12px;
-        font-weight: normal;
       }
       fieldset[hidden],
       #show-all[hidden] {
@@ -165,35 +164,18 @@
         gap: 8px;
         margin: 14px 0 6px;
       }
-      button {
-        font: inherit;
-        padding: 5px 12px;
-        border-radius: 6px;
-        border: 1px solid #bbb;
-        background: #fff;
-        cursor: pointer;
-      }
-      button.primary {
-        background: #2563eb;
-        border-color: #2563eb;
-        color: #fff;
-      }
       textarea {
         width: 100%;
         box-sizing: border-box;
         height: 230px;
         font: 11px ui-monospace, Menlo, monospace;
+        color: inherit;
+        border: 2.5px solid var(--line);
+        border-radius: 14px;
+        padding: 8px;
       }
       #copied {
-        color: #16a34a;
         align-self: center;
-      }
-      #copied.error {
-        color: #dc2626;
-      }
-      button:disabled {
-        opacity: 0.5;
-        cursor: default;
       }
     </style>
   </head>
@@ -213,13 +195,13 @@
       </div>
       <h2 id="editing">
         <span id="editing-label"></span>
-        <button id="show-all" hidden>Show all parts</button>
+        <button id="show-all" class="yellow" hidden>Show all parts</button>
       </h2>
       <div id="controls"></div>
       <div class="buttons">
-        <button class="primary" id="set-pose">Set pose</button>
-        <button id="copy">Copy poses</button>
-        <button id="reset">Reset this state to the app's pose</button>
+        <button class="green" id="set-pose">Set pose</button>
+        <button id="copy" class="blue">Copy poses</button>
+        <button id="reset" class="orange">Reset this state to the app's pose</button>
         <span id="copied"></span>
       </div>
       <textarea id="output" readonly></textarea>

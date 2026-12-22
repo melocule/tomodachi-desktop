@@ -230,6 +230,7 @@ const CLIMB_HOP = 425; // px per second: the hop from the ledge back onto the sc
 const LEDGE_HOP = 20; // px above the ground: how high one hops if you let go of it half way up
 const STAGGER = 0.25; // seconds: up to this much apart, so a crowd doesn't move as one
 const BODY_SCALE = 1.35; // .guy's scale in style.css: screen px per row of the body drawing
+const TAG_EDGE = 6; // px kept clear between a showing name tag and the side of the screen
 const BODY_ROWS = 70;
 const liftAtRow = (row) => -(BODY_ROWS - row) * BODY_SCALE - GROUND;
 // On their way out, gone, peeking, or on their way back. Only a peeking one can be clicked or
@@ -702,6 +703,17 @@ class Guy {
     }
     this.el.style.left = `${this.x}px`;
     this.el.style.bottom = `${GROUND + this.depth + this.lift}px`;
+    if (this.el.classList.contains('show-tag')) this.fitTag();
+  }
+
+  // Near the side of the screen, its name tag moves in so all of it shows.
+  fitTag() {
+    const tag = this.el.querySelector('.tag');
+    const shift = Number.parseFloat(tag.style.getPropertyValue('--tag-shift')) || 0;
+    const box = tag.getBoundingClientRect();
+    const [left, right] = [box.left - shift * BODY_SCALE, box.right - shift * BODY_SCALE];
+    const move = Math.max(TAG_EDGE - left, 0) || Math.min(window.innerWidth - TAG_EDGE - right, 0);
+    tag.style.setProperty('--tag-shift', `${move / BODY_SCALE}px`);
   }
 
   // Leaving (their app quit): a pale ghost with X eyes floats up and fades, then it's gone.

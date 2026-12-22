@@ -15,7 +15,7 @@ const ICONS = {
 
 let closeMenu = () => {};
 
-// items: { label, icon, run } for a choice, { note, on } for a status line, or null for a divider.
+// items: { label, icon, color, run } for a choice (color: a smartie from ui.css), { note, on } for a status line, or null for a divider.
 function openMenu({ x, y, color, items }) {
   closeMenu();
   // Covers the whole screen, so a click anywhere else closes the menu.
@@ -39,6 +39,7 @@ function openMenu({ x, y, color, items }) {
     } else {
       const button = document.createElement('button');
       button.setAttribute('role', 'menuitem');
+      button.className = item.color;
       button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[item.icon]}</svg>`;
       button.append(item.label);
       button.addEventListener('click', (e) => {

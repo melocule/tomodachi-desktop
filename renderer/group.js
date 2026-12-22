@@ -11,7 +11,7 @@ let link = '';
 async function show(group) {
   $('none').hidden = Boolean(group);
   $('in').hidden = !group;
-  api.fitGroup(group ? 470 : 372);
+  api.fitGroup(group ? 545 : 372);
   if (!group) return $('link').focus();
   link = await api.inviteLink();
   const qr = window.qrcode(0, 'L'); // as small as the link allows, for easy scanning off a screen
@@ -70,4 +70,7 @@ async function act(action) {
 if (params.get('ready')) {
   api.onGroupAction(act);
   act(params.get('action'));
-} else say('No server set up yet: add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to .env.');
+} else {
+  const exact = (text) => Object.assign(document.createElement('code'), { textContent: text });
+  $('message').append('No server set up yet: add ', exact('SUPABASE_URL'), ' and ', exact('SUPABASE_PUBLISHABLE_KEY'), ' to ', exact('.env'), '.');
+}

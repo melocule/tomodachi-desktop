@@ -95,25 +95,11 @@ document.addEventListener('pointerup', (e) => {
   }
 });
 
-// Keep a showing name all on screen: how far to move it in from the side.
-const TAG_EDGE = 6; // px between it and the side of the screen
-const TAG_SCALE = 1.35; // .guy's scale in style.css
-function fitTags() {
-  for (const tag of ground.querySelectorAll('.show-tag .tag')) {
-    const shift = Number.parseFloat(tag.style.getPropertyValue('--tag-shift')) || 0;
-    const box = tag.getBoundingClientRect();
-    const [left, right] = [box.left - shift * TAG_SCALE, box.right - shift * TAG_SCALE];
-    const move = Math.max(TAG_EDGE - left, 0) || Math.min(window.innerWidth - TAG_EDGE - right, 0);
-    tag.style.setProperty('--tag-shift', `${move / TAG_SCALE}px`);
-  }
-}
-
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   for (const guy of guys.values()) guy.tick(now, dt);
-  fitTags();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -231,6 +217,7 @@ function showJoin() {
   show('join');
   $('join-title').textContent = invited ? 'Join your friends' : 'Hang out with friends';
   $('join-button').textContent = invited ? 'Join' : 'Start a group';
+  $('join-button').className = invited ? 'blue' : 'green';
   $('join-hint').hidden = invited;
   $('name').value = me.name;
   $('stay').hidden = !group;

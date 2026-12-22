@@ -3,34 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tomodachi Desktop: your friends, living on your screen</title>
+    <title>tomodachi desktop: your friends, living on your screen</title>
     <meta
       name="description"
       content="Tiny chibi friends walk along the bottom of your screen and act out what each friend is doing right now: typing, watching YouTube, nervously hiding an incognito tab, or stuck in a meeting. Built with Electron and Supabase Realtime Presence."
     />
+    <link rel="stylesheet" href="renderer/ui.css" />
     <style>
-      :root { --ink: #363333; --paper: #fffdf6; }
       * { box-sizing: border-box; }
-      body { margin: 0; font: 17px/1.55 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+      body { margin: 0; font-size: 15px; line-height: 1.6; background: var(--paper); }
       main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
-      h1 { font-size: 44px; line-height: 1.1; margin: 0 0 8px; }
-      .lede { font-size: 20px; margin: 0 0 28px; }
-      .desk { position: relative; height: 300px; border: 4px solid var(--ink); border-radius: 18px; overflow: hidden;
+      h1 { font-size: 38px; line-height: 1.1; margin: 0 0 8px; }
+      .lede { font-size: 17px; margin: 0 0 28px; }
+      .desk { position: relative; height: 300px; border: 4px solid var(--line); border-radius: 18px; overflow: hidden;
         background: linear-gradient(160deg, #b6e3c4 0%, #e0ee99 45%, #fbb4c7 100%); }
       .desk .window { position: absolute; left: 28px; top: 24px; width: 260px; height: 120px; background: #fff;
-        border: 3px solid var(--ink); border-radius: 10px; opacity: 0.85; }
+        border: 3px solid var(--line); border-radius: 10px; opacity: 0.85; }
       .desk .window::before { content: "● ● ●"; display: block; font-size: 10px; letter-spacing: 2px; padding: 4px 8px;
-        border-bottom: 3px solid var(--ink); color: #f6a7a7; }
+        border-bottom: 3px solid var(--line); color: #f6a7a7; }
       .desk iframe { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; border: 0; background: transparent; }
-      .hint { font-size: 14px; opacity: 0.75; margin: 8px 0 36px; text-align: center; }
-      h2 { margin: 36px 0 8px; font-size: 24px; }
+      .hint { font-size: 13px; margin: 8px 0 36px; text-align: center; }
+      h2 { margin: 36px 0 8px; font-size: 21px; }
       ul { padding-left: 22px; }
       li { margin: 4px 0; }
       .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-      .card { border: 3px solid var(--ink); border-radius: 14px; padding: 12px 16px; background: #fff; }
+      .card { border: 3px solid var(--line); border-radius: 14px; padding: 12px 16px; background: #fff; }
       .card b { display: block; margin-bottom: 2px; }
-      code { background: #f1efe6; padding: 1px 5px; border-radius: 5px; font-size: 15px; }
-      a { color: inherit; }
+      code { background: #f1efe6; padding: 1px 5px; border-radius: 5px; font-size: 14px; }
     </style>
   </head>
   <body>

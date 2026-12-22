@@ -91,34 +91,34 @@ document.addEventListener('peek-click', showMe);
 
 // ---------- the right-click menu ----------
 function menuItems(mine) {
-  const choice = (label, icon, run) => ({ label, icon, run });
+  const choice = (label, icon, color, run) => ({ label, icon, color, run });
   const items = [];
   if (group) {
     const note = connected ? `${[...friends.values()].filter((f) => f.activity.kind !== 'distracted').length + 1} online` : channel ? 'Connecting…' : 'Offline';
     items.push({ note, on: connected });
   }
-  if (mine) items.push(choice('Hide my dachi', 'hide', () => setMeHidden(true)));
-  if (meHidden) items.push(choice('Show my dachi', 'show', showMe));
+  if (mine) items.push(choice('Hide my dachi', 'hide', 'violet', () => setMeHidden(true)));
+  if (meHidden) items.push(choice('Show my dachi', 'show', 'yellow', showMe));
   items.push(
     allHidden
-      ? choice('Show everyone', 'show', () => setAllHidden(false))
-      : choice('Hide everyone', 'hide', () => setAllHidden(true)),
+      ? choice('Show everyone', 'show', 'yellow', () => setAllHidden(false))
+      : choice('Hide everyone', 'hide', 'violet', () => setAllHidden(true)),
     null,
   );
   const openGroup = (action) => () => window.tomodachi?.openGroup(action);
   if (group) {
     items.push(
-      choice('Invite friends', 'group', openGroup('invite')),
-      channel ? choice('Go offline', 'offline', () => setOnline(false)) : choice('Go online', 'online', () => setOnline(true)),
-      choice('Leave group', 'leave', openGroup('leave')),
+      choice('Invite friends', 'group', 'pink', openGroup('invite')),
+      channel ? choice('Go offline', 'offline', 'orange', () => setOnline(false)) : choice('Go online', 'online', 'green', () => setOnline(true)),
+      choice('Leave group', 'leave', 'red', openGroup('leave')),
     );
   } else {
     items.push(
-      choice('Start a group', 'group', openGroup('start')),
-      choice('Join a group', 'join', openGroup('join')),
+      choice('Start a group', 'group', 'green', openGroup('start')),
+      choice('Join a group', 'join', 'blue', openGroup('join')),
     );
   }
-  items.push(null, choice('Quit', 'quit', () => window.tomodachi?.quit()));
+  items.push(null, choice('Quit', 'quit', 'red', () => window.tomodachi?.quit()));
   return items;
 }
 document.addEventListener('dachi-menu', ({ detail: { id, x, y } }) => {
@@ -426,8 +426,8 @@ if (params.get('tune')) {
   const panel = document.createElement('div');
   panel.style.cssText =
     'position:fixed;top:8px;left:50%;transform:translateX(-50%);pointer-events:auto;' +
-    'background:#fff;color:#111;padding:6px 12px;border-radius:10px;font-size:13px;' +
-    'box-shadow:0 2px 8px #0004;display:grid;grid-template-columns:auto auto auto;gap:4px 8px;' +
+    'background:var(--paper);padding:6px 12px;border:2.5px solid var(--line);border-radius:14px;font-size:12px;' +
+    'display:grid;grid-template-columns:auto auto auto;gap:4px 8px;' +
     'align-items:center;white-space:nowrap';
   for (const s of sliders) {
     const value = Number(params.get(s.key)) || s.start;

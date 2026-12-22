@@ -346,7 +346,7 @@ setButton.addEventListener('click', async () => {
     if (!res.ok) throw new Error(reply.error || `HTTP ${res.status}`);
     note.textContent = 'Saved! The app is restarting.';
   } catch (err) {
-    note.className = 'error';
+    note.className = 'oops';
     note.textContent = `Couldn't set the pose: ${err.message}`;
   } finally {
     setButton.disabled = false;

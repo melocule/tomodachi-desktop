@@ -80,7 +80,7 @@ function setUpGroup(win) {
       height: 400,
       resizable: false,
       alwaysOnTop: true,
-      title: 'Your group',
+      title: 'your group',
       webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false },
     });
     groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), {
@@ -189,10 +189,10 @@ app.whenReady().then(() => {
     const allowed = await systemPreferences.askForMediaAccess('camera');
     cameraWin = new BrowserWindow({
       width: 380,
-      height: 500,
+      height: 530,
       resizable: false,
       alwaysOnTop: true,
-      title: 'Take your chibi face',
+      title: 'take your dachi face',
       webPreferences: { preload: path.join(__dirname, 'preload.js') },
     });
     cameraWin.loadFile(path.join(__dirname, 'renderer', 'camera.html'), { query: { allowed: String(allowed) } });
