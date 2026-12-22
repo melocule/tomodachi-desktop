@@ -11,7 +11,7 @@ let link = '';
 async function show(group) {
   $('none').hidden = Boolean(group);
   $('in').hidden = !group;
-  api.fitGroup(group ? 545 : 372);
+  api.fitGroup(group ? 555 : 372);
   if (!group) return $('link').focus();
   link = await api.inviteLink();
   const qr = window.qrcode(0, 'L'); // as small as the link allows, for easy scanning off a screen

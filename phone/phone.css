@@ -24,7 +24,7 @@ main {
   max-width: 460px;
   margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 150px);
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.5;
 }
 main * { box-sizing: border-box; }
@@ -40,9 +40,9 @@ main * { box-sizing: border-box; }
 #no-link > :last-child,
 #join > :last-child { margin-bottom: 0; }
 
-h1 { font-size: 22px; line-height: 1.2; margin: 0 0 14px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 14px; }
 p { margin: 0 0 14px; }
-.quiet { font-size: 13px; }
+.quiet { font-size: 15px; }
 #message { margin-top: 12px; }
 
 form label { display: block; font-weight: 700; margin-bottom: 14px; }
@@ -61,7 +61,7 @@ button {
   min-height: 44px;
   margin: 0 0 12px;
 }
-button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 13px; }
+button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
 
 /* In the room there's just the field, with two buttons in the top corner. The dachi stay below it (see
    FLOOR_TOP in phone.js). */
@@ -83,7 +83,7 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 13px; }
   border-radius: 24px;
   background: var(--paper);
   color: inherit;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.5;
   text-align: center;
   pointer-events: auto;

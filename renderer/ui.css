@@ -1,23 +1,24 @@
 /* The look every screen shares: the overlay, the group and camera windows, the phone page, the website
-   and the pose editor. OpenDyslexic, all lowercase, in the color the dachi are drawn in (never black),
+   and the pose editor. Fredoka, all lowercase, in the color the dachi are drawn in (never black),
    on warm paper, with outlined buttons in smartie colors. */
 @font-face {
-  font-family: 'OpenDyslexic';
+  font-family: 'Fredoka';
   font-weight: 400;
   font-display: swap;
-  src: url(fonts/opendyslexic-400.woff2) format('woff2');
+  src: url(fonts/fredoka-400.woff2) format('woff2');
 }
+/* Its semi-bold stands in for bold: the real one clogs up at button size. */
 @font-face {
-  font-family: 'OpenDyslexic';
+  font-family: 'Fredoka';
   font-weight: 700;
   font-display: swap;
-  src: url(fonts/opendyslexic-700.woff2) format('woff2');
+  src: url(fonts/fredoka-600.woff2) format('woff2');
 }
 
 :root {
   --line: #363333; /* the dachi's lines, and all text */
   --paper: #fffdf6;
-  --font: 'OpenDyslexic', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --font: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   /* Smarties. Each is light enough to read --line on (5:1 or better). */
   --red: #ff8078;
   --orange: #ffa64d;

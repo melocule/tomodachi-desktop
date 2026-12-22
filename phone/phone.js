@@ -52,7 +52,7 @@ function show(section) {
 
 // The dachi roam the whole screen, seen from above like a top-down game: from the bottom edge up to
 // where a dachi's name tag would reach the Leave group button.
-const FLOOR_TOP = 200; // px kept clear above the floor's far edge: the button, then the tag, then the dachi
+const FLOOR_TOP = 212; // px kept clear above the floor's far edge: the button, then the tag, then the dachi
 window.setDachiFloor(() => ({ near: 0, far: Math.max(0, ground.clientHeight - FLOOR_TOP) }));
 
 // A new dachi turns up where there's the most room.
