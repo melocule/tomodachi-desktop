@@ -293,19 +293,15 @@ class Guy {
     this.peeking = false; // while hidden: whether to peek over the edge (app.js sets it)
     this.hidden = false; // whether it should be below the screen (it may still be on its way)
 
-    // Clicks normally pass through the overlay; capture them only while hovering a guy (or holding one).
-    this.el.addEventListener('mouseenter', () => captureMouse(true));
+    // Clicks normally pass through the overlay; capture them only while the pointer is on a dachi's body
+    // (style.css lets the rest of its box through) or holding one. Its name tag shows meanwhile.
+    this.el.addEventListener('mouseenter', () => {
+      captureMouse(true);
+      if (!AWAY_MODES.has(this.mode)) this.el.classList.add('show-tag');
+    });
     this.el.addEventListener('mouseleave', () => {
       captureMouse(Boolean(held));
       this.el.classList.remove('show-tag');
-    });
-    // The name tag appears only once the pointer is on the dachi itself (one of its drawn shapes, not
-    // the empty rest of its box, which has room for the laptop and the tag), and then stays until the
-    // pointer leaves the whole box, so you can move up onto the tag without it vanishing.
-    this.el.addEventListener('mouseover', (e) => {
-      if (!AWAY_MODES.has(this.mode) && e.target.closest('svg.body') && !(e.target instanceof SVGSVGElement)) {
-        this.el.classList.add('show-tag');
-      }
     });
     this.el.addEventListener('contextmenu', (e) => {
       e.preventDefault();

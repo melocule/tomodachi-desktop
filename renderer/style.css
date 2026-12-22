@@ -139,6 +139,11 @@ body {
   transform-origin: bottom left;
   width: 110px;
   height: 120px;
+  pointer-events: none;
+}
+/* Only the dachi's own body catches the mouse. The rest of its box (empty space, the laptop, the name
+   tag) lets clicks through to the program behind. :where, so the rules below can easily override it. */
+:where(.guy .body .fill *, .guy .face-hit) {
   pointer-events: auto;
 }
 .guy .rig {
@@ -556,15 +561,10 @@ body {
   border-radius: 8px;
   opacity: 0;
   transition: opacity 0.15s;
-  /* invisible tags mustn't catch the mouse (or cover another dachi's tag): only a showing one does.
-     It shows (.show-tag, set in guys.js) once the pointer is on the dachi itself. */
-  pointer-events: none;
 }
+/* It shows (.show-tag, set in guys.js) while the pointer is on the dachi itself. */
 .guy.show-tag {
   z-index: 1;
-}
-.guy.show-tag .tag {
-  pointer-events: auto;
 }
 .tag b {
   color: var(--c);
@@ -654,7 +654,7 @@ html.dragging body {
   transition: none;
 }
 
-/* Look at you only while your cursor is on them or you're holding them. Last, so it wins. */
+/* Look at you only while your cursor is on their body or you're holding them. Last, so it wins. */
 .guy:hover .pupils,
 .guy.held .pupils {
   transform: none;
@@ -791,8 +791,10 @@ html.dragging body {
   stroke-width: 1.5;
   stroke-linecap: round;
 }
-.guy.ghost {
+.guy.ghost * {
   pointer-events: none;
+}
+.guy.ghost {
   z-index: 5;
   animation: ghost-away 3.2s ease-in forwards;
 }
