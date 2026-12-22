@@ -30,15 +30,15 @@ main {
 main * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 /* Flowers behind words are hard to read, so the words get a card. */
-main > section,
-main > form,
+#no-link,
+#join,
 #message:not(:empty) {
   padding: 18px;
   background: rgba(255, 255, 250, 0.88);
   border-radius: 20px;
 }
-main > section > :last-child,
-main > form > :last-child { margin-bottom: 0; }
+#no-link > :last-child,
+#join > :last-child { margin-bottom: 0; }
 
 h1 { font-size: 26px; line-height: 1.2; margin: 0 0 14px; }
 p { margin: 0 0 14px; }
@@ -78,36 +78,20 @@ button:disabled { opacity: 0.5; }
 button.secondary { background: #e0ead9; color: #2c3a2b; }
 button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; }
 
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-header h1 { margin: 0; }
-
-#people { list-style: none; margin: 0 0 16px; padding: 0; }
-#people li {
+/* In the room there's just the field, with one button in the top corner. The dachi stay below it (see
+   FLOOR_TOP in phone.js). */
+#room {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 0;
-  border-bottom: 1px solid #d5e0ce;
+  gap: 12px;
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 12px);
 }
-#people .head-only { flex: none; width: 34px; height: 34px; --line: #363333; }
-#people b,
-#people span { display: block; overflow-wrap: anywhere; }
-#people span { color: #566353; font-size: 14px; }
-#people .distracted span { color: #a5431f; }
+#leave { background: rgba(255, 255, 250, 0.9); }
+#connecting { margin: 0; font-weight: 700; }
 
-/* Just a note while it's working; a button when the phone wants a tap first. */
-.wake:disabled {
-  min-height: 0;
-  padding: 0;
-  text-align: left;
-  background: none;
-  color: #566353;
-  font-size: 14px;
-  font-weight: 400;
-  opacity: 1;
-}
-
-/* The dachi wander the whole screen, over the page. */
+/* The dachi wander the whole screen. */
 #ground {
   position: fixed;
   top: env(safe-area-inset-top);
@@ -118,3 +102,5 @@ header h1 { margin: 0; }
    under the rest of it. touch-action: none stops a drag on the head from scrolling the page. */
 .guy .body .fill * { pointer-events: none; }
 .guy .face-hit { pointer-events: auto; touch-action: none; }
+/* Tap a dachi to see who it is. Near the side of the screen, the name moves in so all of it shows. */
+.tag { transform: translateX(calc(-50% + var(--tag-shift, 0px))); }

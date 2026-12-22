@@ -50,8 +50,8 @@ function show(section) {
 }
 
 // The dachi roam the whole screen, seen from above like a top-down game: from the bottom edge up to
-// where a dachi's head would reach the top (its box is 120px tall at 1.35 scale; the head ends ~90px up).
-const FLOOR_TOP = 100; // px kept clear above the floor's far edge for the head
+// where a dachi's name tag would reach the Leave group button.
+const FLOOR_TOP = 200; // px kept clear above the floor's far edge: the button, then the tag, then the dachi
 window.setDachiFloor(() => ({ near: 0, far: Math.max(0, ground.clientHeight - FLOOR_TOP) }));
 
 // A new dachi turns up where there's the most room.
@@ -80,24 +80,30 @@ function render() {
     guy.ghost();
     guys.delete(id);
   }
-  const here = 1 + [...friends.values()].filter((f) => f.activity.kind !== 'distracted').length;
-  $('online').textContent = connected || demo ? `${here} online` : 'Connecting…';
-  $('people').replaceChildren(...[...everyone].map(([id, person]) => personRow(id, person)));
+  $('connecting').hidden = connected || demo;
 }
 
-function personRow(id, person) {
-  const row = document.createElement('li');
-  row.classList.toggle('distracted', person.activity.kind === 'distracted');
-  const head = window.headSvg();
-  head.style.setProperty('--c', window.bodyColor(person.name, person.color));
-  const text = document.createElement('div');
-  const name = document.createElement('b');
-  name.textContent = id === 'me' ? `${person.name} (you)` : person.name;
-  const doing = document.createElement('span');
-  doing.textContent = person.activity.label || (person.activity.kind === 'away' ? 'away' : 'wandering around');
-  text.append(name, doing);
-  row.append(head, text);
-  return row;
+// Tap a dachi's head to see who it is and what they're doing; tap anywhere else to put the name away.
+// (With a mouse, guys.js shows it while you point at one.)
+document.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'mouse') return;
+  for (const guy of guys.values()) {
+    const tapped = guy.el.contains(e.target) && guy.mode !== 'fall'; // falling: you dragged and dropped it
+    guy.el.classList.toggle('show-tag', tapped);
+  }
+});
+
+// Keep a showing name all on screen: how far to move it in from the side.
+const TAG_EDGE = 6; // px between it and the side of the screen
+const TAG_SCALE = 1.35; // .guy's scale in style.css
+function fitTags() {
+  for (const tag of ground.querySelectorAll('.show-tag .tag')) {
+    const shift = Number.parseFloat(tag.style.getPropertyValue('--tag-shift')) || 0;
+    const box = tag.getBoundingClientRect();
+    const [left, right] = [box.left - shift * TAG_SCALE, box.right - shift * TAG_SCALE];
+    const move = Math.max(TAG_EDGE - left, 0) || Math.min(window.innerWidth - TAG_EDGE - right, 0);
+    tag.style.setProperty('--tag-shift', `${move / TAG_SCALE}px`);
+  }
 }
 
 let last = performance.now();
@@ -105,6 +111,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   for (const guy of guys.values()) guy.tick(now, dt);
+  fitTags();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -187,30 +194,23 @@ setInterval(() => {
 }, 60_000);
 
 // ---------- keeping the screen on ----------
-// Otherwise the phone locks itself after a minute, and you'd look distracted for no reason.
+// Otherwise the phone locks itself after a minute, and you'd look distracted for no reason. Some phones
+// only allow it right after a tap, or take it back later, so every tap asks again if it's off.
 let wakeLock = null;
 async function keepAwake() {
-  if (!('wakeLock' in navigator)) {
-    return showWake("This browser can't keep the screen on, so set your phone not to lock by itself.");
-  }
-  if (wakeLock || document.hidden) return;
+  if (wakeLock || document.hidden || $('room').hidden) return;
   try {
     const held = await navigator.wakeLock.request('screen');
+    if (wakeLock || $('room').hidden) return void held.release(); // asked twice, or left meanwhile
     wakeLock = held;
     held.addEventListener('release', () => {
       if (wakeLock === held) wakeLock = null;
-      if (!document.hidden) showWake('Tap to keep the screen on', true);
     });
-    showWake('☀️ Your screen stays on');
   } catch {
-    showWake('Tap to keep the screen on', true); // some phones only allow it right after a tap
+    // Not now (or this browser can't): the next tap tries again.
   }
 }
-function showWake(text, canTap = false) {
-  $('wake').textContent = text;
-  $('wake').disabled = !canTap;
-}
-$('wake').addEventListener('click', keepAwake);
+document.addEventListener('pointerup', keepAwake);
 
 // ---------- joining and leaving ----------
 const say = (text) => ($('message').textContent = text);

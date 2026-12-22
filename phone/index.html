@@ -33,17 +33,15 @@
         </label>
         <button id="join-button">Join</button>
         <button id="stay" type="button" class="secondary" hidden>Stay in my group</button>
-        <p class="quiet">Your friend needs their invite code on screen while you join.</p>
+        <p class="quiet">
+          Your friend needs their invite code on screen while you join. Then keep this page open: if you leave it, or
+          lock your phone, your friends see you as distracted.
+        </p>
       </form>
 
       <section id="room" hidden>
-        <header>
-          <h1 id="online"></h1>
-          <button id="leave" class="secondary small">Leave group</button>
-        </header>
-        <ul id="people"></ul>
-        <button id="wake" class="wake" disabled></button>
-        <p class="quiet">Keep this page open. If you leave it, or lock your phone, your friends see you as distracted.</p>
+        <p id="connecting" role="status">Connecting…</p>
+        <button id="leave" class="secondary small">Leave group</button>
       </section>
 
       <p id="message" role="status"></p>
