@@ -6,7 +6,7 @@ const { execFile } = require('node:child_process');
 const { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
 const calendar = require('./calendar');
 const groups = require('./group');
-const { sessionsState, readSessions } = require('./agent-state');
+const { sessionsState, readSessions, seenMemory } = require('./agent-state');
 const { edgeWatcher } = require('./edge');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
@@ -231,7 +231,8 @@ app.whenReady().then(() => {
       win.webContents.send('activity', activity);
     }
   };
-  const watch = new Map(AGENTS.map((a) => [a.id, { last: '', seenAt: 0, wasFront: null, wasRunning: null }]));
+  const seen = seenMemory(path.join(app.getPath('userData'), 'agents-seen.json'));
+  const watch = new Map(AGENTS.map((a) => [a.id, { last: '', wasFront: null, wasRunning: null }]));
   const agentTick = async () => {
     const front = await frontApp();
     for (const agent of AGENTS) {
@@ -248,8 +249,8 @@ app.whenReady().then(() => {
         w.wasFront = isFront;
         win.webContents.send('agent-front', agent.id, isFront);
       }
-      const { state, seenAt } = sessionsState(readSessions(sessionsDir(agent.id)), { front: isFront, seenAt: w.seenAt });
-      w.seenAt = seenAt;
+      const { state, seenAt } = sessionsState(readSessions(sessionsDir(agent.id)), { front: isFront, seenAt: seen.get(agent.id) });
+      seen.set(agent.id, seenAt);
       if (state !== w.last && !win.isDestroyed()) {
         w.last = state;
         win.webContents.send('agent-status', agent.id, state);

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { agentState, untilSeen, sessionsState, readSessions, WORK_LINGER_MS, MIN_HOP_MS } = require('../agent-state.js');
+const { agentState, untilSeen, sessionsState, readSessions, seenMemory, WORK_LINGER_MS, MIN_HOP_MS } = require('../agent-state.js');
 
 test('an agent types during a tool and a moment after, then goes back to thinking', () => {
   const at = 1000;
@@ -80,6 +80,30 @@ test('a session that wants you wins over busy ones; otherwise the latest news do
   assert.equal(show([]), 'idle');
   // Once you've looked, back to whoever is busy.
   assert.equal(show([['waiting', 1900], ['done', 1950], ['thinking', 1999]], { front: true, seenAt: 0 }), 'thinking');
+});
+
+test('what you have seen survives restarting the app, so old news never makes it hop again', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dachi-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const file = path.join(dir, 'agents-seen.json');
+  // One look at the agent, by an app started at `started` (seconds).
+  const look = (seen, at, front) => {
+    const { state, seenAt } = sessionsState([{ state: 'done', at }], { front, seenAt: seen.get('coco') }, (at + 60) * 1000);
+    seen.set('coco', seenAt);
+    return state;
+  };
+  const first = seenMemory(file, 1000 * 1000);
+  assert.equal(look(first, 900, false), 'idle', 'finished before the very first start: old news');
+  assert.equal(look(first, 1100, false), 'done', 'finished since: hops');
+  assert.equal(look(first, 1100, true), 'idle', 'you looked');
+  const restarted = seenMemory(file, 5000 * 1000);
+  assert.equal(look(restarted, 1100, false), 'idle', 'still seen after a restart');
+  // Finished while the app was closed: that you haven't seen.
+  assert.equal(look(seenMemory(file, 9000 * 1000), 6000, false), 'done');
+  // One agent's news doesn't count as the other's, and a broken file is like a first start.
+  assert.equal(seenMemory(file, 9000 * 1000).get('claude'), 1000);
+  fs.writeFileSync(file, '{oops');
+  assert.equal(seenMemory(file, 9000 * 1000).get('coco'), 9000);
 });
 
 test("a busy session doesn't cover up one that's waiting, all the way from the hook", (t) => {

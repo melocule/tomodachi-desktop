@@ -53,4 +53,28 @@ function readSessions(dir, now = Date.now()) {
   });
 }
 
-module.exports = { agentState, untilSeen, sessionsState, readSessions, WORK_LINGER_MS, MIN_HOP_MS };
+// Remembers what you've seen of each agent (its `seenAt`) in `file`, so restarting the app doesn't make
+// them hop over old news. The very first time, everything before now counts as seen.
+function seenMemory(file, now = Date.now()) {
+  let saved = {};
+  try {
+    saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {} // no file yet, or a broken one
+  const seen = { since: Math.floor(now / 1000), ...saved };
+  const save = () => {
+    try {
+      fs.writeFileSync(file, JSON.stringify(seen));
+    } catch {} // it still remembers until you quit
+  };
+  if (!saved.since) save();
+  return {
+    get: (id) => seen[id] ?? seen.since,
+    set(id, at) {
+      if (at === this.get(id)) return;
+      seen[id] = at;
+      save();
+    },
+  };
+}
+
+module.exports = { agentState, untilSeen, sessionsState, readSessions, seenMemory, WORK_LINGER_MS, MIN_HOP_MS };
