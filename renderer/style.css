@@ -592,7 +592,7 @@ body {
 .guy.show-tag .tag {
   opacity: 1;
 }
-/* selfie face: the photo replaces the drawn face, inside the head outline */
+/* selfie face: the photo fills the whole head, up to its outline */
 .body .photo {
   display: none;
 }

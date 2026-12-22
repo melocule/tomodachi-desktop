@@ -73,7 +73,8 @@ const CHIBI_SVG = `
   <g class="pose-arm"><g class="phone"><rect x="42" y="31.5" width="8.5" height="14" rx="2"/><rect class="phone-screen" x="43.6" y="33.3" width="5.3" height="10.4" rx="0.8"/></g></g>
   <g class="pose-head">
     <g class="face">${eyeSvg('l')}${eyeSvg('r')}</g>
-    <image class="photo" x="9" y="5" width="32" height="32"/>
+    <!-- The whole head (r 18), and a hair over the outline so no body color shows between them. -->
+    <image class="photo" x="6.7" y="2.7" width="36.6" height="36.6"/>
     <circle class="face-hit" cx="25" cy="21" r="18" fill="transparent"/>
     <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
     <path class="alert-mark" d="M25 -17 L25 -9 M25 -4 L25 -3.9"/>
