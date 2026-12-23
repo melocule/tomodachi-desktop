@@ -2,7 +2,8 @@
 // link or start a group yourself, see everyone's dachi, and they see yours. A web page can't tell what else you do on your phone,
 // only whether it's showing, so that's all it shares: "here", or "distracted" once you leave the page.
 import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvite } from './pairing.js';
-import { focusTime, spread } from './timer.js';
+import { focusTime } from './timer.js';
+import { mow } from './mow.js';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
@@ -98,18 +99,16 @@ document.addEventListener('pointerup', (e) => {
 
 // How long you've kept the page open, mowed into the field. Leaving the page starts it over.
 let focusedSince = Date.now();
+let mown = null; // the time that's in the field now
 function mowTime() {
-  $('focus').toggleAttribute('hidden', $('room').hidden);
+  $('focus').hidden = $('room').hidden;
   const text = focusTime(Date.now() - focusedSince);
-  const mown = $('focus').querySelector('text');
-  if ($('room').hidden || mown.textContent === text) return;
-  const { middles, width } = spread(text);
-  mown.textContent = text;
-  mown.setAttribute('x', middles.join(' '));
-  $('focus').setAttribute('viewBox', `0 0 ${width} 106`);
-  $('focus').setAttribute('width', width);
+  if ($('room').hidden || mown === text) return;
+  mown = text;
+  mow($('focus'), text);
   $('focus').setAttribute('aria-label', `Focused for ${text}`);
 }
+document.fonts.load('700 122px Fredoka', '0:').then(() => (mown = null)); // mow it again in the right font
 
 let last = performance.now();
 function frame(now) {
