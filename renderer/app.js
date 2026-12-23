@@ -109,7 +109,7 @@ function menuItems(mine) {
   const choice = (label, icon, color, run) => ({ label, icon, color, run });
   const items = [];
   if (group) {
-    const note = connected ? `${[...friends.values()].filter((f) => f.activity.kind !== 'distracted').length + 1} online` : channel ? 'Connecting…' : 'Offline';
+    const note = connected ? `${[...friends.values()].filter((f) => f.activity.kind !== 'distracted' && !f.dropped).length + 1} online` : channel ? 'Connecting…' : 'Offline';
     items.push({ note, on: connected });
   }
   if (mine) items.push(choice('Hide my dachi', 'hide', 'violet', () => setMeHidden(true)));
@@ -161,14 +161,20 @@ const canConnect = Boolean(supabaseUrl && supabaseKey && window.supabase && inEl
 let client = null;
 let channel = null; // the group's channel while you want to be online
 let connected = false; // and whether Supabase has actually let you in
+let goodbye = null; // "bye", locked and ready to send: leaving a group takes away its key
+const BYE_MS = 8000; // how long a goodbye gets to go out
 
 // Going offline is remembered per group, so the app stays offline after a restart until you rejoin.
 const offlineKey = () => `offline:${group.room}`;
 
 function connect() {
   if (!canConnect || !group || channel) return;
-  client ??= window.supabase.createClient(supabaseUrl, supabaseKey);
+  client = window.supabase.createClient(supabaseUrl, supabaseKey);
   const { room, me: myId } = group;
+  goodbye = null;
+  window.tomodachi.seal(room, { name: me.name, activity: { kind: 'bye' } }).then((box) => {
+    if (channel === mine) goodbye = box;
+  });
   const mine = client.channel(`tomodachi:${room}`, { config: { presence: { key: myId } } });
   channel = mine;
   let syncs = 0;
@@ -194,15 +200,26 @@ function connect() {
 
 // Leave the room: friends see you float off as a ghost, and theirs float off here.
 // Your own chibi and the agent NPCs carry on as before.
-function disconnect() {
+// Without a goodbye, friends would think your laptop went to sleep. The server passes news on in batches, a few
+// seconds apart, and hanging up too soon would cancel it, so stay on the line a bit. Resolves once that's over.
+async function disconnect() {
   if (!channel) return;
-  const leaving = channel;
+  const [leaving, line, tell] = [channel, client, connected && goodbye];
   channel = null;
+  client = null; // going back online meanwhile gets a line of its own
   connected = false;
-  client.removeChannel(leaving);
   friends = new Map();
   render();
+  if (tell) {
+    leaving.track({ box: tell });
+    await new Promise((resolve) => setTimeout(resolve, BYE_MS));
+  }
+  line.realtime.disconnect();
 }
+window.tomodachi?.onQuitting(async () => {
+  await disconnect();
+  window.tomodachi.saidGoodbye();
+});
 
 if (canConnect) {
   window.tomodachi.getGroup().then((saved) => {
@@ -245,7 +262,7 @@ async function publish() {
   const mine = channel;
   const latest = ++publishes;
   const { name, color, custom, activity, face, typing, since } = me;
-  const box = await window.tomodachi.seal(group.room, { name, color, custom, activity, face, typing, since });
+  const box = await window.tomodachi.seal(group.room, { name, color, custom, activity, face, typing, since, saysBye: true });
   if (box && channel === mine && latest === publishes) mine.track({ box });
 }
 

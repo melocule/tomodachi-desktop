@@ -9,7 +9,7 @@ they're doing mirrors what that friend is doing right now:
 | using an app (VS Code, Slack…) | sits at a laptop showing the app's icon                       |
 | in incognito                 | spins the laptop away (🕶️ on the lid), eyes darting, sweating   |
 | in a meeting (Zoom/Meet/Teams, or a calendar event) | laptop shows a fake Zoom grid of NPC chibis |
-| idle for 3+ min / screen locked | lies down and sleeps, breathing slowly                       |
+| idle for 3+ min / screen locked / laptop asleep | lies down and sleeps, breathing slowly                       |
 | doing nothing in particular  | wanders around                                                  |
 
 At the laptop, a dachi's arm only types while that friend is actually typing (and for a second after); otherwise
@@ -186,7 +186,8 @@ argument, e.g. `/path/to/scripts/claude-hook.sh thinking coco`. CoCo's CLI also 
 2. Open YouTube on laptop A → A's chibi sits down, a tiny YouTube video on the screen, on both laptops.
 3. Open an incognito window → the chibi panics and turns its laptop around.
 4. Join a Google Meet → fake Zoom grid with tiny NPC chibis.
-5. Quit the app on A → A's chibi vanishes from B's screen (Presence handles leave).
+5. Put laptop A to sleep → A's chibi stays on B's screen, asleep, for up to a day.
+6. Quit the app on A from its menu → A's chibi vanishes from B's screen.
 
 ## Next up
 

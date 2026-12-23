@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('tomodachi', {
   watchEdge: (on) => ipcRenderer.send('watch-edge', on), // tell me when the mouse comes to the bottom of the screen (true) and leaves (false)
   onEdge: (cb) => ipcRenderer.on('edge', (_e, near) => cb(near)),
   quit: () => ipcRenderer.send('quit'),
+  onQuitting: (cb) => ipcRenderer.on('quitting', () => cb()), // say goodbye, then call saidGoodbye
+  saidGoodbye: () => ipcRenderer.send('said-goodbye'),
   takeKeys: (on) => ipcRenderer.send('take-keys', on), // let the overlay be typed into, or stop
   editText: (action) => ipcRenderer.send('edit-text', action), // 'paste', 'copy', 'cut' or 'selectAll'
   askCamera: () => ipcRenderer.invoke('ask-camera'), // resolves to whether macOS allows it

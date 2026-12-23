@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS } = require('../renderer/friends.js');
+const { mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS, ASLEEP_MS } = require('../renderer/friends.js');
 
 const MIN = 60_000;
 const onPhone = { name: 'mika', phone: true, activity: { kind: 'phone', label: 'here, on their phone' } };
@@ -8,7 +8,7 @@ const leftPage = { ...onPhone, activity: { kind: 'distracted', label: 'distracte
 const onDesktop = { name: 'juno', activity: { kind: 'idle' } };
 const kind = (friends, id) => friends.get(id)?.activity.kind;
 
-test('a desktop friend who leaves the room is gone', () => {
+test('a desktop friend with an older app, which never says bye, is gone once out of the room', () => {
   const before = mergeFriends(new Map(), [['j', onDesktop]], 0);
   assert.equal(mergeFriends(before, [], MIN).size, 0);
 });
@@ -83,4 +83,40 @@ test('how long, in words', () => {
   assert.deepEqual([0, 0.9, 1, 59.9, 60, 61, 125, 1439, 1440, 3000].map(after),
     ['', '', '1 min', '59 min', '1 hr', '1 hr 1 min', '2 hr 5 min', '23 hr 59 min', '1 day', '2 days']);
   assert.equal(howLong(undefined, MIN), '');
+});
+
+const HOUR = 60 * MIN;
+const onLaptop = { name: 'juno', saysBye: true, activity: { kind: 'web', host: 'a.com', label: 'on a.com' }, typing: true };
+
+test('a friend whose laptop goes to sleep stays, asleep, until it wakes', () => {
+  let friends = mergeFriends(new Map(), [['j', onLaptop]], 0);
+  friends = mergeFriends(friends, [], HOUR); // no goodbye: the laptop just stopped
+  assert.deepEqual(friends.get('j').activity, { kind: 'away', label: 'asleep' });
+  assert.equal(friends.get('j').typing, false);
+  friends = ageFriends(friends, 9 * HOUR);
+  assert.equal(howLong(friends.get('j').since, 9 * HOUR), '8 hr');
+  friends = mergeFriends(friends, [['j', onLaptop]], 10 * HOUR);
+  assert.equal(kind(friends, 'j'), 'web');
+  assert.equal(friends.get('j').dropped, undefined);
+  assert.equal(friends.get('j').since, 10 * HOUR);
+});
+
+test('one already napping when its laptop goes to sleep has slept since then', () => {
+  let friends = mergeFriends(new Map(), [['j', { ...onLaptop, activity: { kind: 'away' }, since: HOUR }]], 2 * HOUR);
+  friends = mergeFriends(friends, [], 2 * HOUR);
+  assert.equal(friends.get('j').since, HOUR);
+});
+
+test('a desktop friend who quits goes at once, and stays gone', () => {
+  let friends = mergeFriends(new Map(), [['j', onLaptop]], 0);
+  friends = mergeFriends(friends, [['j', { ...onLaptop, activity: { kind: 'bye' } }]], MIN);
+  assert.equal(friends.size, 0);
+  assert.equal(mergeFriends(friends, [], 2 * MIN).size, 0);
+});
+
+test("a laptop that never wakes is dropped in the end, but one that's connected isn't, however long it's idle", () => {
+  const napping = { ...onLaptop, activity: { kind: 'away' }, since: 0 };
+  const friends = mergeFriends(mergeFriends(new Map(), [['gone', onLaptop], ['here', napping]], 0), [['here', napping]], 0);
+  assert.equal(ageFriends(friends, ASLEEP_MS - 1).size, 2);
+  assert.deepEqual([...ageFriends(friends, ASLEEP_MS).keys()], ['here']);
 });

@@ -13,6 +13,7 @@ const { edgeWatcher } = require('./edge');
 if (process.env.HIDDEN) app.setPath('userData', `${app.getPath('userData')}-${process.env.NAME || 'friend'}`);
 
 const POLL_MS = 3000;
+const QUIT_ANYWAY_MS = 12000; // if the page never says it's done saying goodbye
 const PHONE_URL = 'https://melocule.github.io/tomodachi-desktop/phone/'; // the page phones join on (phone/)
 const EDGE_MS = 100; // how often to look for the mouse at the screen's bottom edge, while dachi are hidden
 
@@ -161,7 +162,14 @@ app.whenReady().then(() => {
     if (agent) execFile('open', ['-a', agent.app]);
   });
 
-  ipcMain.on('quit', () => app.quit());
+  // From the menu: your dachi goes at once, and the page says goodbye to friends before the app really quits.
+  // Only then: any other way (npm run stop, or the computer shutting down), friends see it asleep.
+  ipcMain.on('quit', () => {
+    win.hide();
+    win.webContents.send('quitting');
+    setTimeout(() => app.quit(), QUIT_ANYWAY_MS);
+  });
+  ipcMain.on('said-goodbye', () => app.quit());
 
   ipcMain.on('set-ignore-mouse', (_e, ignore) => {
     win.setIgnoreMouseEvents(ignore, { forward: true });
@@ -200,8 +208,12 @@ app.whenReady().then(() => {
   ipcMain.handle('ask-camera', () => systemPreferences.askForMediaAccess('camera'));
 
   let locked = false;
+  let suspended = false;
   powerMonitor.on('lock-screen', () => { locked = true; });
   powerMonitor.on('unlock-screen', () => { locked = false; });
+  // Going to sleep: say so right away, while there's still a moment.
+  powerMonitor.on('suspend', () => { suspended = true; tick(); });
+  powerMonitor.on('resume', () => { suspended = false; });
 
   // App icons as small PNG data URLs, so friends see the real icon on your chibi's laptop.
   const icons = new Map();
@@ -218,7 +230,7 @@ app.whenReady().then(() => {
 
   let last = '';
   const tick = async () => {
-    const activity = locked ? { kind: 'away' } : await detect();
+    const activity = locked || suspended ? { kind: 'away' } : await detect();
     if (activity.path) activity.icon = await iconFor(activity.path);
     if (activity.kind === 'web' && activity.host) activity.icon = await siteIconFor(activity.host);
     delete activity.path; // never share where things live on your disk

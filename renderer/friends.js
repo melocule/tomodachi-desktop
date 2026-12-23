@@ -1,10 +1,15 @@
-// Who to show, from who's in the room. Mostly that's simply everyone in it, except friends on the phone
-// page (phone/). Once they leave the page, the phone soon cuts its connection, so they vanish from the
-// room. That isn't quitting: they're on their phone, looking at something else. So they stay on screen,
-// distracted, until they come back, they say "bye" (the page's Leave button), or it's been hours.
+// Who to show, from who's in the room. Mostly that's simply everyone in it, but some vanish from the room
+// without having quit, so they stay on screen until they come back, they say "bye", or it's been hours:
+// - Friends on the phone page (phone/). Once they leave the page, the phone soon cuts its connection. They're
+//   on their phone, looking at something else: distracted.
+// - Friends on a laptop that went to sleep: asleep too. (Older apps don't say "bye" when they quit, so
+//   theirs just go. `saysBye` is how an app tells us that it does.)
 const DISTRACTED_MS = 3 * 60 * 60 * 1000;
+const ASLEEP_MS = 24 * 60 * 60 * 1000;
 
 const distracted = (friend, since) => ({ ...friend, typing: false, since, activity: { kind: 'distracted', label: 'distracted' } });
+
+const asleep = (friend, since) => ({ ...friend, typing: false, since, dropped: true, activity: { kind: 'away', label: 'asleep' } });
 
 // When someone started what they're doing now. `before`: them as of a moment ago, if known.
 function sinceWhen(before, activity, now) {
@@ -31,9 +36,9 @@ function mergeFriends(before, opened, now) {
   for (const [id, friend] of opened) {
     if (!friend?.activity) continue; // not locked with our group's secret: not one of us
     here.add(id);
-    const { name, color, custom, activity, face, typing, phone } = friend;
+    const { name, color, custom, activity, face, typing, phone, saysBye } = friend;
     if (activity.kind === 'bye') continue;
-    const clean = { name, color, custom, activity, face, typing: typing === true, phone: phone === true };
+    const clean = { name, color, custom, activity, face, typing: typing === true, phone: phone === true, saysBye: saysBye === true };
     // They say when they started. If not (an older app, or a phone, which can't say when it was put away),
     // it's when we first heard. Their clock may be ahead of ours.
     const since = Number.isFinite(friend.since) ? Math.min(friend.since, now) : sinceWhen(before.get(id), activity, now);
@@ -41,17 +46,23 @@ function mergeFriends(before, opened, now) {
     friends.set(id, away ? distracted(clean, since) : { ...clean, since });
   }
   for (const [id, friend] of before) {
-    if (here.has(id) || !friend.phone) continue;
-    const since = friend.activity.kind === 'distracted' ? friend.since : now;
-    if (now - since < DISTRACTED_MS) friends.set(id, distracted(friend, since));
+    if (here.has(id)) continue;
+    const { kind } = friend.activity;
+    if (friend.phone) {
+      const since = kind === 'distracted' ? friend.since : now;
+      if (now - since < DISTRACTED_MS) friends.set(id, distracted(friend, since));
+    } else if (friend.saysBye) {
+      const since = kind === 'away' ? friend.since : now; // it was already napping
+      if (now - since < ASLEEP_MS) friends.set(id, asleep(friend, since));
+    }
   }
   return friends;
 }
 
-// Between news from the room: being distracted runs out after a few hours.
+// Between news from the room: being distracted runs out after a few hours, and so does being asleep.
 function ageFriends(friends, now) {
-  const here = [...friends].filter(([, f]) => f.activity.kind !== 'distracted');
+  const here = [...friends].filter(([, f]) => f.activity.kind !== 'distracted' && !f.dropped);
   return mergeFriends(friends, here, now);
 }
 
-if (typeof module !== 'undefined') module.exports = { mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS };
+if (typeof module !== 'undefined') module.exports = { mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS, ASLEEP_MS };
