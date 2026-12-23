@@ -41,7 +41,10 @@ function render() {
     const isNew = !guys.has(id);
     if (isNew) {
       const guy = new window.Guy(id, ground);
-      if (id === me.id) guy.makeMine();
+      if (id === me.id) {
+        guy.makeMine();
+        if (inElectron) setUpLook(guy, { onColor: setMyColor, onFace: setMyFace, askCamera: window.tomodachi.askCamera });
+      }
       guys.set(id, guy);
     }
     guys.get(id).update(person);
@@ -243,23 +246,25 @@ function setMyActivity(activity) {
   render();
 }
 
+// ---------- your own look (look.js) ----------
+function setMyFace(dataUrl) {
+  me.face = dataUrl;
+  localStorage.setItem(FACE_KEY, dataUrl);
+  publish();
+  render();
+}
+function setMyColor(color) {
+  me.color = color;
+  localStorage.setItem(COLOR_KEY, color);
+  corner.style.setProperty('--c', bodyColor(me.name, me.color));
+  publish();
+  render();
+}
+
 if (inElectron) {
   window.tomodachi.onActivity(setMyActivity);
   window.tomodachi.onTyping((typing) => {
     me.typing = typing;
-    publish();
-    render();
-  });
-  window.tomodachi.onFace((dataUrl) => {
-    me.face = dataUrl;
-    localStorage.setItem(FACE_KEY, dataUrl);
-    publish();
-    render();
-  });
-  window.tomodachi.onColor((color) => {
-    me.color = color;
-    localStorage.setItem(COLOR_KEY, color);
-    corner.style.setProperty('--c', bodyColor(me.name, me.color));
     publish();
     render();
   });

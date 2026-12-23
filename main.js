@@ -182,32 +182,8 @@ app.whenReady().then(() => {
     }, EDGE_MS);
   });
 
-  // Click your own dachi's face: pick its body color or take a photo for its face.
-  let lookWin = null;
-  let look = {};
-  ipcMain.on('open-look', (_e, now) => {
-    if (lookWin && !lookWin.isDestroyed()) return lookWin.focus();
-    look = now;
-    lookWin = new BrowserWindow({
-      width: 380,
-      height: 590,
-      resizable: false,
-      alwaysOnTop: true,
-      title: 'your dachi',
-      webPreferences: { preload: path.join(__dirname, 'preload.js') },
-    });
-    lookWin.loadFile(path.join(__dirname, 'renderer', 'camera.html'));
-  });
-  ipcMain.handle('look', () => look);
-  // Triggers macOS's one-time "allow camera?" prompt; the page can't open the camera without it.
+  // Triggers macOS's one-time "allow camera?" prompt; the page can't open the camera without it (look.js).
   ipcMain.handle('ask-camera', () => systemPreferences.askForMediaAccess('camera'));
-  ipcMain.on('save-color', (_e, color) => {
-    if (!win.isDestroyed()) win.webContents.send('color', color);
-  });
-  ipcMain.on('save-face', (_e, dataUrl) => {
-    if (!win.isDestroyed()) win.webContents.send('face', dataUrl);
-    if (lookWin && !lookWin.isDestroyed()) lookWin.close();
-  });
 
   let locked = false;
   powerMonitor.on('lock-screen', () => { locked = true; });

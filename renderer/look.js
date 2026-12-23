@@ -1,0 +1,224 @@
+// Changing how your own dachi looks, right where it stands. Hover its face and a camera opens above it,
+// with a dotted circle to line your face up in. Hover its body and it gets a dotted outline, with the
+// body colors beside it. Move away and they close, and the camera turns off.
+const LOOK_DWELL = 350; // ms the mouse has to stay before anything opens, so passing over doesn't
+const LOOK_GRACE = 500; // ms you can be off it before it closes: time to cross the gap
+const LOOK_GRACE_SNAPPED = 4000; // longer once there's a photo to lose
+const LOOK_GAP = 8; // px between a bubble and the dachi
+const LOOK_MARGIN = 8; // px kept clear at the screen's edges
+const PHOTO_SIZE = 96; // px; small enough (~5 KB) to ride along in every Presence update
+const GUIDE_SHARE = 0.8; // the dotted circle's share of the camera view's width (.look-guide in style.css)
+
+// Where a bubble goes. The camera: above the head, or beside it if there's no room. Colors: beside the
+// body, behind its back (away from the laptop) if there's room.
+function lookSpot(kind, { box, size, screen, facingLeft }) {
+  const clamp = (v, max) => Math.max(LOOK_MARGIN, Math.min(v, max - LOOK_MARGIN));
+  const above = box.top - LOOK_GAP - size.height;
+  if (kind === 'face' && above >= LOOK_MARGIN) {
+    return { left: clamp((box.left + box.right - size.width) / 2, screen.width - size.width), top: above };
+  }
+  const toLeft = box.left - LOOK_GAP - size.width;
+  const toRight = box.right + LOOK_GAP;
+  const fitsLeft = toLeft >= LOOK_MARGIN;
+  const fitsRight = toRight + size.width <= screen.width - LOOK_MARGIN;
+  const left = (facingLeft ? fitsRight || !fitsLeft : !fitsLeft) ? toRight : toLeft;
+  return { left, top: clamp((box.top + box.bottom - size.height) / 2, screen.height - size.height) };
+}
+
+// guy: your own. onColor and onFace get what you pick. askCamera: resolves to whether macOS allows it.
+function setUpLook(guy, { onColor, onFace, askCamera }) {
+  const { el } = guy;
+  let hovered = null; // 'face', 'body' or null: what the mouse is on
+  let open = null; // { kind, bubble, x, stream, snap, snapped } for the bubble that's showing
+  let opening = 0;
+  let closing = 0;
+  let mouse = ''; // where it last was on the screen
+
+  const canEdit = () => !held && !AWAY_MODES.has(guy.mode) && !['held', 'fall', 'run'].includes(guy.mode) && el.isConnected;
+  const partAt = (target) => (target.closest?.('.face-hit') ? 'face' : target.closest?.('.body .fill') ? 'body' : null);
+
+  // The dotted lines: around what the bubble is for, or else what the mouse is on.
+  function showLines() {
+    const part = open?.kind ?? (canEdit() ? hovered : null);
+    el.classList.toggle('look-face', part === 'face');
+    el.classList.toggle('look-body', part === 'body');
+    el.classList.toggle('editing', Boolean(open)); // stands still, without its name tag
+  }
+
+  function hover(part) {
+    if (part !== hovered) {
+      hovered = part;
+      clearTimeout(opening);
+      opening = 0;
+      showLines();
+    }
+    clearTimeout(closing);
+    if (!part && open) closing = setTimeout(close, open.snapped ? LOOK_GRACE_SNAPPED : LOOK_GRACE);
+  }
+  // Only a mouse you're moving opens anything: a dachi that walks under a resting one mustn't turn on
+  // your camera.
+  el.addEventListener('mousemove', (e) => {
+    const at = `${e.screenX},${e.screenY}`;
+    const moved = mouse && at !== mouse;
+    mouse = at;
+    const part = partAt(e.target);
+    hover(part);
+    if (moved && part && part !== open?.kind && !opening) {
+      opening = setTimeout(() => {
+        opening = 0;
+        show(part);
+      }, LOOK_DWELL);
+    }
+  });
+  document.addEventListener('mousemove', (e) => {
+    mouse = `${e.screenX},${e.screenY}`;
+  });
+  el.addEventListener('mouseleave', () => hover(null));
+  document.addEventListener('dachi-menu', close);
+  // Clicking the face takes the photo, or opens the camera without waiting.
+  document.addEventListener('face-click', () => {
+    if (open?.kind !== 'face') show('face');
+    else open.snap?.();
+  });
+
+  function show(kind) {
+    if (!canEdit()) return;
+    close();
+    const bubble = document.createElement('div');
+    bubble.className = `look-bubble look-${kind}-bubble`;
+    bubble.addEventListener('mouseenter', () => {
+      captureMouse(true);
+      clearTimeout(closing);
+    });
+    bubble.addEventListener('mouseleave', () => {
+      captureMouse(Boolean(held));
+      hover(null);
+    });
+    open = { kind, bubble, x: guy.x, check: setInterval(() => (!canEdit() || Math.abs(guy.x - open.x) > 2) && close(), 100) };
+    document.body.append(bubble);
+    if (kind === 'face') showCamera(open);
+    else showColors(open);
+    showLines();
+    placeBubble();
+  }
+
+  function placeBubble() {
+    if (!open) return;
+    const box = el.querySelector(open.kind === 'face' ? '.face-hit' : 'svg.body').getBoundingClientRect();
+    const torso = el.querySelector('.fill .torso').getBoundingClientRect();
+    const spot = lookSpot(open.kind, {
+      box: open.kind === 'face' ? box : { left: box.left, right: box.right, top: torso.top, bottom: torso.bottom },
+      size: { width: open.bubble.offsetWidth, height: open.bubble.offsetHeight },
+      screen: { width: window.innerWidth, height: window.innerHeight },
+      facingLeft: el.classList.contains('left'),
+    });
+    open.bubble.style.left = `${spot.left}px`;
+    open.bubble.style.top = `${spot.top}px`;
+  }
+
+  function close() {
+    clearTimeout(opening);
+    clearTimeout(closing);
+    opening = 0;
+    if (!open) return;
+    const { bubble, stream, check } = open;
+    const overBubble = bubble.matches(':hover');
+    open = null;
+    clearInterval(check);
+    stream?.getTracks().forEach((track) => track.stop()); // the camera's light goes off
+    bubble.remove();
+    showLines();
+    if (overBubble) captureMouse(false); // clicks go to what's behind again
+  }
+
+  // ---------- colors ----------
+  function showColors({ bubble }) {
+    const mark = () => {
+      for (const dot of bubble.children) dot.setAttribute('aria-pressed', String(dot.dataset.color === guy.color));
+    };
+    for (const [name, color] of Object.entries(COLORS)) {
+      const dot = document.createElement('button');
+      dot.dataset.color = color;
+      dot.setAttribute('aria-label', name);
+      dot.style.setProperty('--smartie', color);
+      dot.addEventListener('click', () => {
+        onColor(color);
+        mark();
+      });
+      bubble.append(dot);
+    }
+    mark();
+  }
+
+  // ---------- camera ----------
+  async function showCamera(mine) {
+    const { bubble } = mine;
+    bubble.innerHTML = `
+      <div class="look-view"><video autoplay playsinline muted></video><img alt="" hidden><div class="look-guide"></div></div>
+      <input type="range" aria-label="Zoom" min="1" max="2.5" step="0.05" value="1.2">
+      <div class="look-buttons">
+        <button class="yellow" data-do="snap" disabled>Snap</button>
+        <button class="orange" data-do="retake" hidden>Retake</button>
+        <button class="green" data-do="use" hidden>Use it</button>
+      </div>`;
+    const [video, img, zoom] = ['video', 'img', 'input'].map((tag) => bubble.querySelector(tag));
+    const button = (name) => bubble.querySelector(`[data-do=${name}]`);
+    const zoomed = () => (video.style.transform = `scaleX(-1) scale(${zoom.value})`); // mirrored, like a selfie camera
+    zoom.addEventListener('input', zoomed);
+    zoomed();
+
+    const snapped = (photo) => {
+      mine.snapped = photo;
+      img.hidden = !photo;
+      if (photo) img.src = photo;
+      button('snap').hidden = Boolean(photo);
+      zoom.style.visibility = photo ? 'hidden' : '';
+      button('retake').hidden = button('use').hidden = !photo;
+    };
+    button('snap').addEventListener('click', () => mine.snap());
+    button('retake').addEventListener('click', () => snapped(null));
+    button('use').addEventListener('click', () => {
+      onFace(mine.snapped);
+      close();
+    });
+
+    const fail = (what) => {
+      if (open !== mine) return;
+      bubble.innerHTML = '<p class="oops" role="status"></p>';
+      bubble.firstChild.textContent = `${what} Allow Electron in System Settings → Privacy & Security → Camera, then quit and reopen Tomodachi.`;
+      placeBubble();
+    };
+    try {
+      if (!(await askCamera())) return fail("macOS hasn't given Tomodachi camera access.");
+      if (open !== mine) return; // you've moved away since
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 640, facingMode: 'user' } });
+      if (open !== mine) return stream.getTracks().forEach((track) => track.stop());
+      mine.stream = stream;
+      video.srcObject = stream;
+      await video.play();
+    } catch (err) {
+      return fail(`Couldn't open the camera (${err.name}).`);
+    }
+    button('snap').disabled = false;
+    mine.snap = () => {
+      if (!mine.snapped) snapped(takePhoto(video, Number(zoom.value)));
+    };
+  }
+}
+
+// What's inside the dotted circle, as a small round picture (PNG keeps the corners see-through).
+function takePhoto(video, zoom) {
+  const { videoWidth: w, videoHeight: h } = video;
+  const side = (Math.min(w, h) / zoom) * GUIDE_SHARE;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = PHOTO_SIZE;
+  const ctx = canvas.getContext('2d');
+  ctx.arc(PHOTO_SIZE / 2, PHOTO_SIZE / 2, PHOTO_SIZE / 2, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.translate(PHOTO_SIZE, 0); // mirrored, so it matches what you saw
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
+  return canvas.toDataURL('image/png');
+}
+
+if (typeof module !== 'undefined') module.exports = { lookSpot };

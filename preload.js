@@ -8,14 +8,7 @@ contextBridge.exposeInMainWorld('tomodachi', {
   watchEdge: (on) => ipcRenderer.send('watch-edge', on), // tell me when the mouse comes to the bottom of the screen (true) and leaves (false)
   onEdge: (cb) => ipcRenderer.on('edge', (_e, near) => cb(near)),
   quit: () => ipcRenderer.send('quit'),
-  // The window for your dachi's color and photo (camera.html), which starts from how it looks now.
-  openLook: (look) => ipcRenderer.send('open-look', look), // { color, face }
-  getLook: () => ipcRenderer.invoke('look'),
-  saveColor: (color) => ipcRenderer.send('save-color', color),
-  onColor: (cb) => ipcRenderer.on('color', (_e, color) => cb(color)),
   askCamera: () => ipcRenderer.invoke('ask-camera'), // resolves to whether macOS allows it
-  saveFace: (dataUrl) => ipcRenderer.send('save-face', dataUrl),
-  onFace: (cb) => ipcRenderer.on('face', (_e, dataUrl) => cb(dataUrl)),
   onAgentStatus: (cb) => ipcRenderer.on('agent-status', (_e, id, state) => cb(id, state)),
   onAgentFront: (cb) => ipcRenderer.on('agent-front', (_e, id, front) => cb(id, front)),
   focusAgent: (id) => ipcRenderer.send('focus-agent', id),

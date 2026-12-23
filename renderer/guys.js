@@ -5,7 +5,7 @@
 // parts merge into one silhouette with a single outer outline.
 // Each part sits in its own "pose-*" group: poses.js moves and turns those groups for each state,
 // while animations (walking, typing, breathing, hopping) move the part inside, so the two add up.
-const PARTS = `
+const BODY_PARTS = `
   <g class="pose-leg-l"><rect class="leg leg-l" x="15" y="52" width="9" height="14" rx="4.5"/></g>
   <g class="pose-leg-r"><rect class="leg leg-r" x="26" y="52" width="9" height="14" rx="4.5"/></g>
   <!-- Stubby arms rooted at the body's center line (x=25), tilted up 8 degrees, level with the
@@ -15,7 +15,8 @@ const PARTS = `
   <!-- Torso: round on top (under the head), square at the bottom. Each side runs straight from the
        shoulder to a bottom corner sitting on its leg's outer edge (x=15 and x=35, y=58.5), so the line
        carries on down the leg to the foot; style.css keeps them joined while the legs move. -->
-  <g class="pose-torso"><path class="torso" d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L35 58.5 L15 58.5 Z"/></g>
+  <g class="pose-torso"><path class="torso" d="M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L35 58.5 L15 58.5 Z"/></g>`;
+const PARTS = `${BODY_PARTS}
   <g class="pose-head"><circle class="head" cx="25" cy="21" r="18"/></g>`;
 
 // Face settings, as percentages. Set PUPIL_WIDTH / EYE_SPACING in .env; tune live with ?tune=1.
@@ -68,6 +69,8 @@ function applyFace(root) {
 const CHIBI_SVG = `
 <svg class="body" viewBox="0 0 50 70"><g class="pose-body">
   <g class="outline">${PARTS}</g>
+  <!-- Between the two, so the fill hides all of it but the dots around the outside. -->
+  <g class="body-lines">${BODY_PARTS}</g>
   <g class="fill">${PARTS}</g>
   <g class="pose-torso"><g class="logo"></g></g>
   <g class="pose-arm"><g class="phone"><rect x="42" y="31.5" width="8.5" height="14" rx="2"/><rect class="phone-screen" x="43.6" y="33.3" width="5.3" height="10.4" rx="0.8"/></g></g>
@@ -364,7 +367,7 @@ class Guy {
     this.nextDecision = now + (RUN.walking / SPEED) * 1000 + 1500; // then a moment to catch its breath
   }
 
-  // Only your own dachi lets you change its color and photo when you click (rather than drag) its face.
+  // Only your own dachi lets you change its color and photo (look.js).
   makeMine() {
     this.el.classList.add('mine');
   }
@@ -439,7 +442,7 @@ class Guy {
     if (!this.press.moved) {
       if (AWAY_MODES.has(this.mode)) return; // peeking: the click that follows calls them back
       if (this.wantsClick()) this.answer();
-      else if (this.el.classList.contains('mine')) window.tomodachi?.openLook({ color: this.color, face: this.face });
+      else if (this.el.classList.contains('mine')) document.dispatchEvent(new CustomEvent('face-click')); // look.js
       return;
     }
     this.droppedAt = e.timeStamp;
@@ -570,7 +573,7 @@ class Guy {
     const changed = JSON.stringify(activity) !== JSON.stringify(this.activity);
     this.activity = activity;
     const label = activity.label || (activity.kind === 'away' ? 'away' : 'wandering around');
-    const hint = this.el.classList.contains('mine') && !this.face ? ' · click your face 📸' : '';
+    const hint = this.el.classList.contains('mine') && !this.face ? ' · hover over your face 📸' : '';
     this.el.querySelector('.tag').innerHTML = `<b>${escapeHtml(name)}</b> · ${escapeHtml(label)}${hint}`;
     if (changed || recolored) this.el.querySelector('.screen').innerHTML = screenFor(activity, color); // a meeting shows you too
     if (changed) {
@@ -667,8 +670,8 @@ class Guy {
     if (this.mode === 'walk') {
       const dx = this.target - this.x;
       const there = { x: this.target, depth: this.targetDepth };
-      // A dachi showing its tag stands still, so the tag stays put.
-      if (this.el.classList.contains('show-tag')) {
+      // A dachi showing its tag stands still, so the tag stays put. So does one you're changing the look of.
+      if (this.el.classList.contains('show-tag') || this.el.classList.contains('editing')) {
         this.el.classList.remove('walk');
       } else if (Math.hypot(dx, there.depth - this.depth) < 2) {
         if (USES_LAPTOP.has(kind)) this.setMode('sit');

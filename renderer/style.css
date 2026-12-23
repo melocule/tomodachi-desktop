@@ -605,10 +605,96 @@ body {
 .guy.mine .face-hit {
   cursor: pointer;
 }
-.guy.mine:not(.away):hover .face-hit {
+.guy.look-face .face-hit {
   stroke: #fff;
   stroke-width: 1.5;
   stroke-dasharray: 3 2;
+}
+/* The same dots around the body. Always there, just see-through, so they stay in step with its walk. */
+.body .body-lines {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3; /* half of it shows, inside the 2.2px outline */
+  stroke-dasharray: 3 2;
+  opacity: 0;
+}
+.guy.look-body .body-lines {
+  opacity: 1;
+}
+
+/* ---------- changing your dachi's look (look.js) ---------- */
+.guy.editing .tag {
+  opacity: 0;
+}
+.look-bubble {
+  position: fixed;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 3px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  font-size: 14px;
+  pointer-events: auto;
+}
+.look-face-bubble {
+  flex-direction: column;
+  width: 214px;
+}
+.look-bubble [hidden] {
+  display: none;
+}
+.look-body-bubble button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+}
+.look-body-bubble button[aria-pressed='true'] {
+  outline: 2.5px solid var(--line);
+  outline-offset: 2px;
+}
+.look-view {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--line);
+}
+.look-view video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The part that becomes the face: 80% of the view (GUIDE_SHARE in look.js), the rest darkened. */
+.look-guide,
+.look-view img {
+  position: absolute;
+  inset: 10%;
+  width: 80%;
+  height: 80%;
+  border-radius: 50%;
+}
+.look-guide {
+  outline: 3px dashed #fff;
+  box-shadow: 0 0 0 100px rgba(54, 51, 51, 0.6);
+}
+.look-bubble input {
+  width: 170px;
+  margin: 0;
+}
+.look-buttons {
+  display: flex;
+  gap: 8px;
+}
+.look-buttons button {
+  padding: 5px 16px;
+}
+.look-bubble p {
+  margin: 0;
 }
 .guy.sleep.has-face .photo {
   filter: grayscale(0.6) brightness(0.8);
