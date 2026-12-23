@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { NAPS, napMoment, napPose } = require('../renderer/nap');
+const { NAPS, napMoment, napPose, bedAt, bedFor } = require('../renderer/nap');
 
 // poses.js is a page script, so run it with just enough of a page.
 const page = { document: { createElement: () => ({}), head: { appendChild() {} } } };
@@ -45,4 +45,39 @@ test('nothing teleports partway through', () => {
       assert.ok(Math.abs(a.y - b.y) < 0.6 && Math.abs(a.angle - b.angle) < 1, `${move} jumps at ${t} ms`);
     }
   }
+});
+
+const WIDTH = 1200;
+const overlap = (a, b) => Math.min(bedAt(a)[1], bedAt(b)[1]) - Math.max(bedAt(a)[0], bedAt(b)[0]);
+
+test('with room around it, it sleeps right where it is', () => {
+  const me = { x: 500, depth: 0, left: false };
+  assert.deepEqual(bedFor(me, [], WIDTH), { x: 500, left: false });
+  assert.deepEqual(bedFor(me, [{ x: 800, depth: 0, left: false }], WIDTH), { x: 500, left: false });
+  // On the phone's floor, one further up the screen isn't in the way.
+  assert.deepEqual(bedFor(me, [{ x: 500, depth: 90, left: false }], WIDTH), { x: 500, left: false });
+});
+
+test('a crowd going to bed in the same place all find their own spot, on the screen', () => {
+  const asleep = [];
+  for (let i = 0; i < 10; i++) {
+    const me = { x: 20 + i * 5, depth: 0, left: i % 2 === 1 };
+    const bed = { ...bedFor(me, asleep, WIDTH), depth: 0 };
+    for (const other of asleep) assert.ok(overlap(bed, other) <= 0, `number ${i} lies on another`);
+    if (bed.x !== me.x) {
+      assert.equal(bed.left, bed.x < me.x, 'it faces the way it walked');
+      assert.ok(bedAt(bed)[0] >= 0 && bedAt(bed)[1] <= WIDTH, `number ${i} hangs off the screen`);
+    }
+    asleep.push(bed);
+  }
+});
+
+test('it picks the nearest free spot', () => {
+  const bed = bedFor({ x: 500, depth: 0, left: false }, [{ x: 480, depth: 0, left: false }], WIDTH);
+  assert.ok(Math.abs(bed.x - 500) < 90, `went all the way to ${bed.x}`);
+});
+
+test('with no room left, it just sleeps where it is', () => {
+  const others = [0, 60, 120, 180].map((x) => ({ x, depth: 0, left: false }));
+  assert.deepEqual(bedFor({ x: 90, depth: 0, left: false }, others, 200), { x: 90, left: false });
 });

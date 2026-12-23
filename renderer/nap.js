@@ -109,6 +109,38 @@ function napTorso(tuck) {
   return `M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L${right} ${top} C${right} ${58.5 - bend} ${right - bend} 58.5 ${right - r} 58.5 L${left + r} 58.5 C${left + bend} 58.5 ${left} ${58.5 - bend} ${left} ${top} Z`;
 }
 
+// ---------- finding a place to lie down ----------
+// The room a sleeping dachi takes up, in px on screen from its x. Its head is behind it.
+const BED = { right: [-54, 28], left: [53, 135] };
+const BED_GAP = 6; // px left between two sleepers
+const BED_DEPTH = 60; // px up the screen (on a floor seen from above) that a sleeper takes up
+
+const bedAt = ({ x, left }) => (left ? BED.left : BED.right).map((edge) => x + edge);
+
+// The nearest place for `me` ({ x, depth, left }) to sleep without lying on any of `others` (the same,
+// for each one asleep or on its way to bed), on a screen this wide: { x, left }. It faces the way it
+// walks there. If there's no room anywhere, it stays where it is.
+function bedFor(me, others, width) {
+  const beds = others.filter((other) => Math.abs(other.depth - me.depth) < BED_DEPTH).map(bedAt);
+  const free = (spot) => {
+    const [from, to] = bedAt(spot);
+    return beds.every(([a, b]) => to <= a || from >= b);
+  };
+  const here = { x: me.x, left: me.left };
+  if (free(here)) return here;
+  const spots = [];
+  for (const left of [true, false]) {
+    const [from, to] = left ? BED.left : BED.right;
+    // Right beside each sleeper, or just past it.
+    for (const [a, b] of beds) for (const x of [a - BED_GAP - to, b + BED_GAP - from]) spots.push({ x, left });
+  }
+  const fits = spots.filter((spot) => {
+    const [from, to] = bedAt(spot);
+    return from >= 0 && to <= width && spot.x >= 0 && spot.x <= width - 60 && spot.left === spot.x < me.x && free(spot);
+  });
+  return fits.reduce((best, spot) => (!best || Math.abs(spot.x - me.x) < Math.abs(best.x - me.x) ? spot : best), null) ?? here;
+}
+
 // ---------- drawing it ----------
 // Draws `move` on a dachi at `t` ms. Everything it sets is taken off again by clearNap.
 function drawNap(el, move, t) {
@@ -164,4 +196,4 @@ function clearNap(el) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { NAPS, napMoment, napPose };
+if (typeof module !== 'undefined') module.exports = { NAPS, napMoment, napPose, bedAt, bedFor };

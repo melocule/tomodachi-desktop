@@ -288,6 +288,7 @@ class Guy {
     this.mode = 'walk';
     this.napClock = 0; // ms into falling asleep or waking up
     this.arrived = false; // whether it has decided what to do yet: one that's away when you first see it is already asleep
+    this.bed = null; // { x, left }: where it's walking to, to sleep
     this.nextDecision = 0;
     this.activity = { kind: 'idle' };
 
@@ -612,6 +613,25 @@ class Guy {
     this.el.classList.toggle('jump', Boolean(this.activity.done) && !busy);
   }
 
+  // Lie down here, or walk to the nearest place where it won't be on top of another sleeper.
+  goToBed(now) {
+    const spot = (guy) => ({ x: guy.x, depth: guy.depth, left: guy.el.classList.contains('left'), ...guy.bed });
+    const others = [...crowd].filter((guy) => guy !== this && (guy.mode === 'sleep' || guy.mode === 'doze' || (guy.bed && guy.mode === 'walk')));
+    const bed = bedFor(spot(this), others.map(spot), window.innerWidth);
+    const away = Math.abs(bed.x - this.x);
+    if (this.arrived && away >= 2) {
+      this.bed = bed; // so the next one to go to bed leaves it free
+      this.target = bed.x;
+      this.targetDepth = this.depth;
+      this.setMode('walk');
+      this.nextDecision = now + (away / SPEED) * 1000 + 300; // then look again: someone may have beaten it there
+      return;
+    }
+    this.x = bed.x;
+    this.el.classList.toggle('left', bed.left);
+    this.setMode(this.arrived ? 'doze' : 'sleep');
+  }
+
   // One step of falling asleep ('doze') or waking up ('rouse'): see nap.js.
   tickNap(now, dt) {
     this.napClock += dt * 1000;
@@ -683,9 +703,10 @@ class Guy {
     }
     const kind = this.activity.kind;
     if (now >= this.nextDecision) {
+      this.bed = null;
       if (kind === 'away') {
-        if (this.mode !== 'sleep') this.setMode(this.arrived ? 'doze' : 'sleep');
         this.nextDecision = now + 5000;
+        if (this.mode !== 'sleep') this.goToBed(now);
       } else if (kind === 'thinking') {
         this.setMode('think'); // stands still, hand on its cheek
         this.nextDecision = now + 5000;
