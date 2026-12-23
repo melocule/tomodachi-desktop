@@ -395,6 +395,7 @@ function enterRoom() {
   history.replaceState(demo ? { demo: true } : { group }, ''); // for the Back button (see below)
   startFocus();
   me.since = Date.now();
+  me.custom = demo ? '#c3b1f7' : undefined; // lavender, unlike the pretend friends, so you can tell which flowers are yours
   tendGarden();
   render();
   keepAwake();
@@ -687,12 +688,12 @@ if (demo) {
   const minutesAgo = (n) => Date.now() - n * 60_000;
   friends = new Map([
     ['mika', { name: 'Mika', activity: { kind: 'web', host: 'youtube.com', label: 'watching YouTube' }, since: minutesAgo(47), typing: true }],
-    ['juno', { name: 'Juno', activity: { kind: 'meeting', label: 'in a meeting' }, since: minutesAgo(65) }],
+    ['juno', { name: 'Juno', color: '#b6e3c4', activity: { kind: 'meeting', label: 'in a meeting' }, since: minutesAgo(65) }],
     ['kai', { name: 'Kai', phone: true, activity: { kind: 'phone', label: 'here, on their phone' }, since: minutesAgo(12) }],
     ['nori', { name: 'Nori', phone: true, since: minutesAgo(8), activity: { kind: 'distracted', label: 'distracted' } }],
   ]);
   const pretend = (grown) => ({ ...newFlowers(Date.now()), grown });
-  flowers = pretend(4);
+  flowers = pretend(6);
   rememberFriends([
     ['kai', { ...friends.get('kai'), flowers: pretend(7) }],
     ['nori', { ...friends.get('nori'), flowers: pretend(3) }],
