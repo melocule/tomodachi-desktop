@@ -2,14 +2,16 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>take your dachi face</title>
+    <title>your dachi</title>
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream:"
     />
     <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="style.css" />
     <style>
       body {
+        pointer-events: auto; /* style.css is written for the see-through overlay */
         margin: 0;
         height: 100vh;
         display: flex;
@@ -25,6 +27,7 @@
         margin: 0;
       }
       .stage {
+        flex: none;
         position: relative;
         width: 300px;
         height: 300px;
@@ -32,6 +35,32 @@
         overflow: hidden;
         background: var(--line);
         outline: 3px solid var(--line);
+      }
+      /* Your dachi, large. */
+      .stage.still {
+        background: #fff;
+      }
+      .stage .guy {
+        left: 42px;
+        bottom: 22px;
+        transform: scale(3.6);
+      }
+      .stage .guy * {
+        pointer-events: none;
+      }
+      .colors {
+        display: flex;
+        gap: 12px;
+      }
+      .colors button {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: 50%;
+      }
+      .colors button[aria-checked='true'] {
+        outline: 3px solid var(--line);
+        outline-offset: 3px;
       }
       video,
       #shot {
@@ -86,19 +115,27 @@
     </style>
   </head>
   <body>
-    <h1>📸 Fit your face in the circle</h1>
-    <div class="stage">
-      <video id="video" autoplay playsinline muted></video>
+    <h1 id="title">Your dachi</h1>
+    <div class="stage still" id="stage">
+      <div class="guy" id="dachi"></div>
+      <video id="video" autoplay playsinline muted hidden></video>
       <img id="shot" alt="" />
-      <div class="guide" id="guide"></div>
+      <div class="guide" id="guide" hidden></div>
     </div>
-    <label id="zoomRow">Zoom <input id="zoom" type="range" min="1" max="2.5" step="0.05" value="1.2" /></label>
+    <div class="colors" id="colors" role="radiogroup" aria-label="Body color"></div>
+    <label id="zoom-row" hidden>Zoom <input id="zoom" type="range" min="1" max="2.5" step="0.05" value="1.2" /></label>
     <div id="error" class="oops" hidden></div>
     <div class="buttons">
-      <button id="snap" class="yellow">Snap</button>
+      <button id="take" class="yellow">Take a photo</button>
+      <button id="done" class="green">Done</button>
+      <button id="snap" class="yellow" hidden>Snap</button>
       <button id="retake" class="orange" hidden>Retake</button>
       <button id="use" class="green" hidden>Use this face</button>
     </div>
+    <script src="poses.js"></script>
+    <script src="floor.js"></script>
+    <script src="colors.js"></script>
+    <script src="guys.js"></script>
     <script src="camera.js"></script>
   </body>
 </html>

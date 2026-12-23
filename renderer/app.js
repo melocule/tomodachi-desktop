@@ -11,6 +11,9 @@ const me = {
 // Saved per name, so a second test copy on the same laptop keeps its own face.
 const FACE_KEY = `face:${me.name}`;
 me.face = localStorage.getItem(FACE_KEY) || '';
+// The body color you picked; until you do, COLOR from .env or one that goes with your name.
+const COLOR_KEY = `color:${me.name}`;
+me.color = localStorage.getItem(COLOR_KEY) || me.color;
 let group = null; // { room, me } once you're in one: its channel, and your id there
 const supabaseUrl = params.get('supabaseUrl');
 const supabaseKey = params.get('supabaseKey');
@@ -250,6 +253,13 @@ if (inElectron) {
   window.tomodachi.onFace((dataUrl) => {
     me.face = dataUrl;
     localStorage.setItem(FACE_KEY, dataUrl);
+    publish();
+    render();
+  });
+  window.tomodachi.onColor((color) => {
+    me.color = color;
+    localStorage.setItem(COLOR_KEY, color);
+    corner.style.setProperty('--c', bodyColor(me.name, me.color));
     publish();
     render();
   });

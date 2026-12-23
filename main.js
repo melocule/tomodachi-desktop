@@ -182,24 +182,31 @@ app.whenReady().then(() => {
     }, EDGE_MS);
   });
 
-  let cameraWin = null;
-  ipcMain.on('open-camera', async () => {
-    if (cameraWin && !cameraWin.isDestroyed()) return cameraWin.focus();
-    // Triggers macOS's one-time "allow camera?" prompt; the page can't open the camera without it.
-    const allowed = await systemPreferences.askForMediaAccess('camera');
-    cameraWin = new BrowserWindow({
+  // Click your own dachi's face: pick its body color or take a photo for its face.
+  let lookWin = null;
+  let look = {};
+  ipcMain.on('open-look', (_e, now) => {
+    if (lookWin && !lookWin.isDestroyed()) return lookWin.focus();
+    look = now;
+    lookWin = new BrowserWindow({
       width: 380,
-      height: 530,
+      height: 590,
       resizable: false,
       alwaysOnTop: true,
-      title: 'take your dachi face',
+      title: 'your dachi',
       webPreferences: { preload: path.join(__dirname, 'preload.js') },
     });
-    cameraWin.loadFile(path.join(__dirname, 'renderer', 'camera.html'), { query: { allowed: String(allowed) } });
+    lookWin.loadFile(path.join(__dirname, 'renderer', 'camera.html'));
+  });
+  ipcMain.handle('look', () => look);
+  // Triggers macOS's one-time "allow camera?" prompt; the page can't open the camera without it.
+  ipcMain.handle('ask-camera', () => systemPreferences.askForMediaAccess('camera'));
+  ipcMain.on('save-color', (_e, color) => {
+    if (!win.isDestroyed()) win.webContents.send('color', color);
   });
   ipcMain.on('save-face', (_e, dataUrl) => {
     if (!win.isDestroyed()) win.webContents.send('face', dataUrl);
-    if (cameraWin && !cameraWin.isDestroyed()) cameraWin.close();
+    if (lookWin && !lookWin.isDestroyed()) lookWin.close();
   });
 
   let locked = false;

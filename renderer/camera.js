@@ -1,3 +1,4 @@
+// Your dachi's look: a body color, picked from the palette and used right away, and a photo for its face.
 // Selfie → small circular face image → sent back to the overlay.
 const OUT_SIZE = 96; // px; small enough (~4 KB) to ride along in every Presence update
 const GUIDE_FRACTION = 220 / 300; // the circle guide's share of the preview's width
@@ -18,24 +19,80 @@ function applyZoom() {
 zoom.addEventListener('input', applyZoom);
 applyZoom();
 
+// ---------- how it looks now, and its color ----------
+const dachi = document.getElementById('dachi');
+const colors = document.getElementById('colors');
+const takeBtn = document.getElementById('take');
+dachi.innerHTML = `<div class="rig">${CHIBI_SVG.replaceAll('__N__', 'look')}</div>`;
+applyFace(dachi);
+
+function showColor(color) {
+  dachi.style.setProperty('--c', color);
+  for (const dot of colors.children) {
+    const on = dot.dataset.color === color;
+    dot.setAttribute('aria-checked', String(on));
+    dot.tabIndex = on ? 0 : -1;
+  }
+}
+function pick(color) {
+  showColor(color);
+  window.tomodachi?.saveColor(color);
+}
+for (const [name, color] of Object.entries(COLORS)) {
+  const dot = document.createElement('button');
+  dot.dataset.color = color;
+  dot.title = name;
+  dot.setAttribute('role', 'radio');
+  dot.setAttribute('aria-label', name);
+  dot.style.setProperty('--smartie', color);
+  dot.addEventListener('click', () => pick(color));
+  colors.append(dot);
+}
+colors.addEventListener('keydown', (e) => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const dots = [...colors.children];
+  const next = dots.at((dots.indexOf(document.activeElement) + step) % dots.length);
+  next.focus();
+  pick(next.dataset.color);
+});
+showColor(PALETTE[0]);
+window.tomodachi?.getLook().then(({ color, face }) => {
+  showColor(color);
+  if (!face) return;
+  dachi.querySelector('.photo').setAttribute('href', face);
+  dachi.classList.add('has-face');
+  takeBtn.textContent = 'Change photo';
+});
+document.getElementById('done').addEventListener('click', () => window.close());
+
+// ---------- the photo ----------
 function showError(message) {
   errorEl.hidden = false;
   errorEl.textContent = message;
-  snapBtn.hidden = true;
 }
 
 const PERMISSION_HELP =
   'Allow Electron in System Settings → Privacy & Security → Camera, then quit and reopen Tomodachi.';
-if (new URLSearchParams(location.search).get('allowed') === 'false') {
-  showError(`macOS hasn't given Tomodachi camera access. ${PERMISSION_HELP}`);
-}
 
-navigator.mediaDevices
-  .getUserMedia({ video: { width: 640, height: 640, facingMode: 'user' } })
-  .then((stream) => {
-    video.srcObject = stream;
-  })
-  .catch((err) => showError(`Couldn't open the camera (${err.name}). ${PERMISSION_HELP}`));
+// The camera stays off until you ask for it.
+async function startCamera() {
+  takeBtn.disabled = true;
+  try {
+    if ((await window.tomodachi?.askCamera()) === false) {
+      return showError(`macOS hasn't given Tomodachi camera access. ${PERMISSION_HELP}`);
+    }
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 640, facingMode: 'user' } });
+  } catch (err) {
+    return showError(`Couldn't open the camera (${err.name}). ${PERMISSION_HELP}`);
+  }
+  document.getElementById('title').textContent = '📸 Fit your face in the circle';
+  document.getElementById('stage').classList.remove('still');
+  for (const id of ['dachi', 'colors', 'take', 'done']) document.getElementById(id).hidden = true;
+  for (const id of ['video', 'guide', 'zoom-row', 'snap']) document.getElementById(id).hidden = false;
+}
+takeBtn.addEventListener('click', startCamera);
 
 function snap() {
   const vw = video.videoWidth;

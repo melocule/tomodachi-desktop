@@ -198,17 +198,6 @@ function screenFor(activity, color) {
   }
 }
 
-// Chibi bodies only come in these colors. A COLOR from the palette is kept; anything else is
-// replaced by a palette color picked from the name, so every friend sees the same color for a person.
-const PALETTE = ['#b6e3c4', '#e0ee99', '#fbf39f', '#f6c7a7', '#fbb4c7'];
-function bodyColor(name, color) {
-  const wanted = String(color || '').toLowerCase();
-  if (PALETTE.includes(wanted)) return wanted;
-  let hash = 0;
-  for (const ch of String(name)) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
-  return PALETTE[hash % PALETTE.length];
-}
-
 const SPEED = 34; // px per second
 // Poked: it runs off a few body widths, slows down over another, and walks one more.
 const BODY_WIDTH = 49; // px on screen, across the head (or arm to arm)
@@ -375,7 +364,7 @@ class Guy {
     this.nextDecision = now + (RUN.walking / SPEED) * 1000 + 1500; // then a moment to catch its breath
   }
 
-  // Only your own chibi opens the camera when you click (rather than drag) its face.
+  // Only your own dachi lets you change its color and photo when you click (rather than drag) its face.
   makeMine() {
     this.el.classList.add('mine');
   }
@@ -450,7 +439,7 @@ class Guy {
     if (!this.press.moved) {
       if (AWAY_MODES.has(this.mode)) return; // peeking: the click that follows calls them back
       if (this.wantsClick()) this.answer();
-      else if (this.el.classList.contains('mine')) window.tomodachi?.openCamera();
+      else if (this.el.classList.contains('mine')) window.tomodachi?.openLook({ color: this.color, face: this.face });
       return;
     }
     this.droppedAt = e.timeStamp;
@@ -568,6 +557,8 @@ class Guy {
     }
     // NPCs (like Claude) keep their own color; people get one from the palette.
     const color = npc ? requested : bodyColor(name, requested);
+    const recolored = color !== this.color;
+    this.color = color;
     this.el.style.setProperty('--c', color);
     // Faces come from other people's apps: accept only an embedded image, never a URL to fetch.
     const safeFace = safeImage(face) ? face : '';
@@ -581,8 +572,8 @@ class Guy {
     const label = activity.label || (activity.kind === 'away' ? 'away' : 'wandering around');
     const hint = this.el.classList.contains('mine') && !this.face ? ' · click your face 📸' : '';
     this.el.querySelector('.tag').innerHTML = `<b>${escapeHtml(name)}</b> · ${escapeHtml(label)}${hint}`;
+    if (changed || recolored) this.el.querySelector('.screen').innerHTML = screenFor(activity, color); // a meeting shows you too
     if (changed) {
-      this.el.querySelector('.screen').innerHTML = screenFor(activity, color);
       this.el.classList.toggle('incognito', activity.kind === 'incognito');
       this.syncJump();
       this.el.classList.toggle('clickable', Boolean(activity.done || activity.nap));
