@@ -592,6 +592,81 @@ body {
 .guy.show-tag .tag {
   opacity: 1;
 }
+/* ---------- chatting (chat.js) ---------- */
+/* Waving: the raised arm comes from poses.js; the hand goes side to side about the shoulder. */
+.guy.wave .arm {
+  transform-origin: 32.5px 43px;
+  animation: wave-hi 0.2s ease-in-out infinite alternate;
+}
+@keyframes wave-hi {
+  from { rotate: 14deg; }
+  to { rotate: -14deg; }
+}
+.guy.glee {
+  animation: hop 0.7s 2;
+}
+.guy.chatting {
+  z-index: 2; /* in front of anyone standing by */
+}
+.guy.saying {
+  z-index: 3;
+}
+.guy.saying .tag {
+  opacity: 0; /* the bubble is where it would be */
+}
+.say {
+  position: absolute;
+  left: 30px;
+  bottom: 82px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border: 2px solid var(--line);
+  border-radius: 13px;
+  background: var(--paper);
+  color: var(--line);
+  transform-origin: 50% calc(100% + 6px);
+  translate: -50% 0;
+  animation: say-pop 0.22s ease-out;
+}
+.say::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5.5px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--line);
+  border-width: 0 2px 2px 0;
+  background: var(--paper);
+  transform: translateX(-50%) rotate(45deg);
+}
+.say > * {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.say svg {
+  overflow: visible;
+}
+.say svg[viewBox='0 0 24 24'] {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.say .tile {
+  display: grid;
+  place-items: center;
+  font-family: ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif;
+  text-transform: none;
+}
+@keyframes say-pop {
+  from { scale: 0; }
+  70% { scale: 1.1; }
+}
 /* selfie face: the photo fills the whole head, up to its outline */
 .body .photo {
   display: none;

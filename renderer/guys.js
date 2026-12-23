@@ -266,10 +266,12 @@ function toGround(e, el) {
 const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting']);
 
 let guyCount = 0;
+const crowd = new Set(); // every dachi on screen (not ghosts), for finding who's nearby
 
 class Guy {
   constructor(id, ground) {
     this.id = id;
+    crowd.add(this);
     this.el = document.createElement('div');
     this.el.className = 'guy walk';
     this.el.innerHTML = `
@@ -553,6 +555,7 @@ class Guy {
 
   update({ name, color: requested, activity, face, npc, typing, logo }) {
     this.el.classList.toggle('typing', Boolean(typing));
+    this.npc = Boolean(npc);
     const badge = LOGOS[logo] || '';
     if (badge !== this.badge) {
       this.badge = badge;
@@ -620,8 +623,16 @@ class Guy {
     }
     if (this.mode === 'held' || this.mode === 'fall') {
       if (this.mode === 'fall') {
-        if (this.fall(dt)) this.land(now);
+        if (this.fall(dt)) {
+          this.land(now);
+          chatAfterDrop(this, crowd); // chat.js
+        }
       }
+      this.place();
+      return;
+    }
+    if (this.chat) {
+      this.chat.tick(this, now, dt);
       this.place();
       return;
     }
@@ -713,6 +724,7 @@ class Guy {
 
   // Leaving (their app quit): a pale ghost with X eyes floats up and fades, then it's gone.
   ghost() {
+    crowd.delete(this);
     if (held === this) {
       held = null;
       document.documentElement.classList.remove('dragging');
@@ -730,6 +742,7 @@ class Guy {
   }
 
   remove() {
+    crowd.delete(this);
     this.el.remove();
   }
 }

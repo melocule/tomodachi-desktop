@@ -42,8 +42,9 @@ const LAYOUT = {
   distracted: { left: 410 },
   hopping: { left: 490 },
   held: { left: 555, lift: 14 },
+  waving: { left: 630 },
 };
-const STAGE_WIDTH = 645;
+const STAGE_WIDTH = 720;
 
 const dachi = {};
 for (const state of STATES) {

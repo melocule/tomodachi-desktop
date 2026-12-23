@@ -20,6 +20,11 @@ the face to open a camera above it and take a selfie, or over the body to pick i
 that's open. The selfie's cropped to a circle and becomes your dachi's face on every friend's screen (sent as a ~5 KB image
 alongside your activity, and saved on your computer so it survives restarts).
 
+**Drop a dachi right by another** (touching it, or up to a body's width in front of it) and it walks up, waves, and
+they chat in picture bubbles: about what they're each up to, or the weather, or lunch. The more a pair chats, the
+better friends they become. It's only on your screen; your friends don't see it. One that's asleep or in a meeting
+is soon left in peace, and one that needs you doesn't chat at all.
+
 **Right-click any dachi** for the menu:
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on
