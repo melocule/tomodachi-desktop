@@ -62,9 +62,15 @@ button {
   margin: 0 0 12px;
 }
 button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
-/* A round button with a picture, until a tap makes it ask in words. */
+/* Just a faint picture, until a tap makes it ask in words, in red. */
 #leave { min-width: 44px; }
-#leave:not(.asking) { padding: 0; }
+#leave:not(.asking) {
+  padding: 0;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  opacity: 0.55;
+}
 #leave svg {
   display: block;
   width: 22px;

@@ -474,6 +474,7 @@ let leaving = null;
 function askToLeave(asking) {
   const button = $('leave');
   button.classList.toggle('asking', asking);
+  button.classList.toggle('red', asking);
   button.querySelector('svg').toggleAttribute('hidden', asking);
   button.querySelector('span').hidden = !asking;
   button.setAttribute('aria-label', asking ? 'Really leave?' : 'Leave group');
