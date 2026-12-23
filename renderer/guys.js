@@ -267,6 +267,7 @@ function toGround(e, el) {
 const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting']);
 
 let guyCount = 0;
+const HELLO_NEAR = 130; // px from someone it's come to say hello to, they stop and turn to it
 const crowd = new Set(); // every dachi on screen (not ghosts), for finding who's nearby
 
 class Guy {
@@ -289,6 +290,8 @@ class Guy {
     this.napClock = 0; // ms into falling asleep or waking up
     this.arrived = false; // whether it has decided what to do yet: one that's away when you first see it is already asleep
     this.goodbye = null; // { pair, since }: who it just talked to, and when that ended (chat.js)
+    this.seat = null; // { x, left, laptop, depth, friend }: where it's going to sit or stand (friendship.js)
+    this.errand = null; // { to, both }: who it's walking over to, to say hello
     this.bed = null; // { x, left }: where it's walking to, to sleep
     this.nextDecision = 0;
     this.activity = { kind: 'idle' };
@@ -595,7 +598,8 @@ class Guy {
   setMode(mode) {
     if (NAPS[this.mode]) clearNap(this.el); // done, or cut short: picked up, poked, hiding
     this.napClock = 0;
-    if (mode === 'held' || AWAY_MODES.has(mode)) this.goodbye = null;
+    if (mode === 'held' || AWAY_MODES.has(mode)) this.goodbye = this.errand = null;
+    if (mode !== 'walk' && mode !== 'sit') this.seat = null;
     this.mode = mode;
     this.el.classList.toggle('walk', mode === 'walk' || mode === 'run'); // running is walking, but more so
     this.el.classList.toggle('run', mode === 'run');
@@ -617,6 +621,7 @@ class Guy {
 
   // Lie down here, or walk to the nearest place where it won't be on top of another sleeper.
   goToBed(now) {
+    this.seat = null;
     const spot = (guy) => ({ x: guy.x, depth: guy.depth, left: guy.el.classList.contains('left'), ...guy.bed });
     const others = [...crowd].filter((guy) => guy !== this && (guy.mode === 'sleep' || guy.mode === 'doze' || (guy.bed && guy.mode === 'walk')));
     const bed = bedFor(spot(this), others.map(spot), window.innerWidth);
@@ -662,8 +667,12 @@ class Guy {
       [this.target, this.targetDepth] = [spot.x, spot.depth];
       return;
     }
-    this.target = 20 + Math.random() * max;
-    if (floorRange) this.targetDepth = near + Math.random() * (far - near);
+    // Anywhere, but not right in front of someone if a few tries find better.
+    for (let tries = 0; tries < 8; tries++) {
+      this.target = 20 + Math.random() * max;
+      if (floorRange) this.targetDepth = near + Math.random() * (far - near);
+      if (clearToStand(this, { x: this.target, depth: this.targetDepth })) break;
+    }
   }
 
   // The awkward goodbye (chat.js): who it's staying near after a chat and how far it can go, or null.
@@ -678,7 +687,63 @@ class Guy {
     return null;
   }
 
+  // Walk over to say hello. Whoever it's meeting carries on until it's nearly there, or comes too.
+  // Returns false if that's off: they're busy now, so another time.
+  tickErrand(now, dt) {
+    const { to, both } = this.errand;
+    if (!crowd.has(to) || !canGreet(this) || !canGreet(to)) {
+      this.errand = null;
+      this.nextDecision = now;
+      return false;
+    }
+    if (this.mode !== 'walk') this.setMode('walk');
+    this.seat = null;
+    if (Math.hypot(to.x - this.x, to.depth - this.depth) < HELLO_NEAR) {
+      this.errand = to.errand = null;
+      new Chat(this, to, chatSpot(this, placeOf(to), this.bounds()), { hello: true, both });
+      return true;
+    }
+    this.el.classList.toggle('walk', !this.el.classList.contains('show-tag')); // its tag is showing: hold still
+    if (this.el.classList.contains('show-tag')) return true;
+    ({ x: this.x, depth: this.depth } = stepToward(this, to, SPEED * dt));
+    if (Math.abs(to.x - this.x) >= 2) this.el.classList.toggle('left', to.x < this.x);
+    return true;
+  }
+
+  // Go and be next to someone, if it feels like it and there's a place. Returns whether it's going.
+  joinSomeone(now, stay) {
+    this.seat = null;
+    const seat = this.lingering(now) ? null : findCompany(this);
+    if (!seat) return false;
+    this.seat = seat;
+    this.target = seat.x;
+    this.targetDepth = seat.depth;
+    this.setMode('walk');
+    this.nextDecision = now + (Math.hypot(seat.x - this.x, seat.depth - this.depth) / SPEED) * 1000 + stay;
+    // One who's just standing about waits for them.
+    if (!USES_LAPTOP.has(seat.friend.activity.kind)) seat.friend.nextDecision = Math.max(seat.friend.nextDecision, this.nextDecision);
+    return true;
+  }
+
+  // Open the laptop, here or at the nearest place where it won't cover anyone.
+  sitDown() {
+    if (!this.seat?.laptop) {
+      const seat = ownSeat(this);
+      if (Math.hypot(seat.x - this.x, seat.depth - this.depth) >= 2) {
+        this.seat = seat;
+        this.target = seat.x;
+        this.targetDepth = seat.depth;
+        this.setMode('walk');
+        return;
+      }
+      this.el.classList.toggle('left', seat.left);
+    }
+    this.setMode('sit');
+    this.seat = null; // it's in it now
+  }
+
   tick(now, dt) {
+    tendFriendships(now);
     if (AWAY_MODES.has(this.mode)) {
       this.tickAway(now, dt);
       this.place();
@@ -723,6 +788,10 @@ class Guy {
       this.place();
       return;
     }
+    if (this.errand && this.tickErrand(now, dt)) {
+      this.place();
+      return;
+    }
     const kind = this.activity.kind;
     if (now >= this.nextDecision) {
       this.bed = null;
@@ -736,16 +805,21 @@ class Guy {
         this.setMode('distracted'); // stands still, looking at its phone
         this.nextDecision = now + 5000;
       } else if (USES_LAPTOP.has(kind)) {
-        // Mostly sit and use the laptop; now and then stretch the legs.
-        if (this.mode === 'sit' && Math.random() < 0.35) {
-          this.pickTarget(now);
-          this.setMode('walk');
-        } else if (this.mode !== 'walk') {
-          this.setMode('sit');
+        // Mostly sit and use the laptop, by someone or alone; now and then stretch the legs.
+        const stay = 12000 + Math.random() * 20000;
+        const sitting = this.mode === 'sit';
+        const onItsWay = this.mode === 'walk' && this.seat?.laptop; // to a seat: switching apps doesn't change its mind
+        if (onItsWay || (sitting && Math.random() >= restlessness(this))) {
+          this.nextDecision = now + stay;
+        } else if (!this.joinSomeone(now, stay)) {
+          if (sitting) this.pickTarget(now);
+          if (sitting) this.setMode('walk');
+          else if (this.mode !== 'walk') this.sitDown();
+          this.nextDecision = now + stay;
         }
-        this.nextDecision = now + 12000 + Math.random() * 20000;
       } else {
-        // Idle: wander, pause, wander.
+        // Idle: wander, pause, wander, or go and stand by someone.
+        if (this.arrived && this.joinSomeone(now, 20000 + Math.random() * 20000)) return this.place();
         this.pickTarget(now);
         this.setMode('walk');
         // Hanging around after a chat, it shuffles about more.
@@ -761,7 +835,8 @@ class Guy {
       if (this.el.classList.contains('show-tag') || this.el.classList.contains('editing')) {
         this.el.classList.remove('walk');
       } else if (Math.hypot(dx, there.depth - this.depth) < 2) {
-        if (USES_LAPTOP.has(kind)) this.setMode('sit');
+        if (this.seat && this.el.classList.contains('walk')) this.el.classList.toggle('left', this.seat.left);
+        if (USES_LAPTOP.has(kind)) this.sitDown();
         else {
           this.el.classList.remove('walk'); // stand still until the next decision
           const friend = this.lingering(now)?.friend;

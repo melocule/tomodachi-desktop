@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { chatPartner, chatSpot, chatScript, bondLevel, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART } = require('../renderer/chat.js');
+const { chatPartner, chatSpot, chatScript, helloScript, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART } = require('../renderer/chat.js');
 
 const at = (x, more = {}) => ({ x, depth: 0, left: false, free: true, ...more });
 
@@ -81,8 +81,13 @@ test('on the same site they get excited; best friends end with hearts', () => {
   assert.deepEqual(lines.slice(-2).map((l) => l.say), [['heart'], ['heart']]);
 });
 
-test('more chats, closer friends', () => {
-  assert.deepEqual([0, 1, 2, 5, 6, 50].map(bondLevel), [0, 0, 1, 1, 2, 2]);
+test('a hello never gives away what someone does in private', () => {
+  const secret = doing('incognito', { app: 'Chrome' });
+  for (const b of [secret, youtube, doing('idle')]) {
+    const lines = helloScript(youtube, b);
+    assert.ok(lines.length >= 3);
+    for (const { say } of lines) for (const p of say) assert.ok(p in CHAT_ICONS || (p === b.activity && b !== secret), String(p));
+  }
 });
 
 const room = { left: 20, right: 1300, near: 0, far: 0 };

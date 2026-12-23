@@ -32,6 +32,7 @@ let meHidden = Boolean(localStorage.getItem(HIDDEN_KEY));
 let peeking = false; // hidden dachi are looking over the bottom edge, because your mouse is there
 const myColor = () => bodyColor(me.name, me.color, me.custom);
 const guys = new Map(); // id -> Guy
+setUpFriendships({ self: me.id, kept: () => !demo });
 let friends = new Map(); // id -> { name, color, activity }
 const bots = new Map();
 const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
@@ -214,6 +215,7 @@ if (canConnect) {
     disconnect();
     if (group) localStorage.removeItem(offlineKey());
     group = next;
+    if (group) joinedRoom(); // friendship.js: you're the new one there
     if (group) localStorage.removeItem(offlineKey());
     connect();
     render();

@@ -26,6 +26,10 @@ better friends they become. It's only on your screen; your friends don't see it.
 is soon left in peace, and one that needs you doesn't chat at all. Afterwards comes the
 awkward goodbye: the two hang around each other, and only slowly drift apart.
 
+**Dachi make friends.** The ones you bring together often grow close, and choose to work side by side. They also
+take breaks from each other, look out for whoever's been alone longest, and go over once to say hello to anyone
+new. This is only on your screen, and never sent to anyone.
+
 **Right-click any dachi** for the menu:
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on

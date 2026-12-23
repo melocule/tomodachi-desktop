@@ -51,6 +51,8 @@ let garden = (!demo && load('phone:garden')) || {}; // what this phone last hear
 // ---------- what's on screen ----------
 const ground = $('ground');
 const guys = new Map(); // id -> Guy
+const setUpFriends = () => window.setUpFriendships({ self: 'me', kept: () => !demo });
+setUpFriends();
 let connected = false;
 
 function show(section) {
@@ -416,6 +418,7 @@ $('join').addEventListener('submit', (e) => {
   if (group) sayGoodbye(); // to the one you're leaving
   group = secret ? makeGroup(secret) : newGroup();
   save('phone:group', group);
+  window.joinedRoom(); // friendship.js: you're the new one there
   forgetFriends();
   save('phone:invited', null);
   enterRoom();
@@ -523,6 +526,7 @@ $('leave').addEventListener('click', () => {
 function leaveDemo() {
   if (group) return location.assign(location.pathname); // back to your real friends
   demo = false;
+  setUpFriends(); // your real ones
   history.replaceState(null, '', location.pathname);
   friends = new Map();
   garden = load('phone:garden') || {};

@@ -41,9 +41,6 @@ function chatSpot(dropped, partner, { left, right }) {
   return Math.min(Math.max(dropped.x, left), right);
 }
 
-// How well two get along, from how many chats they've had: 0 just met, 1 friends, 2 best friends.
-const bondLevel = (chats) => (chats >= 6 ? 2 : chats >= 2 ? 1 : 0);
-
 // The awkward goodbye: after a chat they hang around each other. How far apart they can be starts small and
 // grows, slower than they walk, until it's the whole screen and they're free to go anywhere.
 const GOODBYE_START = 160; // px between them, at most, when the chat ends
@@ -126,11 +123,20 @@ function chatScript(a, b, { level = 0, hour = 12, random = Math.random } = {}) {
   return [...nothings[Math.floor(random() * nothings.length)], ...ending];
 }
 
+// Saying hello to someone new: 0 is whoever came over.
+function helloScript(a, b) {
+  return [
+    { who: 0, say: ['happy'] },
+    { who: 1, say: ['exclaim', 'happy'] },
+    showsWork(b.activity) ? { who: 1, say: [b.activity] } : { who: 0, say: ['sparkle'] },
+    { who: 0, say: ['laugh'], glee: true },
+  ];
+}
+
 // ---------- acting it out ----------
 const CHAT_REPLY = 900; // ms after the first wave that the other waves back
 const CHAT_WAVE = 1400; // ms a wave lasts
 const CHAT_BEAT = 1500; // ms per bubble
-const BONDS_KEY = 'chats'; // how many chats each pair has had, on this computer
 
 const face = (...features) => `<circle cx="12" cy="12" r="9" fill="var(--yellow)"/>${features.join('')}`;
 const dot = (x, y, r = 1.3) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
@@ -171,16 +177,6 @@ function chatPicture(picture) {
   return known ? screenFor(picture) : drawn(picture.kind === 'web' ? 'globe' : 'laptop');
 }
 
-// How many chats each pair has had.
-function readBonds() {
-  try {
-    return JSON.parse(localStorage.getItem(BONDS_KEY)) || {};
-  } catch {
-    return {};
-  }
-}
-const pairKey = (a, b) => JSON.stringify([a.id, b.id].sort());
-
 const canChat = (guy) =>
   !guy.chat && !guy.hidden && !guy.activity.done && ['walk', 'chat', 'sit', 'sleep', 'think', 'distracted'].includes(guy.mode);
 const placeOf = (guy) => ({
@@ -196,7 +192,9 @@ function chatAfterDrop(dropped, everyone) {
 }
 
 class Chat {
-  constructor(a, b, spot) {
+  // hello: they started it themselves, to meet. both: they walked up to each other.
+  constructor(a, b, spot, { hello = false, both = false } = {}) {
+    this.hello = hello;
     this.pair = [a, b];
     this.spot = { x: spot, depth: b.depth };
     this.asleep = b.mode === 'sleep';
@@ -210,11 +208,11 @@ class Chat {
       b.setMode('chat');
       b.el.classList.toggle('left', spot < b.x);
     }
-    const bonds = readBonds()[pairKey(a, b)] || 0;
-    const lines = chatScript(a, b, { level: bondLevel(bonds), hour: new Date().getHours() });
+    const lines = hello ? helloScript(a, b) : chatScript(a, b, { level: levelBetween(a, b), hour: new Date().getHours() });
     const steps = [{ at: 0, run: () => this.wave(a) }];
-    if (!this.asleep) steps.push({ at: CHAT_REPLY, run: () => this.wave(b) });
-    const talk = this.asleep ? CHAT_WAVE : CHAT_REPLY + CHAT_WAVE;
+    const reply = both ? 0 : CHAT_REPLY;
+    if (!this.asleep) steps.push({ at: reply, run: () => this.wave(b) });
+    const talk = this.asleep ? CHAT_WAVE : reply + CHAT_WAVE;
     lines.forEach((line, i) => steps.push({ at: talk + i * CHAT_BEAT, run: () => this.say(line) }));
     steps.push({ at: talk + lines.length * CHAT_BEAT, run: () => this.finish() });
     this.steps = steps;
@@ -266,10 +264,7 @@ class Chat {
   }
 
   finish() {
-    const bonds = readBonds();
-    const key = pairKey(...this.pair);
-    bonds[key] = (bonds[key] || 0) + 1;
-    localStorage.setItem(BONDS_KEY, JSON.stringify(bonds));
+    noteChat(...this.pair, this.hello);
     this.done = true;
   }
 
@@ -296,4 +291,4 @@ class Chat {
 }
 
 // Node's tests load the rules above.
-if (typeof module !== 'undefined') module.exports = { chatPartner, chatSpot, chatScript, bondLevel, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART };
+if (typeof module !== 'undefined') module.exports = { chatPartner, chatSpot, chatScript, helloScript, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART };
