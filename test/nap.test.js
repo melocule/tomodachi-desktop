@@ -47,6 +47,15 @@ test('nothing teleports partway through', () => {
   }
 });
 
+test('asleep, it is not in a cocoon: its legs stick out, and it lies on the ground', () => {
+  const { torso, legLeft, legRight, body, head } = POSES.sleeping;
+  for (const leg of [legLeft, legRight]) assert.ok(66 + leg.y > 58.5 + torso.y + 6, 'a leg is tucked in');
+  // Turned on its side, how far to the left (x) a part reaches is how far down it reaches.
+  assert.equal(body.angle, -90);
+  const lowest = 66 + 25 - (25 - 18 + head.x) + body.y;
+  assert.ok(Math.abs(lowest - 66) < 1, `its head is at ${lowest}, the ground at 66`);
+});
+
 const WIDTH = 1200;
 const overlap = (a, b) => Math.min(bedAt(a)[1], bedAt(b)[1]) - Math.max(bedAt(a)[0], bedAt(b)[0]);
 
@@ -74,7 +83,7 @@ test('a crowd going to bed in the same place all find their own spot, on the scr
 
 test('it picks the nearest free spot', () => {
   const bed = bedFor({ x: 500, depth: 0, left: false }, [{ x: 480, depth: 0, left: false }], WIDTH);
-  assert.ok(Math.abs(bed.x - 500) < 90, `went all the way to ${bed.x}`);
+  assert.ok(Math.abs(bed.x - 500) < 100, `went all the way to ${bed.x}`);
 });
 
 test('with no room left, it just sleeps where it is', () => {

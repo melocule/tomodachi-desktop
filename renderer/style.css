@@ -289,14 +289,8 @@ body {
   50% { transform: translateY(1.2px); }
 }
 
-/* sleeping (away): lying flat on its side, arms tucked in, eyes shut.
+/* sleeping (away): flat on its back, a hand on its front, eyes shut.
    Where each part goes (and the shut eyes' shape) comes from poses.js, which pose.html edits. */
-/* The torso's bottom rounds out into a semicircle (the legs are tucked up inside it, see poses.js).
-   The top half is the same as the awake torso in guys.js; below y=47 the sides give way to a half
-   circle the torso's full width across (13.5..36.5, so radius 11.5), reaching the same bottom (58.5). */
-.guy.sleep .torso {
-  d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L36.5 47 A11.5 11.5 0 0 1 13.5 47 Z');
-}
 /* Eyes shut: a flat line, level with where the lid's arch ends, instead of the arch and pupil. */
 .guy.sleep .pupils,
 .guy.sleep .eyelid {
@@ -311,39 +305,71 @@ body {
 .guy.sleep .shut-eye {
   display: inline;
 }
-/* Asleep: the torso breathes, swelling and settling back (eased both ways, so it tweens smoothly
-   instead of ticking). Lying down, the torso's left edge (x=13.5) is on the ground and its right
-   edge faces up, so it grows in width from that left edge: all of the swell goes up, like a chest
-   rising. The chest logo rides along. */
-.guy.sleep .torso,
-.guy.sleep .body .logo {
-  transform-box: view-box;
-  transform-origin: 13.5px 58.5px;
-  animation: breathe 3.6s ease-in-out infinite;
+/* Asleep: the chest rises a little and settles back. Lying down, the torso's right side faces up, so that's
+   the side that moves; the shoulder and the hip stay put, so the arm and leg stay joined. */
+.guy.sleep .torso {
+  animation: breathe 4.2s ease-in-out infinite;
 }
 @keyframes breathe {
   0%,
   100% {
-    transform: scale(1, 1);
+    d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 Q36 51 35 58.5 L15 58.5 L14 44 Z');
   }
   45% {
-    transform: scale(1.14, 1.03);
+    d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36.4 44 Q38.6 50 35 58.5 L15 58.5 L14 44 Z');
   }
 }
-/* The top arm is attached to the rising side, so it rides up and down with it, staying the same
-   size. At the shoulder (x=36.5, y=44.5) that scale moves the edge (36.5-13.5) x 0.14 = 3.2 out and
-   (58.5-44.5) x 0.03 = 0.4 along. */
-.guy.sleep .arm {
-  animation: breathe-arm 3.6s ease-in-out infinite;
+/* The arm lies over the front, its hand riding up and down with the breath. (arm-over: falling asleep, once
+   the arm is far enough round; see nap.js.) It starts right at the shoulder, so it needs longer lines
+   than the thinking pose's. */
+.guy:is(.sleep, .arm-over) .arm {
+  display: none;
 }
-@keyframes breathe-arm {
+.guy:is(.sleep, .arm-over) .arm-in-front {
+  display: inline;
+}
+.guy:is(.sleep, .arm-over) .arm-line {
+  d: path('M33.5 41.2 H40.2 A3.3 3.3 0 0 1 40.2 47.8 H33.5');
+}
+.guy:is(.sleep, .arm-over) .arm-fill {
+  d: path('M31.5 41.2 H40.2 A3.3 3.3 0 0 1 40.2 47.8 H31.5 Z');
+}
+.guy.sleep .arm-in-front path {
+  transform-box: view-box;
+  transform-origin: 32.5px 44.5px;
+  animation: hand-rising 4.2s ease-in-out infinite;
+}
+@keyframes hand-rising {
   0%,
   100% {
-    transform: translate(0, 0);
+    transform: none;
   }
   45% {
-    transform: translate(3.2px, -0.4px);
+    transform: rotate(-4deg);
   }
+}
+/* A snore bubble: it fills, wobbles as the breath goes out, and pops. */
+.snore {
+  display: none;
+  fill: #cfeaff;
+  fill-opacity: 0.85;
+  stroke: var(--line);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.guy.sleep .snore {
+  display: inline;
+  transform-box: fill-box;
+  transform-origin: 0% 15%; /* where it comes out: between and under the eyes */
+  animation: snore 4.2s ease-in-out infinite;
+}
+@keyframes snore {
+  0%, 8% { transform: scale(0); opacity: 1; }
+  50% { transform: scale(1); }
+  62% { transform: scale(0.82); }
+  84% { transform: scale(1.15); opacity: 1; }
+  86% { transform: scale(1.4); opacity: 0; }
+  100% { transform: scale(0); opacity: 0; }
 }
 
 /* thinking (an agent at work): standing still. The tilted head and the hand on its cheek come from

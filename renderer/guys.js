@@ -81,6 +81,7 @@ const CHIBI_SVG = `
     <image class="photo" x="6.7" y="2.7" width="36.6" height="36.6"/>
     <circle class="photo-line" cx="25" cy="21" r="19.1"/>
     <circle class="face-hit" cx="25" cy="21" r="18" fill="transparent"/>
+    <circle class="snore" cx="30" cy="35" r="5.5"/>
     <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
     <path class="alert-mark" d="M25 -17 L25 -9 M25 -4 L25 -3.9"/>
   </g>

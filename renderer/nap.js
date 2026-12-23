@@ -4,8 +4,7 @@
 //
 // A move is a set of tracks, each a list of [time in ms, value, easing into it]:
 //   lie        how far it has tipped over backwards, in degrees (90 is lying down)
-//   tuck       0 legs out .. 1 legs pulled up inside the torso, its bottom rounded
-//   settle     0 head and arms where they are standing .. 1 where they are asleep
+//   settle     0 head, arms and legs where they are standing .. 1 where they are asleep
 //   lids       0 eyes open .. 1 shut
 //   arm        extra turn of the front arm (- raises it)
 //   wide/tall  squash and stretch, from the ground up
@@ -15,7 +14,6 @@ const NAPS = {
     lids: [[250, 0], [550, 0.6, 'inOut'], [700, 0.35, 'inOut'], [950, 1, 'inOut']],
     lie: [[450, 0], [850, -6, 'inOut'], [1350, 90, 'fall'], [1470, 80, 'out'], [1590, 90, 'in']],
     settle: [[1150, 0], [1590, 1, 'inOut']],
-    tuck: [[1250, 0], [1590, 1, 'inOut']],
     arm: [[1350, 0], [1450, -35, 'out'], [1650, 0, 'inOut']],
     wide: [[1350, 1], [1400, 1.08, 'out'], [1500, 1, 'inOut'], [1590, 1], [1640, 1.04, 'out'], [1750, 1, 'inOut']],
     tall: [[1350, 1], [1400, 0.86, 'out'], [1500, 1, 'inOut'], [1590, 1], [1640, 0.94, 'out'], [1750, 1, 'inOut']],
@@ -27,7 +25,6 @@ const NAPS = {
     wide: [[80, 1], [160, 0.96, 'out'], [380, 1.08, 'inOut'], [520, 1, 'inOut']],
     lie: [[380, 90], [720, -12, 'inOut'], [920, 6, 'inOut'], [1100, -2, 'inOut'], [1250, 0, 'inOut']],
     settle: [[380, 1], [680, 0, 'inOut']],
-    tuck: [[380, 1], [640, 0, 'inOut']],
     arm: [[0, 0]],
   },
 };
@@ -60,16 +57,15 @@ function turnAbout([x, y], degrees, [px, py]) {
 // Where each part goes at a moment, as a pose like the ones in poses.js. `asleep` is the sleeping pose and
 // `parts` is POSE_PARTS.
 function napPose(moment, asleep, parts) {
-  const { lie, tuck, settle, arm } = moment;
+  const { lie, settle, arm } = moment;
   const share = ({ x, y, angle }, p, turn = 0) => ({ x: x * p, y: y * p, angle: angle * p + turn });
-  const leg = ({ x, y, angle }) => ({ x: x * settle, y: y * tuck, angle: angle * tuck });
   const pose = {
     head: share(asleep.head, settle),
     torso: share(asleep.torso, settle),
     armRight: share(asleep.armRight, settle, arm),
     armLeft: share(asleep.armLeft, settle),
-    legRight: leg(asleep.legRight),
-    legLeft: leg(asleep.legLeft),
+    legRight: share(asleep.legRight, settle),
+    legLeft: share(asleep.legLeft, settle),
   };
   // A raised arm moves outward too, like the waving pose's, or it would be hidden behind the head.
   pose.armRight.x += (3.5 * Math.max(0, -arm)) / 45;
@@ -79,39 +75,29 @@ function napPose(moment, asleep, parts) {
   const down = Math.min(1, Math.max(0, lie / 90));
   const angle = (asleep.body.angle * lie) / 90;
   const feet = parts.body.pivot;
-  const bed = asleep.body.y + lowestPoint(asleep, 1, asleep.body.angle, parts); // where the sleeping pose lies
-  const y = between(feet[1], bed, down) - lowestPoint(pose, tuck, angle, parts);
+  const bed = asleep.body.y + lowestPoint(asleep, asleep.body.angle, parts); // where the sleeping pose lies
+  const y = between(feet[1], bed, down) - lowestPoint(pose, angle, parts);
   pose.body = { x: asleep.body.x * down, y, angle };
   return pose;
 }
 
 // How far down (in the drawing's units) the head, torso and feet reach once the body is turned.
-function lowestPoint(pose, tuck, angle, parts) {
+function lowestPoint(pose, angle, parts) {
   const { head, torso, legLeft, legRight } = pose;
   const [hx, hy] = turnAbout([25, 21], head.angle, parts.head.pivot);
-  const r = 11.5 * tuck; // of the torso's bottom corners: see napTorso
   const rounds = [
     [hx + head.x, hy + head.y, 18],
-    [between(35, 36.5, tuck) - r + torso.x, 58.5 - r + torso.y, r],
-    [between(15, 13.5, tuck) + r + torso.x, 58.5 - r + torso.y, r],
+    [35 + torso.x, 58.5 + torso.y, 0], // its bottom corners
+    [15 + torso.x, 58.5 + torso.y, 0],
     [19.5 + legLeft.x, 61.5 + legLeft.y, 4.5],
     [30.5 + legRight.x, 61.5 + legRight.y, 4.5],
   ];
   return Math.max(...rounds.map(([x, y, radius]) => turnAbout([x, y], angle, parts.body.pivot)[1] + radius));
 }
 
-// The torso, from square at the bottom (guys.js) to the half circle it has asleep (style.css).
-function napTorso(tuck) {
-  const r = 11.5 * tuck;
-  const bend = r * (1 - 0.5523); // how a curve makes a quarter circle
-  const [right, left] = [between(35, 36.5, tuck), between(15, 13.5, tuck)];
-  const top = 58.5 - r;
-  return `M14 44 Q14 36 22 36 L28 36 Q36 36 36 44 L${right} ${top} C${right} ${58.5 - bend} ${right - bend} 58.5 ${right - r} 58.5 L${left + r} 58.5 C${left + bend} 58.5 ${left} ${58.5 - bend} ${left} ${top} Z`;
-}
-
 // ---------- finding a place to lie down ----------
 // The room a sleeping dachi takes up, in px on screen from its x. Its head is behind it.
-const BED = { right: [-54, 28], left: [53, 135] };
+const BED = { right: [-55, 39], left: [42, 136] };
 const BED_GAP = 6; // px left between two sleepers
 const BED_DEPTH = 60; // px up the screen (on a floor seen from above) that a sleeper takes up
 
@@ -153,7 +139,7 @@ function drawNap(el, move, t) {
       part.style.cssText = `transform-box: view-box; transform-origin: ${pivot[0]}px ${pivot[1]}px; translate: ${x}px ${y}px; rotate: ${angle}deg`;
     }
   }
-  for (const torso of svg.querySelectorAll('.torso')) torso.style.d = `path('${napTorso(moment.tuck)}')`;
+  el.classList.toggle('arm-over', moment.settle > 0.5); // asleep, the arm lies over its front (style.css)
   svg.style.transformOrigin = `${25 + pose.body.x / 2}px 68px`; // the ground under it
   svg.style.scale = `${moment.wide} ${moment.tall}`;
   drawLids(svg, moment);
@@ -189,6 +175,7 @@ function redraw(node, name, value) {
 
 function clearNap(el) {
   const svg = el.querySelector('svg.body');
+  el.classList.remove('arm-over');
   for (const part of [svg, ...svg.querySelectorAll('[style]')]) part.removeAttribute('style');
   for (const node of svg.querySelectorAll('.eyelid, clipPath path, .pupils ellipse')) {
     for (const [name, value] of Object.entries(drawnBefore.get(node) ?? {})) node.setAttribute(name, value);

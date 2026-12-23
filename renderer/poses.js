@@ -13,8 +13,8 @@
 // tag: where the hover name tag sits (facing right; facing left mirrors it). pose.html works it out
 // from where the body ends up.
 //
-// sleeping: lying on its side. The torso's bottom is rounded (style.css) and the legs are tucked up
-// inside it (they follow the torso's shift; y -11 keeps their feet inside even at the deepest breath).
+// sleeping: lying on its back. The head is the lowest part, so everything else is shifted down to it. The
+// right arm starts at the shoulder's edge and lies over the front (style.css), clear of most of the logo.
 const POSES = {
   standing: {
     body: { x: 0, y: 0, angle: 0 },
@@ -61,15 +61,15 @@ const POSES = {
     tag: { x: 30.14, y: 84 },
   },
   sleeping: {
-    body: { x: -6, y: -11.5, angle: -90 },
-    head: { x: 10.29, y: 2.7, angle: 0 },
-    torso: { x: 3.94, y: 0.6, angle: 0 },
-    armRight: { x: -4.5, y: 1.73, angle: 74 },
-    armLeft: { x: 13.39, y: 6.6, angle: 0 },
-    legRight: { x: 3.94, y: -11, angle: 0 },
-    legLeft: { x: 3.94, y: -11, angle: 0 },
-    eyes: { x: 0, y: 6.73, spacing: 0.7, angle: 10, curve: -0.5 },
-    tag: { x: -9.6, y: 60.79 },
+    body: { x: -6, y: -7.8, angle: -90 },
+    head: { x: 10.3, y: 1.5, angle: -3 },
+    torso: { x: 3.9, y: 0, angle: 0 },
+    armRight: { x: 5.6, y: 2, angle: 132 },
+    armLeft: { x: 13, y: 6, angle: 0 },
+    legRight: { x: 3.9, y: 2, angle: -6 },
+    legLeft: { x: 2.6, y: 2, angle: 0 },
+    eyes: { x: 0, y: 4.5, spacing: 0.7, angle: 8, curve: -0.7 },
+    tag: { x: -4.6, y: 55.8 },
   },
   thinking: {
     body: { x: 0, y: 0, angle: 0 },
