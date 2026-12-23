@@ -470,7 +470,10 @@ body {
   transform: scaleX(-1);
 }
 .base {
-  width: 46px;
+  /* It faces the dachi, so the keyboard comes out toward them, and only peeks out 1.5px on the far side
+     (the leaning lid's bottom corner is at 43px). */
+  width: 50.5px;
+  margin-left: -6px;
   height: 4px;
   background: #9ea3b0;
   border-radius: 0 0 3px 3px;
@@ -902,9 +905,9 @@ html.dragging body {
 }
 .guy.carrying .laptop {
   display: block;
-  left: 44.6px; /* the hand: center of the typing arm's rounded tip */
+  left: 50.6px; /* puts that corner in the hand, at 44.6px: the center of the typing arm's rounded tip */
   bottom: 27.5px;
-  transform-origin: 0 100%; /* the keyboard's near corner */
+  transform-origin: -6px 100%; /* the keyboard's near corner */
   transform: rotate(68deg);
   transition: none;
 }
