@@ -193,6 +193,8 @@ function screenFor(activity, color) {
       return sitePreview(activity.host) || logoFor(activity); // sites.js
     case 'app':
       return logoFor(activity);
+    case 'phone': // the phone page is open, so they're busy with something else, and we can't tell what
+      return sitePreview.desktop();
     case 'incognito':
       // A hat and glasses: someone's browsing privately.
       return `<svg class="incognito-icon" viewBox="0 0 26 18" fill="#e8e9ee">
@@ -267,7 +269,7 @@ function toGround(e, el) {
   const zoom = Number.parseFloat(getComputedStyle(el.parentElement).zoom) || 1;
   return { x: e.clientX / zoom, up: (window.innerHeight - e.clientY) / zoom - GROUND };
 }
-const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting']);
+const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting', 'phone']);
 
 let guyCount = 0;
 const SAD_PACE = 0.55; // how fast it walks, let down, next to usual

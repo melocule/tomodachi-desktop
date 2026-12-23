@@ -149,8 +149,27 @@ const sitePreview = (() => {
   const amazon = () =>
     page('#fff', box(0, 0, 36, 5.5, '#232f3e'), '<path d="M2 2.6q3 2.2 6 0" fill="none" stroke="#ff9900" stroke-width="1.2" stroke-linecap="round"/>', box(11, 1.5, 21, 2.5, '#fff', 0.6), box(29, 1.5, 3, 2.5, '#ff9900', 0.6), ...[0, 1, 2].map((i) => box(1.8 + i * 11.3, 7.5, 9.8, 8.5, PICTURES[i], 0.6) + line(1.8 + i * 11.3, 17.6, 8, '#33363b') + line(1.8 + i * 11.3, 20, 5, '#ff9900', 1.3)));
 
+  // Not a website: a Mac's desktop with nothing open, for someone at work on we don't know what.
+  const folder = (x, y) => box(x, y, 1.8, 1, '#5fb4ee', 0.4) + box(x, y + 0.5, 3.6, 2.4, '#8bd0fb', 0.4);
+  const desktop = () =>
+    page(
+      '#8f7bea',
+      '<path d="M0 11q9-6 18-2t18-3v18H0z" fill="#e48bc0"/>',
+      '<path d="M0 16q10-6 20-1t16-3v12H0z" fill="#f7b58c"/>',
+      '<path d="M0 20q12-4 22-1t14-1v6H0z" fill="#6f8df0"/>',
+      box(0, 0, 36, 2.4, '#ffffffb3'),
+      ball(1.8, 1.2, 0.7, '#33363b'),
+      line(3.6, 0.8, 3, '#33363b', 0.8),
+      line(7.4, 0.8, 2, '#33363b99', 0.8),
+      line(31, 0.8, 3.8, '#33363b', 0.8),
+      folder(3, 4.4),
+      folder(3, 9),
+      box(7.2, 18.6, 21.6, 4.4, '#ffffff99', 1.3),
+      ...['#4aa8ff', '#3ddc84', '#ffb35c', '#ff5f6d', '#b79cf7', '#f4f4f8'].map((app, i) => box(8.2 + i * 3.4, 19.4, 2.7, 2.7, app, 0.7)),
+    );
+
   // The page for a website's hostname, or '' if there's none for it. Subdomains count too (old.reddit.com).
-  return (host) => {
+  const preview = (host) => {
     const name = String(host || '').toLowerCase();
     if (/^google\.(com|[a-z]{2}|com?\.[a-z]{2})$/.test(name)) return drawn(google);
     if (/^amazon\.(com|[a-z]{2}|com?\.[a-z]{2})$/.test(name)) return drawn(amazon);
@@ -161,6 +180,8 @@ const sitePreview = (() => {
     }
     return '';
   };
+  preview.desktop = () => drawn(desktop);
+  return preview;
   function drawn(site) {
     return `<svg class="site" viewBox="0 0 36 24" aria-hidden="true">${site()}</svg>`;
   }

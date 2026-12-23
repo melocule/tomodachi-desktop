@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS, ASLEEP_MS } = require('../renderer/friends.js');
 
 const MIN = 60_000;
-const onPhone = { name: 'mika', phone: true, activity: { kind: 'phone', label: 'here, on their phone' } };
+const onPhone = { name: 'mika', phone: true, activity: { kind: 'phone', label: 'focused' } };
 const leftPage = { ...onPhone, activity: { kind: 'distracted', label: 'distracted' } };
 const onDesktop = { name: 'juno', activity: { kind: 'idle' } };
 const kind = (friends, id) => friends.get(id)?.activity.kind;

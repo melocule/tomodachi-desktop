@@ -1,6 +1,7 @@
 // Tomodachi on a phone: the same room as the desktop app, in a web page. You join with a friend's invite
-// link or start a group yourself, see everyone's dachi, and they see yours. A web page can't tell what else you do on your phone,
-// only whether it's showing, so that's all it shares: "here", or "distracted" once you leave the page.
+// link or start a group yourself, see everyone's dachi, and they see yours. A web page can't tell what else
+// you do on your phone, only whether it's showing, so that's all it shares: "focused", or "distracted" once
+// you leave the page.
 import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvite } from './pairing.js';
 import { timeOfDay } from './clock.js';
 import { mow } from './mow.js';
@@ -42,7 +43,7 @@ readLink();
 
 const savedGroup = load('phone:group');
 let group = isGroup(savedGroup) ? savedGroup : null;
-const me = { name: load('phone:name') || '', activity: { kind: 'phone', label: 'here' }, since: Date.now() };
+const me = { name: load('phone:name') || '', activity: { kind: 'phone', label: 'focused' }, since: Date.now() };
 let friends = new Map();
 const savedFlowers = load('phone:flowers');
 let flowers = !demo && isFlowers(savedFlowers) ? savedFlowers : newFlowers(Date.now()); // yours, in any group
@@ -279,7 +280,7 @@ async function lockBoxes(keys) {
   const lock = (activity, since) =>
     seal(keys.key, keys.me, { name: me.name, activity, since, face: '', typing: false, phone: true, flowers });
   const [here, distracted, bye] = await Promise.all([
-    lock({ kind: 'phone', label: 'here, on their phone' }, me.since),
+    lock({ kind: 'phone', label: 'focused' }, me.since),
     lock({ kind: 'distracted', label: 'distracted' }), // from when? friends go by when they hear it
     lock({ kind: 'bye' }),
   ]);
@@ -689,7 +690,7 @@ if (demo) {
   friends = new Map([
     ['mika', { name: 'Mika', activity: { kind: 'web', host: 'youtube.com', label: 'watching YouTube' }, since: minutesAgo(47), typing: true }],
     ['juno', { name: 'Juno', color: '#b6e3c4', activity: { kind: 'meeting', label: 'in a meeting' }, since: minutesAgo(65) }],
-    ['kai', { name: 'Kai', phone: true, activity: { kind: 'phone', label: 'here, on their phone' }, since: minutesAgo(12) }],
+    ['kai', { name: 'Kai', phone: true, activity: { kind: 'phone', label: 'focused' }, since: minutesAgo(12) }],
     ['nori', { name: 'Nori', phone: true, since: minutesAgo(8), activity: { kind: 'distracted', label: 'distracted' } }],
   ]);
   const pretend = (grown) => ({ ...newFlowers(Date.now()), grown });

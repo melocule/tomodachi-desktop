@@ -173,7 +173,6 @@ function chatPicture(picture) {
   const drawn = (name) => `<svg viewBox="0 0 24 24">${CHAT_ICONS[name]}</svg>`;
   if (typeof picture === 'string') return drawn(picture);
   // An app or site: its real icon, or a drawn one. Never its name.
-  if (picture.kind === 'phone') return drawn('phone');
   const known = safeImage(picture.icon) || (picture.kind === 'web' ? SITE_ICONS[picture.host] : APP_ICONS[picture.app]);
   return known ? logoFor(picture) : drawn(picture.kind === 'web' ? 'globe' : 'laptop');
 }

@@ -30,3 +30,9 @@ test('a page only has numbers where numbers go', () => {
     assert.doesNotMatch(svg, /undefined|NaN|\[object/, host);
   }
 });
+
+test('someone whose app we cannot know gets a desktop, which no hostname can ask for', () => {
+  assert.match(sitePreview.desktop(), /^<svg/);
+  assert.doesNotMatch(sitePreview.desktop(), /undefined|NaN/);
+  assert.equal(sitePreview('desktop'), '');
+});
