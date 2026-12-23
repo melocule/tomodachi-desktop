@@ -674,6 +674,16 @@ body {
 .guy.has-face .photo {
   display: block;
 }
+/* A drawn head runs into the body at the neck; a photo gets the outline all the way around. */
+.body .photo-line {
+  display: none;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.2; /* as much of .outline as shows */
+}
+.guy.has-face:not(.ghost) .photo-line {
+  display: inline;
+}
 .guy.has-face .face {
   display: none;
 }
@@ -915,7 +925,7 @@ html.dragging body {
 .guy.jump:not(.held) {
   animation: hop 0.9s infinite;
 }
-.guy.jump:not(.held) .body :is(.torso, .head, .face, .logo, .photo, .face-hit, .sweat) {
+.guy.jump:not(.held) .body :is(.torso, .head, .face, .logo, .photo, .photo-line, .face-hit, .sweat) {
   animation: crouch 0.9s infinite;
 }
 .guy.jump:not(.held) .arm,
