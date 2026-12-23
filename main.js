@@ -121,6 +121,8 @@ function createWindow() {
     movable: false,
     hasShadow: false,
     focusable: false,
+    // A panel can be typed into (take-keys below) while the app you're using stays the active one.
+    type: process.platform === 'darwin' ? 'panel' : undefined,
     skipTaskbar: true,
     alwaysOnTop: true,
     // HIDDEN=1 joins the group without drawing a strip: for a second "friend" on the same laptop.
@@ -163,6 +165,18 @@ app.whenReady().then(() => {
 
   ipcMain.on('set-ignore-mouse', (_e, ignore) => {
     win.setIgnoreMouseEvents(ignore, { forward: true });
+  });
+
+  // The overlay never takes the keyboard, except while you're typing a color code into it (look.js).
+  ipcMain.on('take-keys', (_e, on) => {
+    win.setFocusable(on);
+    if (on) win.focus();
+    else win.blur();
+  });
+  // ⌘V and friends normally go through the menu bar, which belongs to the app you're using.
+  const EDITS = ['paste', 'copy', 'cut', 'selectAll'];
+  ipcMain.on('edit-text', (_e, action) => {
+    if (EDITS.includes(action)) win.webContents[action]();
   });
 
   // The page can't see the mouse at the very edge reliably (or over the Dock), so watch it from here.

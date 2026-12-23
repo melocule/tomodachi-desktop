@@ -13,7 +13,8 @@ const FACE_KEY = `face:${me.name}`;
 me.face = localStorage.getItem(FACE_KEY) || '';
 // The body color you picked; until you do, COLOR from .env or one that goes with your name.
 const COLOR_KEY = `color:${me.name}`;
-me.color = localStorage.getItem(COLOR_KEY) || me.color;
+const LAST_MIXED_KEY = `mixed:${me.name}`; // the last one you mixed yourself, kept while you wear another
+Object.assign(me, pickedColor(parseHex(localStorage.getItem(COLOR_KEY)) || bodyColor(me.name, me.color)));
 let group = null; // { room, me } once you're in one: its channel, and your id there
 const supabaseUrl = params.get('supabaseUrl');
 const supabaseKey = params.get('supabaseKey');
@@ -29,6 +30,7 @@ let allHidden = Boolean(localStorage.getItem(ALL_HIDDEN_KEY));
 const HIDDEN_KEY = `hidden:${me.name}`;
 let meHidden = Boolean(localStorage.getItem(HIDDEN_KEY));
 let peeking = false; // hidden dachi are looking over the bottom edge, because your mouse is there
+const myColor = () => bodyColor(me.name, me.color, me.custom);
 const guys = new Map(); // id -> Guy
 let friends = new Map(); // id -> { name, color, activity }
 const bots = new Map();
@@ -43,7 +45,13 @@ function render() {
       const guy = new window.Guy(id, ground);
       if (id === me.id) {
         guy.makeMine();
-        if (inElectron) setUpLook(guy, { onColor: setMyColor, onFace: setMyFace, askCamera: window.tomodachi.askCamera });
+        if (inElectron) setUpLook(guy, { 
+          onColor: setMyColor,
+          onFace: setMyFace,
+          lastMixed: () => localStorage.getItem(LAST_MIXED_KEY) || '',
+          askCamera: window.tomodachi.askCamera,
+          takeKeys: window.tomodachi.takeKeys,
+        });
       }
       guys.set(id, guy);
     }
@@ -134,12 +142,12 @@ document.addEventListener('dachi-menu', ({ detail: { id, x, y } }) => {
 
 // With no dachi on screen there's nothing to right-click, so a small button in the corner stands in.
 corner.append(headSvg());
-corner.style.setProperty('--c', bodyColor(me.name, me.color));
+corner.style.setProperty('--c', myColor());
 for (const type of ['click', 'contextmenu']) {
   corner.addEventListener(type, (e) => {
     e.preventDefault();
     const { left, top } = corner.getBoundingClientRect();
-    openMenu({ x: left, y: top, color: bodyColor(me.name, me.color), items: menuItems(false) });
+    openMenu({ x: left, y: top, color: myColor(), items: menuItems(false) });
   });
 }
 corner.addEventListener('mouseenter', () => captureMouse(true));
@@ -234,8 +242,8 @@ async function publish() {
   if (!connected) return; // connecting publishes
   const mine = channel;
   const latest = ++publishes;
-  const { name, color, activity, face, typing } = me;
-  const box = await window.tomodachi.seal(group.room, { name, color, activity, face, typing });
+  const { name, color, custom, activity, face, typing } = me;
+  const box = await window.tomodachi.seal(group.room, { name, color, custom, activity, face, typing });
   if (box && channel === mine && latest === publishes) mine.track({ box });
 }
 
@@ -253,12 +261,16 @@ function setMyFace(dataUrl) {
   publish();
   render();
 }
+let colorNews = 0;
 function setMyColor(color) {
-  me.color = color;
+  Object.assign(me, pickedColor(color));
   localStorage.setItem(COLOR_KEY, color);
-  corner.style.setProperty('--c', bodyColor(me.name, me.color));
-  publish();
+  if (me.custom) localStorage.setItem(LAST_MIXED_KEY, color);
+  corner.style.setProperty('--c', myColor());
   render();
+  // Dragging around the picker changes it many times a second: friends get where it ends up.
+  clearTimeout(colorNews);
+  colorNews = setTimeout(publish, 300);
 }
 
 if (inElectron) {

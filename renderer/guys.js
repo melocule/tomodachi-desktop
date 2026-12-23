@@ -553,7 +553,7 @@ class Guy {
     this.nextDecision = now + 1500; // stand there a moment before wandering off
   }
 
-  update({ name, color: requested, activity, face, npc, typing, logo }) {
+  update({ name, color: requested, custom, activity, face, npc, typing, logo }) {
     this.el.classList.toggle('typing', Boolean(typing));
     this.npc = Boolean(npc);
     const badge = LOGOS[logo] || '';
@@ -561,8 +561,8 @@ class Guy {
       this.badge = badge;
       this.el.querySelector('.logo').innerHTML = badge;
     }
-    // NPCs (like Claude) keep their own color; people get one from the palette.
-    const color = npc ? requested : bodyColor(name, requested);
+    // NPCs (like Claude) keep their own color.
+    const color = npc ? requested : bodyColor(name, requested, custom);
     const recolored = color !== this.color;
     this.color = color;
     this.el.style.setProperty('--c', color);

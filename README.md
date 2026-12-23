@@ -16,7 +16,7 @@ At the laptop, a dachi's arm only types while that friend is actually typing (an
 it holds still. Only "typing or not" is shared, never which keys.
 
 Hover a chibi to see who it is and what they're up to. Click its body to poke it: it runs off a little way. On **your own** dachi, hover over
-the face to open a camera above it and take a selfie, or over the body to pick its color. The camera is only on while
+the face to open a camera above it and take a selfie, or over the body to pick its color (+ to mix your own, or paste a hex code). The camera is only on while
 that's open. The selfie's cropped to a circle and becomes your dachi's face on every friend's screen (sent as a ~5 KB image
 alongside your activity, and saved on your computer so it survives restarts).
 

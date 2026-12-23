@@ -53,7 +53,7 @@ export const grow = (flowers) => ({ ...flowers, grown: flowers.grown + 1 });
 // How many flowers staying this long has earned.
 export const earned = (ms) => Math.max(0, Math.floor(ms / GROW_MS));
 
-// What to remember of friends' flowers (id -> { name, color, flowers }), given who's in the room now
+// What to remember of friends' flowers (id -> { name, color, custom, flowers }), given who's in the room now
 // ([id, message]). Friends who aren't there keep the flowers they had, which wilt.
 export function remember(garden, opened, now) {
   const next = { ...garden };
@@ -63,7 +63,7 @@ export function remember(garden, opened, now) {
       const { seed, grown, lost, seenAt } = friend.flowers;
       const here = friend.activity.kind !== 'distracted';
       const last = here ? now : Math.min(now, Math.max(seenAt, next[id]?.flowers.seenAt ?? 0));
-      next[id] = { name: friend.name, color: friend.color, flowers: { seed, grown, lost, seenAt: last, moved: movedOf(friend.flowers, lost) } };
+      next[id] = { name: friend.name, color: friend.color, custom: friend.custom, flowers: { seed, grown, lost, seenAt: last, moved: movedOf(friend.flowers, lost) } };
     }
   }
   for (const [id, { flowers }] of Object.entries(next)) if (lostBy(flowers, now) === flowers.grown) delete next[id];

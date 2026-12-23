@@ -152,7 +152,7 @@ const planted = new Map(); // key -> its picture
 function drawGarden() {
   const now = Date.now();
   const wanted = new Set();
-  for (const { name, color, flowers: theirs } of [{ ...me, flowers }, ...Object.values(garden)]) {
+  for (const { name, color, custom, flowers: theirs } of [{ ...me, flowers }, ...Object.values(garden)]) {
     for (const { key, x, y, turn } of standing(theirs, now)) {
       wanted.add(key);
       if (!planted.has(key)) {
@@ -169,7 +169,7 @@ function drawGarden() {
         $('garden').append(picture);
         planted.set(key, picture);
       }
-      planted.get(key).style.setProperty('--c', window.bodyColor(name, color));
+      planted.get(key).style.setProperty('--c', window.bodyColor(name, color, custom));
       if (holding?.key !== key) putAt(planted.get(key), x, y);
     }
   }

@@ -1,9 +1,10 @@
 // Changing how your own dachi looks, right where it stands. Hover its face and a camera opens above it,
 // with a dotted circle to line your face up in. Hover its body and it gets a dotted outline, with the
-// body colors beside it. Move away and they close, and the camera turns off.
+// body colors beside it, and a + to mix your own. Move away and they close, and the camera turns off.
 const LOOK_DWELL = 350; // ms the mouse has to stay before anything opens, so passing over doesn't
 const LOOK_GRACE = 500; // ms you can be off it before it closes: time to cross the gap
 const LOOK_GRACE_SNAPPED = 4000; // longer once there's a photo to lose
+const LOOK_GRACE_MIXING = 1500; // and a bit longer while you're mixing a color
 const LOOK_GAP = 8; // px between a bubble and the dachi
 const LOOK_MARGIN = 8; // px kept clear at the screen's edges
 const PHOTO_SIZE = 96; // px; small enough (~5 KB) to ride along in every Presence update
@@ -25,11 +26,12 @@ function lookSpot(kind, { box, size, screen, facingLeft }) {
   return { left, top: clamp((box.top + box.bottom - size.height) / 2, screen.height - size.height) };
 }
 
-// guy: your own. onColor and onFace get what you pick. askCamera: resolves to whether macOS allows it.
-function setUpLook(guy, { onColor, onFace, askCamera }) {
+// guy: your own. onColor and onFace get what you pick. lastMixed: the last color you mixed, or ''.
+// askCamera: resolves to whether macOS allows it. takeKeys: lets the overlay be typed into, or stops.
+function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
   const { el } = guy;
   let hovered = null; // 'face', 'body' or null: what the mouse is on
-  let open = null; // { kind, bubble, x, stream, snap, snapped } for the bubble that's showing
+  let open = null; // { kind, bubble, x, stream, snap, snapped, mixing, busy } for the bubble that's showing
   let opening = 0;
   let closing = 0;
   let mouse = ''; // where it last was on the screen
@@ -53,7 +55,8 @@ function setUpLook(guy, { onColor, onFace, askCamera }) {
       showLines();
     }
     clearTimeout(closing);
-    if (!part && open) closing = setTimeout(close, open.snapped ? LOOK_GRACE_SNAPPED : LOOK_GRACE);
+    if (part || !open || open.busy) return; // busy: dragging in it, or typing
+    closing = setTimeout(close, open.snapped ? LOOK_GRACE_SNAPPED : open.mixing ? LOOK_GRACE_MIXING : LOOK_GRACE);
   }
   // Only a mouse you're moving opens anything: a dachi that walks under a resting one mustn't turn on
   // your camera.
@@ -91,6 +94,7 @@ function setUpLook(guy, { onColor, onFace, askCamera }) {
       clearTimeout(closing);
     });
     bubble.addEventListener('mouseleave', () => {
+      if (open?.busy === 'dragging') return; // it still needs the mouse
       captureMouse(Boolean(held));
       hover(null);
     });
@@ -121,7 +125,8 @@ function setUpLook(guy, { onColor, onFace, askCamera }) {
     clearTimeout(closing);
     opening = 0;
     if (!open) return;
-    const { bubble, stream, check } = open;
+    const { bubble, stream, check, busy } = open;
+    if (busy === 'typing') takeKeys(false);
     const overBubble = bubble.matches(':hover');
     open = null;
     clearInterval(check);
@@ -132,22 +137,109 @@ function setUpLook(guy, { onColor, onFace, askCamera }) {
   }
 
   // ---------- colors ----------
-  function showColors({ bubble }) {
-    const mark = () => {
-      for (const dot of bubble.children) dot.setAttribute('aria-pressed', String(dot.dataset.color === guy.color));
+  function showColors(mine) {
+    const { bubble } = mine;
+    bubble.innerHTML = '<div class="look-dots"></div>';
+    const dots = bubble.firstChild;
+    const addDot = (label, onClick) => {
+      const dot = document.createElement('button');
+      dot.setAttribute('aria-label', label);
+      dot.addEventListener('click', onClick);
+      dots.append(dot);
+      return dot;
+    };
+    const pick = (color) => {
+      onColor(color);
+      mark();
+      mine.show?.(color);
     };
     for (const [name, color] of Object.entries(COLORS)) {
-      const dot = document.createElement('button');
+      const dot = addDot(name, () => pick(color));
       dot.dataset.color = color;
-      dot.setAttribute('aria-label', name);
       dot.style.setProperty('--smartie', color);
-      dot.addEventListener('click', () => {
-        onColor(color);
-        mark();
-      });
-      bubble.append(dot);
     }
+    // Wears the last color you mixed. Clicking it puts that on and opens the picker.
+    const plus = addDot('your own color', () => {
+      if (lastMixed()) pick(lastMixed());
+      if (!mine.mixing) showPicker(mine, pick);
+    });
+    plus.className = 'look-plus';
+    const mark = () => {
+      for (const dot of dots.children) dot.setAttribute('aria-pressed', String(dot.dataset.color === guy.color));
+      const mixed = lastMixed();
+      plus.setAttribute('aria-pressed', String(!PALETTE.includes(guy.color)));
+      plus.style.setProperty('--smartie', mixed || 'var(--paper)');
+      plus.classList.toggle('dark', Boolean(mixed) && isDark(mixed));
+    };
+    mine.mark = mark;
     mark();
+  }
+
+  // The picker is vanilla-colorful's <hex-color-picker>: a square of shades and a slider of hues, dressed
+  // up in style.css. The box under it shows the code, and takes one you type or paste.
+  function showPicker(mine, pick) {
+    mine.mixing = true;
+    const { bubble } = mine;
+    bubble.insertAdjacentHTML('afterbegin', `
+      <hex-color-picker></hex-color-picker>
+      <input class="exact look-hex" aria-label="Color code" maxlength="9" spellcheck="false" autocomplete="off">`);
+    const [picker, code] = bubble.children;
+    // A color from anywhere else (the dots, or typing) moves the picker.
+    mine.show = (color, { typing = false } = {}) => {
+      picker.color = color;
+      if (!typing) code.value = color;
+      code.removeAttribute('aria-invalid');
+    };
+    import('../node_modules/vanilla-colorful/hex-color-picker.js').catch(() => picker.remove()); // not installed: the box still works
+    mine.show(guy.color);
+    placeBubble();
+
+    picker.addEventListener('color-changed', (e) => pick(e.detail.value));
+    picker.addEventListener('pointerdown', () => {
+      if (mine.busy === 'typing') code.blur();
+      mine.busy = 'dragging';
+      const done = (e) => {
+        window.removeEventListener('pointerup', done);
+        window.removeEventListener('pointercancel', done);
+        if (open !== mine) return;
+        mine.busy = null;
+        if (bubble.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+        captureMouse(false);
+        hover(null);
+      };
+      window.addEventListener('pointerup', done);
+      window.addEventListener('pointercancel', done);
+    });
+
+    code.addEventListener('pointerdown', () => takeKeys(true)); // before the click puts the cursor in it
+    code.addEventListener('click', () => {
+      if (mine.busy === 'typing') return; // already in it: just moving the cursor
+      mine.busy = 'typing';
+      clearTimeout(closing);
+      code.select(); // so what you type or paste replaces it
+    });
+    code.addEventListener('blur', () => {
+      if (open !== mine || mine.busy !== 'typing') return;
+      mine.busy = null;
+      takeKeys(false);
+      mine.show(guy.color); // half a code: back to the color it is
+      if (!bubble.matches(':hover')) hover(null);
+    });
+    code.addEventListener('input', () => {
+      const color = parseHex(code.value);
+      code.setAttribute('aria-invalid', String(!color));
+      if (!color) return;
+      onColor(color);
+      mine.show(color, { typing: true });
+      mine.mark();
+    });
+    code.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === 'Escape') code.blur();
+      const action = { v: 'paste', c: 'copy', x: 'cut', a: 'selectAll' }[e.key.toLowerCase()];
+      if (!e.metaKey || !action || !window.tomodachi) return;
+      e.preventDefault();
+      window.tomodachi.editText(action);
+    });
   }
 
   // ---------- camera ----------

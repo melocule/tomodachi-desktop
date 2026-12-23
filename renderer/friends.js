@@ -18,9 +18,9 @@ function mergeFriends(before, opened, now) {
   for (const [id, friend] of opened) {
     if (!friend?.activity) continue; // not locked with our group's secret: not one of us
     here.add(id);
-    const { name, color, activity, face, typing, phone } = friend;
+    const { name, color, custom, activity, face, typing, phone } = friend;
     if (activity.kind === 'bye') continue;
-    const clean = { name, color, activity, face, typing: typing === true, phone: phone === true };
+    const clean = { name, color, custom, activity, face, typing: typing === true, phone: phone === true };
     const away = clean.phone && activity.kind === 'distracted';
     friends.set(id, away ? distracted(clean, before.get(id)?.since ?? now, now) : clean);
   }
