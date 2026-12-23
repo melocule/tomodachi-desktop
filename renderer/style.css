@@ -673,6 +673,7 @@ body {
 /* selfie face: the photo fills the whole head, up to its outline */
 .body .photo {
   display: none;
+  transition: filter 0.4s; /* it dims asleep */
 }
 .guy.has-face .photo {
   display: block;

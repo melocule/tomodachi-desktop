@@ -286,6 +286,8 @@ class Guy {
     this.depth = 0; // px up the screen it stands, on a floor seen from above (always 0 on the desktop)
     this.targetDepth = 0;
     this.mode = 'walk';
+    this.napClock = 0; // ms into falling asleep or waking up
+    this.arrived = false; // whether it has decided what to do yet: one that's away when you first see it is already asleep
     this.nextDecision = 0;
     this.activity = { kind: 'idle' };
 
@@ -589,6 +591,8 @@ class Guy {
   }
 
   setMode(mode) {
+    if (NAPS[this.mode]) clearNap(this.el); // done, or cut short: picked up, poked, hiding
+    this.napClock = 0;
     this.mode = mode;
     this.el.classList.toggle('walk', mode === 'walk' || mode === 'run'); // running is walking, but more so
     this.el.classList.toggle('run', mode === 'run');
@@ -602,9 +606,25 @@ class Guy {
     this.syncJump();
   }
 
-  // Hopping because it's done something for you, unless it's busy hiding.
+  // Hopping because it's done something for you, unless it's busy hiding, or has to get up first.
   syncJump() {
-    this.el.classList.toggle('jump', Boolean(this.activity.done) && !AWAY_MODES.has(this.mode));
+    const busy = AWAY_MODES.has(this.mode) || this.mode === 'sleep' || NAPS[this.mode];
+    this.el.classList.toggle('jump', Boolean(this.activity.done) && !busy);
+  }
+
+  // One step of falling asleep ('doze') or waking up ('rouse'): see nap.js.
+  tickNap(now, dt) {
+    this.napClock += dt * 1000;
+    if (this.napClock < NAPS[this.mode].ms) {
+      drawNap(this.el, this.mode, this.napClock);
+      return;
+    }
+    const awake = this.mode === 'rouse';
+    this.setMode(awake ? 'walk' : 'sleep');
+    this.el.classList.remove('walk');
+    this.target = this.x;
+    this.targetDepth = this.depth;
+    this.nextDecision = awake ? now + 400 : now; // it may have been woken while it fell
   }
 
   pickTarget() {
@@ -637,6 +657,16 @@ class Guy {
       this.place();
       return;
     }
+    if (NAPS[this.mode]) {
+      this.tickNap(now, dt);
+      this.place();
+      return;
+    }
+    if (this.mode === 'sleep' && (this.activity.done || this.activity.kind !== 'away')) {
+      this.setMode('rouse');
+      this.place();
+      return;
+    }
     if (this.activity.done) {
       // Finished something for you: stand still and hop until you look.
       if (this.mode !== 'walk') this.setMode('walk');
@@ -654,7 +684,7 @@ class Guy {
     const kind = this.activity.kind;
     if (now >= this.nextDecision) {
       if (kind === 'away') {
-        this.setMode('sleep');
+        if (this.mode !== 'sleep') this.setMode(this.arrived ? 'doze' : 'sleep');
         this.nextDecision = now + 5000;
       } else if (kind === 'thinking') {
         this.setMode('think'); // stands still, hand on its cheek
@@ -677,6 +707,7 @@ class Guy {
         this.setMode('walk');
         this.nextDecision = now + 6000 + Math.random() * 8000;
       }
+      this.arrived = true;
     }
 
     if (this.mode === 'walk') {
@@ -726,6 +757,7 @@ class Guy {
   // Leaving (their app quit): a pale ghost with X eyes floats up and fades, then it's gone.
   ghost() {
     crowd.delete(this);
+    if (NAPS[this.mode]) clearNap(this.el);
     if (held === this) {
       held = null;
       document.documentElement.classList.remove('dragging');
