@@ -88,8 +88,8 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
 }
 #connecting { margin: 0; font-weight: 700; }
 
-/* The focus timer: where a lock screen has its clock, and about as big. phone.js sets its width, so past
-   an hour it shrinks to fit. */
+/* The focus timer: where a lock screen has its clock, and about as big. phone.js sets its width, and it
+   shrinks to fit a narrow phone. */
 #focus {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 68px);

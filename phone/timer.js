@@ -1,9 +1,7 @@
-// How long you've been focused: 0:07, 12:34, or 1:02:03 from an hour on.
+// How long you've been focused, in hours and minutes like a lock screen's clock: 0:07, 1:02, 12:34.
 export function focusTime(ms) {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
-  const two = (n) => String(n).padStart(2, '0');
-  return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+  const minutes = Math.max(0, Math.floor(ms / 60_000));
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
 // Where each character's middle goes. Every digit gets the same room, so the time doesn't wobble as it
