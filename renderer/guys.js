@@ -192,7 +192,7 @@ function screenFor(activity, color) {
     case 'web':
       return sitePreview(activity.host) || logoFor(activity); // sites.js
     case 'app':
-      return logoFor(activity);
+      return sitePreview.app(activity.app) || logoFor(activity);
     case 'phone': // the phone page is open, so they're busy with something else, and we can't tell what
       return sitePreview.desktop();
     case 'incognito':

@@ -506,7 +506,7 @@ body {
   line-height: 1;
 }
 
-/* popular websites (sites.js): a tiny pretend page */
+/* popular websites and apps (sites.js): a tiny pretend page */
 .screen .site {
   display: block;
   width: 100%;
@@ -566,6 +566,100 @@ body {
 }
 @keyframes beat {
   from { transform: scaleY(0.25); }
+}
+/* One after another, then it all starts over: pop (appears) and typed (is written), first to fifth. */
+.site :is([class^='pop-'], [class^='typed-']) {
+  animation: 12s infinite both;
+}
+.site [class^='typed-'] {
+  transform-box: fill-box;
+  transform-origin: left;
+}
+.site .pop-1 { animation-name: pop-1; }
+.site .typed-1 { animation-name: typed-1; animation-timing-function: steps(8); }
+.site .pop-2 { animation-name: pop-2; }
+.site .typed-2 { animation-name: typed-2; animation-timing-function: steps(8); }
+.site .pop-3 { animation-name: pop-3; }
+.site .typed-3 { animation-name: typed-3; animation-timing-function: steps(8); }
+.site .pop-4 { animation-name: pop-4; }
+.site .typed-4 { animation-name: typed-4; animation-timing-function: steps(8); }
+.site .pop-5 { animation-name: pop-5; }
+.site .typed-5 { animation-name: typed-5; animation-timing-function: steps(8); }
+@keyframes pop-1 { 0%, 2% { opacity: 0; } 5%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes pop-2 { 0%, 18% { opacity: 0; } 21%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes pop-3 { 0%, 34% { opacity: 0; } 37%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes pop-4 { 0%, 50% { opacity: 0; } 53%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes pop-5 { 0%, 66% { opacity: 0; } 69%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes typed-1 { 0%, 2% { transform: scaleX(0); } 14%, 97% { transform: none; } 97.1%, 100% { transform: scaleX(0); } }
+@keyframes typed-2 { 0%, 18% { transform: scaleX(0); } 30%, 97% { transform: none; } 97.1%, 100% { transform: scaleX(0); } }
+@keyframes typed-3 { 0%, 34% { transform: scaleX(0); } 46%, 97% { transform: none; } 97.1%, 100% { transform: scaleX(0); } }
+@keyframes typed-4 { 0%, 50% { transform: scaleX(0); } 62%, 97% { transform: none; } 97.1%, 100% { transform: scaleX(0); } }
+@keyframes typed-5 { 0%, 66% { transform: scaleX(0); } 78%, 97% { transform: none; } 97.1%, 100% { transform: scaleX(0); } }
+.site .blinking {
+  animation: blinking 1.6s steps(1) infinite;
+}
+@keyframes blinking {
+  50% { opacity: 0.15; }
+}
+.site .dotting {
+  animation: dotting 1.5s ease-in-out infinite;
+}
+@keyframes dotting {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(-0.7px); }
+}
+.site .thinking {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: thinking 12s ease-in-out infinite;
+}
+@keyframes thinking {
+  0%, 5% { transform: none; }
+  20% { transform: rotate(180deg) scale(1.15); }
+  34%, 100% { transform: rotate(360deg); }
+}
+/* The spreadsheet's selected cell. */
+.site .stepping {
+  animation: stepping 12s steps(1) infinite;
+}
+@keyframes stepping {
+  18% { transform: translateY(3.3px); }
+  34% { transform: translateY(6.6px); }
+  50% { transform: translateY(9.9px); }
+  66% { transform: translateY(13.2px); }
+}
+/* A card on the board, from doing to done. */
+.site .moving-on {
+  animation: moving-on 9s ease-in-out infinite;
+}
+@keyframes moving-on {
+  0%, 40% { transform: none; opacity: 1; }
+  48% { transform: translate(1px, -1px) rotate(2deg); }
+  60%, 92% { transform: translateX(11.3px); opacity: 1; }
+  96% { transform: translateX(11.3px); opacity: 0; }
+  97% { transform: none; opacity: 0; }
+}
+.site .drifting {
+  animation: drifting 9s ease-in-out infinite;
+}
+.site .drifting.late {
+  animation-delay: -5s;
+  animation-direction: reverse;
+}
+@keyframes drifting {
+  0%, 100% { transform: none; }
+  25%, 35% { transform: translate(5px, -4px); }
+  60%, 70% { transform: translate(-3px, 5px); }
+}
+/* A graph, by one repeat of its line (8 points, 4 apart). */
+.site .streaming {
+  animation: streaming 16s linear infinite;
+}
+@keyframes streaming {
+  to { transform: translateX(-32px); }
+}
+.site .beat.slow {
+  animation-duration: 3.2s;
 }
 @media (prefers-reduced-motion: reduce) {
   .site * { animation: none !important; }

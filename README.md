@@ -6,7 +6,7 @@ they're doing mirrors what that friend is doing right now:
 | Your friend is…              | Their chibi…                                                    |
 | ---------------------------- | --------------------------------------------------------------- |
 | on a website (e.g. YouTube)  | sits at a laptop showing a tiny pretend version of that site (a YouTube video flashing through the rainbow), or its logo |
-| using an app (VS Code, Slack…) | sits at a laptop showing the app's icon                       |
+| using an app (VS Code, Slack, Bruno…) | sits at a laptop showing a tiny moving version of it (code being typed, messages popping in), or the app's icon |
 | in incognito                 | spins the laptop away (🕶️ on the lid), eyes darting, sweating   |
 | in a meeting (Zoom/Meet/Teams, or a calendar event) | laptop shows a fake Zoom grid of NPC chibis |
 | idle for 3+ min / screen locked / laptop asleep | lies down and sleeps, breathing slowly                       |
