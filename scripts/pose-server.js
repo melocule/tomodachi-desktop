@@ -20,7 +20,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 
 // The poses' shape: which states, which parts each has, and which numbers each part has.
-const STATES = ['standing', 'walking', 'sitting', 'sleeping', 'thinking', 'distracted', 'hopping', 'held'];
+const STATES = ['standing', 'waving', 'walking', 'sitting', 'sleeping', 'thinking', 'distracted', 'hopping', 'held'];
 const FIELDS = {
   body: ['x', 'y', 'angle'],
   head: ['x', 'y', 'angle'],
@@ -136,7 +136,12 @@ server.on('error', (err) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Pose customizer: ${ORIGIN}/pose.html  (Ctrl+C to stop)`);
-  if (!process.env.POSE_NO_OPEN) execFile('open', [`${ORIGIN}/pose.html`]);
-});
+// (Not when a test loads this file.)
+if (require.main === module) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Pose customizer: ${ORIGIN}/pose.html  (Ctrl+C to stop)`);
+    if (!process.env.POSE_NO_OPEN) execFile('open', [`${ORIGIN}/pose.html`]);
+  });
+}
+
+module.exports = { posesSource };
