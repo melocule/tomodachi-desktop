@@ -12,7 +12,7 @@ const sitePreview = (() => {
   const page = (color, ...parts) => box(0, 0, 36, 24, color) + parts.join('');
 
   // A video, flashing through the rainbow like a phone does on somebody's face in the dark.
-  const video = (x, y, w, h, round = 0) => box(x, y, w, h, '#ff5f6d', round, 'class="flashing"');
+  const video = (x, y, w, h, round = 0) => box(x, y, w, h, '#ffc4c9', round, 'class="flashing"');
   const played = (x, y, w) => mark(box(x, y, w, 1, '#ffffff', 0, 'opacity="0.6"'), box(x, y, w, 1, '#f00', 0, 'class="playing"'));
 
   // Three posts, swiped up one at a time forever (the first two again at the end, so it can start over).

@@ -522,18 +522,19 @@ body {
   transform-origin: center;
   transform: scaleX(-1);
 }
-/* A video, stepping through the rainbow. Two or three colors a second: faster flashing can cause seizures. */
+/* A video, stepping through a soft rainbow at the pace of the distracted dachi's phone: a color every 0.9s.
+   The screen is much bigger than the phone, so anything faster or brighter is distracting. */
 .site .flashing {
-  animation: flashing 2.8s steps(1) infinite;
+  animation: flashing 6.3s steps(1) infinite;
 }
 @keyframes flashing {
-  0% { fill: #ff5f6d; }
-  14% { fill: #ffa64d; }
-  28% { fill: #ffe14d; }
-  42% { fill: #5fe08a; }
-  57% { fill: #4dc9ff; }
-  71% { fill: #6f7dff; }
-  85% { fill: #d76bff; }
+  0% { fill: #ffc4c9; }
+  14.3% { fill: #ffdcb8; }
+  28.6% { fill: #fff3b8; }
+  42.9% { fill: #c5efcb; }
+  57.1% { fill: #a9d8ff; }
+  71.4% { fill: #c9ccff; }
+  85.7% { fill: #ebcbff; }
 }
 .site .playing {
   transform-box: fill-box;
