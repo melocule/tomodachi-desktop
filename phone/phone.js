@@ -51,7 +51,7 @@ function show(section) {
 }
 
 // The dachi roam the whole screen, seen from above like a top-down game: from the bottom edge up to
-// where a dachi's name tag would reach the Leave group button.
+// where a dachi's name tag would reach the buttons.
 const FLOOR_TOP = 212; // px kept clear above the floor's far edge: the button, then the tag, then the dachi
 window.setDachiFloor(() => ({ near: 0, far: Math.max(0, ground.clientHeight - FLOOR_TOP) }));
 
@@ -297,16 +297,24 @@ async function sayGoodbye() {
 }
 
 // Leaving can't be undone without a new invite, so it takes two taps.
+// The first swaps the button's picture for "Really leave?".
 let leaving = null;
+function askToLeave(asking) {
+  const button = $('leave');
+  button.classList.toggle('asking', asking);
+  button.querySelector('svg').toggleAttribute('hidden', asking);
+  button.querySelector('span').hidden = !asking;
+  button.setAttribute('aria-label', asking ? 'Really leave?' : 'Leave group');
+}
 function resetLeave() {
   clearTimeout(leaving);
   leaving = null;
-  $('leave').textContent = 'Leave group';
+  askToLeave(false);
 }
 $('leave').addEventListener('click', () => {
   if (demo) return location.assign(location.pathname);
   if (!leaving) {
-    $('leave').textContent = 'Really leave?';
+    askToLeave(true);
     leaving = setTimeout(resetLeave, 4000);
     return;
   }

@@ -39,7 +39,11 @@
       <section id="room" hidden>
         <p id="connecting" role="status">Connecting…</p>
         <button id="invite" class="pink small">Invite</button>
-        <button id="leave" class="red small">Leave group</button>
+        <button id="leave" class="red small" aria-label="Leave group" title="Leave group">
+          <!-- The same picture as Leave group in the desktop menu (ICONS in renderer/menu.js). -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M10 12h10M16 8l4 4-4 4" /></svg>
+          <span hidden>Really leave?</span>
+        </button>
       </section>
 
       <p id="message" class="oops" role="status"></p>

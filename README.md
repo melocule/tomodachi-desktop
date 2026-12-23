@@ -57,8 +57,8 @@ also start a group of its own and invite others, desktops included. They see eve
 whose it is), and you see theirs. A web page can't tell what else someone does on their phone, only whether it's
 showing, so that's all it shares: they're here, or, once they leave the page or lock the phone, their dachi stands
 looking at its phone, **distracted**. It takes about 3 seconds to show. The page keeps the screen on so the phone
-doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours; **Leave
-group** on the page makes it go at once.
+doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours; the
+exit button on the page (**Leave group**) makes it go at once.
 
 The link carries your Supabase URL, publishable key and the group's secret after its `#`, the part browsers never
 send to a web server. So none of it is in this repo, and the page does nothing without an invite. Set `PHONE_URL`
