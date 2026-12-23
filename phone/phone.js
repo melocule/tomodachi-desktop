@@ -142,18 +142,23 @@ function rememberFriends(opened) {
   if (!demo) save('phone:garden', garden);
 }
 
-const PETALS = [0, 72, 144, 216, 288].map((a) => `<ellipse cy="-6" rx="4.1" ry="5" transform="rotate(${a})"/>`).join('');
+// Three kinds of flower, all petals round a middle. Nothing but the petals takes the owner's color.
+const petals = (count, far, rx, ry) =>
+  Array.from({ length: count }, (_, i) => `<ellipse cy="${-far}" rx="${rx}" ry="${ry}" transform="rotate(${(i * 360) / count})"/>`).join('');
+const KINDS = [petals(8, 4.4, 1.7, 3.4), petals(5, 3.9, 2.7, 3.3), petals(5, 3.5, 2.5, 2.9)];
 const planted = new Map(); // key -> its picture
 function drawGarden() {
   const now = Date.now();
   const wanted = new Set();
   for (const { name, color, flowers: theirs } of [{ ...me, flowers }, ...Object.values(garden)]) {
-    for (const { key, x, y, turn } of standing(theirs, now)) {
+    for (const { key, x, y, turn, kind, size } of standing(theirs, now)) {
       wanted.add(key);
       if (!planted.has(key)) {
         const picture = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         picture.setAttribute('viewBox', '-13 -13 26 26');
-        picture.innerHTML = `<g transform="rotate(${turn})">${PETALS}<circle class="middle" r="3.4"/></g>`;
+        picture.innerHTML =
+          `<g class="shadow" transform="translate(0 1.3) rotate(${turn}) scale(${size * 1.08})">${KINDS[kind]}</g>` +
+          `<g transform="rotate(${turn}) scale(${size})">${KINDS[kind]}<circle class="middle" r="2.3"/></g>`;
         picture.style.left = `${x * 100}%`;
         picture.style.top = `${y * 100}%`;
         $('garden').append(picture);

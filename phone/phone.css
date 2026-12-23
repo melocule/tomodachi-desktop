@@ -104,11 +104,11 @@ main:has(#room[hidden]) ~ #garden { display: none; }
   margin: -13px;
   overflow: visible;
   fill: var(--c); /* its owner's body color */
-  stroke: var(--line);
-  stroke-width: 1.3;
   animation: sprout 0.9s cubic-bezier(0.3, 1.5, 0.6, 1);
 }
-#garden .middle { fill: #fffdf6; }
+/* On the grass, so that even lime petals stand out from it. */
+#garden .shadow { fill: #86bd70; opacity: 0.75; }
+#garden .middle { fill: #f0b03f; }
 #garden svg.wilting { opacity: 0; transition: opacity 2s; }
 @keyframes sprout { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { #garden svg { animation: none; } }
