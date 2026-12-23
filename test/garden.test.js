@@ -59,3 +59,27 @@ test('flowers are in the same spots on every phone, on the field and apart', asy
   for (const a of spots) for (const b of spots) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 0.05);
   assert.equal(standing({ ...five, grown: 1e9 }, 0).length, 300); // a silly number doesn't freeze the page
 });
+
+test('a flower you move stays where you put it, for friends too, until it wilts', async () => {
+  const { move, standing, visit, remember } = await gardenPromise;
+  const before = standing(five, 0);
+  const mine = move(five, before[1].key, 0.25, -0.2); // up beside the clock
+  const after = standing(mine, 0);
+  assert.deepEqual([after[1].x, after[1].y], [0.25, -0.2]);
+  assert.deepEqual([after[0], ...after.slice(2)], [before[0], ...before.slice(2)]); // the others don't budge
+  const garden = remember({}, [['m', { name: 'mika', activity: here, flowers: JSON.parse(JSON.stringify(mine)) }]], 0);
+  assert.deepEqual(standing(garden.m.flowers, 0), after);
+  assert.deepEqual(Object.keys(visit(mine, DAY).moved), ['1']); // the oldest wilted, and that's not this one
+  assert.deepEqual(visit(mine, 2 * DAY).moved, {});
+});
+
+test("a flower can't be put off the field, and odd spots from friends are ignored", async () => {
+  const { move, standing } = await gardenPromise;
+  const { key } = standing(five, 0)[0];
+  const [far] = standing(move(five, key, 9, 9), 0);
+  assert.deepEqual([far.x, far.y], [1, 1]);
+  const odd = { ...five, moved: { 0: 'here', 1: [1], 2: [0.5, null], 3: [7, 0.5], 99: [0, 0] } };
+  const spots = standing(odd, 0);
+  assert.deepEqual(spots.slice(0, 3), standing(five, 0).slice(0, 3));
+  assert.deepEqual([spots.length, spots[3].x, spots[3].y], [5, 1, 0.5]);
+});

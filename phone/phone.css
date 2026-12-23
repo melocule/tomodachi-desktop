@@ -85,10 +85,11 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
   position: fixed;
   top: calc(env(safe-area-inset-top) + 12px);
   right: calc(env(safe-area-inset-right) + 12px);
+  z-index: 1; /* a flower never covers a button */
 }
 #connecting { margin: 0; font-weight: 700; }
 
-/* The flowers grow below the clock, so it never hides one. */
+/* Flowers grow below the clock, but you can drag yours up beside it, or onto it. */
 #garden {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 190px);
@@ -100,6 +101,8 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
 main:has(#room[hidden]) ~ #garden { display: none; }
 #garden svg {
   position: absolute;
+  left: var(--x);
+  top: max(-172px, var(--y)); /* on a shorter screen than its owner's, still on the screen */
   width: 26px;
   margin: -13px;
   overflow: visible;
@@ -109,6 +112,10 @@ main:has(#room[hidden]) ~ #garden { display: none; }
 /* On the grass, so that even lime petals stand out from it. */
 #garden .shadow { fill: #86bd70; opacity: 0.75; }
 #garden .middle { fill: #f0b03f; }
+#garden .hold { fill: none; }
+#garden .mine .hold { pointer-events: all; cursor: grab; touch-action: none; }
+#garden .held { z-index: 1; scale: 1.25; }
+.dragging #garden .hold { cursor: grabbing; }
 #garden svg.wilting { opacity: 0; transition: opacity 2s; }
 @keyframes sprout { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { #garden svg { animation: none; } }

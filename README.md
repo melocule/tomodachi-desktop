@@ -67,7 +67,7 @@ exit button on the page (**Leave group**) makes it go at once.
 
 The time of day is mowed into the page's field, like the clock on a lock screen. The field starts out bare. Every
 30 minutes you stay on the page without leaving grows you a flower in your dachi's body color, and every
-24 hours you're away takes one back. Everyone on the phone page sees everyone's. Your flowers are kept in your
+24 hours you're away takes one back. Drag your own flowers wherever you like. Everyone on the phone page sees everyone's. Your flowers are kept in your
 browser, so clearing its data loses them, and friends' phones only learn of new ones while you're both in the room.
 
 The link carries your Supabase URL, publishable key and the group's secret after its `#`, the part browsers never

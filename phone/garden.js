@@ -3,16 +3,37 @@
 // and tells friends about them, and remembers what it last heard of theirs.
 //
 // Flowers are counted, not listed: numbers `lost` up to `grown` are standing, and `seed` says where each
-// one grows, so it's in the same spot on every phone. Their color isn't kept: it's always their owner's.
+// one grows, so it's in the same spot on every phone. `moved` has the spots of the ones you've dragged somewhere
+// else (number -> [x, y]). Their color isn't kept: it's always their owner's.
 export const GROW_MS = 30 * 60_000;
 export const WILT_MS = 24 * 60 * 60_000;
 const MOST_DRAWN = 300; // per person
 
-export const newFlowers = (now) => ({ seed: Math.floor(Math.random() * 2 ** 32), grown: 0, lost: 0, seenAt: now });
+export const newFlowers = (now) => ({ seed: Math.floor(Math.random() * 2 ** 32), grown: 0, lost: 0, seenAt: now, moved: {} });
 
 const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
 export function isFlowers(f) {
   return isCount(f?.seed) && isCount(f.grown) && isCount(f.lost) && f.lost <= f.grown && Number.isFinite(f.seenAt);
+}
+
+// Spots go from 0 to 1 across the field, and down it. Above 0 is up beside the clock.
+const TOP = -1;
+const within = (low, n, high) => Math.min(Math.max(n, low), high);
+const isSpot = (s) => Array.isArray(s) && s.length === 2 && s.every(Number.isFinite);
+
+// The moved ones that are still worth keeping: real spots, of flowers that are drawn.
+function movedOf({ moved, grown }, lost) {
+  const kept = {};
+  for (let n = Math.max(lost, grown - MOST_DRAWN); n < grown; n++) {
+    if (isSpot(moved?.[n])) kept[n] = [within(0, moved[n][0], 1), within(TOP, moved[n][1], 1)];
+  }
+  return kept;
+}
+
+// Put a flower (its `key` from standing) somewhere else. Rounded, since friends get sent all of them.
+export function move(flowers, key, x, y) {
+  const spot = [within(0, x, 1), within(TOP, y, 1)].map((n) => Math.round(n * 1000) / 1000);
+  return { ...flowers, moved: { ...flowers.moved, [key.split(':')[1]]: spot } };
 }
 
 // How many are gone by now: the oldest go first.
@@ -22,7 +43,10 @@ function lostBy(flowers, now) {
 }
 
 // You're here: settle what you lost while away, and count the next time away from now.
-export const visit = (flowers, now) => ({ ...flowers, lost: lostBy(flowers, now), seenAt: now });
+export function visit(flowers, now) {
+  const lost = lostBy(flowers, now);
+  return { ...flowers, lost, seenAt: now, moved: movedOf(flowers, lost) };
+}
 
 export const grow = (flowers) => ({ ...flowers, grown: flowers.grown + 1 });
 
@@ -39,23 +63,25 @@ export function remember(garden, opened, now) {
       const { seed, grown, lost, seenAt } = friend.flowers;
       const here = friend.activity.kind !== 'distracted';
       const last = here ? now : Math.min(now, Math.max(seenAt, next[id]?.flowers.seenAt ?? 0));
-      next[id] = { name: friend.name, color: friend.color, flowers: { seed, grown, lost, seenAt: last } };
+      next[id] = { name: friend.name, color: friend.color, flowers: { seed, grown, lost, seenAt: last, moved: movedOf(friend.flowers, lost) } };
     }
   }
   for (const [id, { flowers }] of Object.entries(next)) if (lostBy(flowers, now) === flowers.grown) delete next[id];
   return next;
 }
 
-// The flowers standing now. x and y go from 0 to 1 across the field. Stepping by these two numbers (the "R2
+// The flowers standing now, and where. Stepping by these two numbers (the "R2
 // sequence") looks scattered, but keeps one person's flowers from landing on each other.
 export function standing(flowers, now) {
   const [startX, startY] = [(flowers.seed % 65536) / 65536, (Math.floor(flowers.seed / 65536) % 65536) / 65536];
   const spots = [];
+  const moved = movedOf(flowers, lostBy(flowers, now));
   for (let n = Math.max(lostBy(flowers, now), flowers.grown - MOST_DRAWN); n < flowers.grown; n++) {
+    const [x, y] = moved[n] ?? [(startX + n * 0.7548776662466927) % 1, (startY + n * 0.5698402909980532) % 1];
     spots.push({
       key: `${flowers.seed}:${n}`,
-      x: (startX + n * 0.7548776662466927) % 1,
-      y: (startY + n * 0.5698402909980532) % 1,
+      x,
+      y,
       turn: (n * 47) % 72,
     });
   }

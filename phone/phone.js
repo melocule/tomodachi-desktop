@@ -4,7 +4,7 @@
 import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvite } from './pairing.js';
 import { timeOfDay } from './clock.js';
 import { mow } from './mow.js';
-import { newFlowers, isFlowers, visit, grow, earned, remember, standing } from './garden.js';
+import { newFlowers, isFlowers, visit, grow, earned, remember, standing, move } from './garden.js';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
@@ -160,13 +160,17 @@ function drawGarden() {
         picture.setAttribute('viewBox', '-13 -13 26 26');
         picture.innerHTML =
           `<g class="shadow" transform="translate(0 1.3) rotate(${turn}) scale(1.08)">${PETALS}</g>` +
-          `<g transform="rotate(${turn})">${PETALS}<circle class="middle" r="2.8"/></g>`;
-        picture.style.left = `${x * 100}%`;
-        picture.style.top = `${y * 100}%`;
+          `<g transform="rotate(${turn})">${PETALS}<circle class="middle" r="2.8"/></g>` +
+          '<circle class="hold" r="15"/>'; // see-through, and big enough for a finger
+        if (theirs === flowers) {
+          picture.classList.add('mine');
+          picture.addEventListener('pointerdown', (e) => pickUp(e, key, picture));
+        }
         $('garden').append(picture);
         planted.set(key, picture);
       }
       planted.get(key).style.setProperty('--c', window.bodyColor(name, color));
+      if (holding?.key !== key) putAt(planted.get(key), x, y);
     }
   }
   for (const [key, picture] of planted) {
@@ -176,6 +180,51 @@ function drawGarden() {
     setTimeout(() => picture.remove(), 2000);
   }
 }
+
+function putAt(picture, x, y) {
+  picture.style.setProperty('--x', `${x * 100}%`);
+  picture.style.setProperty('--y', `${y * 100}%`);
+}
+
+// Drag your own flowers anywhere, like a dachi. The listeners are on the whole page, so a fast drag can't
+// escape. ('dragging' gives the closed-hand cursor: renderer/style.css.)
+let holding = null; // the flower in your hand
+function pickUp(e, key, picture) {
+  if (holding || e.button !== 0 || e.ctrlKey) return;
+  e.preventDefault();
+  const at = picture.getBoundingClientRect();
+  // From where you pressed to the flower's middle, so it doesn't jump to your finger.
+  const [dx, dy] = [at.left + at.width / 2 - e.clientX, at.top + at.height / 2 - e.clientY];
+  holding = { key, picture, dx, dy, pointer: e.pointerId, spot: null };
+  picture.classList.add('held');
+  document.documentElement.classList.add('dragging');
+}
+document.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== holding?.pointer) return;
+  const field = $('garden').getBoundingClientRect();
+  const buttons = $('room').getBoundingClientRect();
+  const [x, up] = [e.clientX + holding.dx, e.clientY + holding.dy];
+  // Not under the buttons, where you couldn't pick it up again.
+  const y = x > buttons.left - 15 ? Math.max(up, buttons.bottom + 15) : up;
+  const across = Math.min(Math.max((x - field.left) / field.width, 0), 1);
+  const down = Math.min(Math.max((y - field.top) / field.height, (18 - field.top) / field.height), 1);
+  holding.spot = [across, down];
+  putAt(holding.picture, across, down);
+});
+function letGo(e) {
+  if (e.pointerId !== holding?.pointer) return;
+  const { key, picture, spot } = holding;
+  holding = null;
+  picture.classList.remove('held');
+  document.documentElement.classList.remove('dragging');
+  if (!spot) return; // only a click
+  flowers = move(flowers, key, ...spot);
+  tendGarden();
+  drawGarden();
+  shareFlowers();
+}
+document.addEventListener('pointerup', letGo);
+document.addEventListener('pointercancel', letGo);
 
 const ASLEEP_MS = 60_000; // no frames for this long: the computer slept, which isn't focus
 let lastFrame = Date.now();
