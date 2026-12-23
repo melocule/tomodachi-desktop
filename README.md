@@ -65,8 +65,8 @@ looking at its phone, **distracted**. It takes about 3 seconds to show. The page
 phone doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours; the
 exit button on the page (**Leave group**) makes it go at once.
 
-A timer mowed into the page's field counts the hours and minutes you've stayed; leaving the page starts it over.
-The field starts out bare. Every 30 minutes on the timer grows you a flower in your dachi's body color, and every
+The time of day is mowed into the page's field, like the clock on a lock screen. The field starts out bare. Every
+30 minutes you stay on the page without leaving grows you a flower in your dachi's body color, and every
 24 hours you're away takes one back. Everyone on the phone page sees everyone's. Your flowers are kept in your
 browser, so clearing its data loses them, and friends' phones only learn of new ones while you're both in the room.
 

@@ -2,7 +2,7 @@
 // link or start a group yourself, see everyone's dachi, and they see yours. A web page can't tell what else you do on your phone,
 // only whether it's showing, so that's all it shares: "here", or "distracted" once you leave the page.
 import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvite } from './pairing.js';
-import { focusTime } from './timer.js';
+import { timeOfDay } from './clock.js';
 import { mow } from './mow.js';
 import { newFlowers, isFlowers, visit, grow, earned, remember, standing } from './garden.js';
 
@@ -102,21 +102,23 @@ document.addEventListener('pointerup', (e) => {
   }
 });
 
-// How long you've kept the page open, mowed into the field. Leaving the page starts it over.
+// How long you've kept the page open, which grows flowers. Leaving the page starts it over.
 let focusedSince = Date.now();
 let grownSince = 0; // flowers grown in that time
 function startFocus() {
   focusedSince = Date.now();
   grownSince = 0;
 }
+
+// The time of day, mowed into the field.
 let mown = null; // the time that's in the field now
 function mowTime() {
-  $('focus').hidden = $('room').hidden;
-  const text = focusTime(Date.now() - focusedSince);
+  $('clock').hidden = $('room').hidden;
+  const text = timeOfDay(new Date());
   if ($('room').hidden || mown === text) return;
   mown = text;
-  mow($('focus'), text);
-  $('focus').setAttribute('aria-label', `Focused for ${text}`);
+  mow($('clock'), text);
+  $('clock').setAttribute('aria-label', text);
 }
 document.fonts.load('700 122px Fredoka', '0:').then(() => (mown = null)); // mow it again in the right font
 

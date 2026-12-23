@@ -1,7 +1,8 @@
-// How long you've been focused, in hours and minutes like a lock screen's clock: 0:07, 1:02, 12:34.
-export function focusTime(ms) {
-  const minutes = Math.max(0, Math.floor(ms / 60_000));
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+// The time of day, the way a lock screen shows it: 9:41 or 21:41, whichever the phone's language uses, and no AM or PM.
+export function timeOfDay(date, language) {
+  const parts = new Intl.DateTimeFormat(language, { timeStyle: 'short', numberingSystem: 'latn' }).formatToParts(date);
+  const part = (type) => parts.find((p) => p.type === type).value;
+  return `${part('hour')}:${part('minute')}`;
 }
 
 // Where each character's middle goes. Every digit gets the same room, so the time doesn't wobble as it

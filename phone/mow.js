@@ -1,7 +1,7 @@
 // Mows a time into the field. The digits are short grass, flat and striped the way a mower leaves it, and lower
 // than the field around them. So at the top of each cut you see the side of the tall grass behind it, and
 // at the bottom the tips of the tall grass in front stick up over it.
-import { spread } from './timer.js';
+import { spread } from './clock.js';
 
 const HEIGHT = 112;
 const PAD = 4; // px beside the digits

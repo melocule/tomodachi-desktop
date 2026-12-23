@@ -88,7 +88,7 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
 }
 #connecting { margin: 0; font-weight: 700; }
 
-/* The flowers grow below the timer, so it never hides one. */
+/* The flowers grow below the clock, so it never hides one. */
 #garden {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 190px);
@@ -113,9 +113,9 @@ main:has(#room[hidden]) ~ #garden { display: none; }
 @keyframes sprout { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { #garden svg { animation: none; } }
 
-/* The focus timer: where a lock screen has its clock, and about as big. mow.js draws it and sets its
+/* The clock: where a lock screen has it, and about as big. mow.js draws it and sets its
    width; it shrinks to fit a narrow phone. */
-#focus {
+#clock {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 64px);
   left: 50%;
