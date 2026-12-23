@@ -88,6 +88,31 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
 }
 #connecting { margin: 0; font-weight: 700; }
 
+/* The focus timer: where a lock screen has its clock, and about as big. phone.js sets its width, so past
+   an hour it shrinks to fit. */
+#focus {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 68px);
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+}
+#focus text {
+  font-family: var(--font);
+  font-size: 122px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: url(#mown);
+  /* The dashes are the blades of tall grass around the cut. They're drawn first, so the mown part covers
+     their inner half. */
+  paint-order: stroke;
+  stroke: #7dba68;
+  stroke-width: 9;
+  stroke-dasharray: 2 3.5;
+}
+
 #invite-card {
   box-sizing: border-box;
   width: min(340px, calc(100vw - 32px));
