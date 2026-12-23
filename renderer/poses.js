@@ -15,6 +15,7 @@
 //
 // sleeping: lying on its back. The head is the lowest part, so everything else is shifted down to it. The
 // right arm starts at the shoulder's edge and lies over the front (style.css), clear of most of the logo.
+// The legs share the torso's x, so their outer edges run straight on from its corners, as when standing.
 const POSES = {
   standing: {
     body: { x: 0, y: 0, angle: 0 },
@@ -66,8 +67,8 @@ const POSES = {
     torso: { x: 3.9, y: 0, angle: 0 },
     armRight: { x: 4.1, y: 2, angle: 132 },
     armLeft: { x: 13, y: 6, angle: 0 },
-    legRight: { x: 3.9, y: 2, angle: -6 },
-    legLeft: { x: 2.6, y: 2, angle: 0 },
+    legRight: { x: 3.9, y: 2, angle: 0 },
+    legLeft: { x: 3.9, y: 2, angle: 0 },
     eyes: { x: 0, y: 4.5, spacing: 0.7, angle: 8, curve: -0.7 },
     tag: { x: -4.6, y: 55.8 },
   },

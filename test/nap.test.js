@@ -56,6 +56,27 @@ test('asleep, it is not in a cocoon: its legs stick out, and it lies on the grou
   assert.ok(Math.abs(lowest - 66) < 1, `its head is at ${lowest}, the ground at 66`);
 });
 
+// Standing, each leg's outer edge runs on from the torso's bottom corner (15 or 35, 58.5: see guys.js).
+// How far the leg's edge is from that corner, and how much it turns there, in a pose.
+function hip({ torso, legLeft, legRight }, side) {
+  const [leg, edge, pivot, out] = side === 'left' ? [legLeft, 15, 19.5, -1] : [legRight, 35, 30.5, 1];
+  const turn = ((leg.angle - torso.angle) * Math.PI) / 180;
+  // Along the edge from the leg's pivot (y 52) to the height of the corner.
+  const down = (58.5 + torso.y - 52 - leg.y - out * 4.5 * Math.sin(turn)) / Math.cos(turn);
+  const x = pivot + leg.x + out * 4.5 * Math.cos(turn) - down * Math.sin(turn);
+  return { step: Math.abs(x - edge - torso.x), turn: Math.abs(leg.angle - torso.angle) };
+}
+test('each leg runs smoothly on from the body, in every pose and while lying down or getting up', () => {
+  const poses = Object.entries(POSES);
+  for (const move of Object.keys(NAPS)) for (let t = 0; t <= NAPS[move].ms; t += 25) poses.push([`${move} at ${t} ms`, at(move, t)]);
+  for (const [name, pose] of poses) {
+    for (const side of ['left', 'right']) {
+      const { step, turn } = hip(pose, side);
+      assert.ok(step < 0.2 && turn < 3, `${name}: the ${side} leg is ${step.toFixed(1)} off and turned ${turn.toFixed(0)} degrees`);
+    }
+  }
+});
+
 const WIDTH = 1200;
 const overlap = (a, b) => Math.min(bedAt(a)[1], bedAt(b)[1]) - Math.max(bedAt(a)[0], bedAt(b)[0]);
 
