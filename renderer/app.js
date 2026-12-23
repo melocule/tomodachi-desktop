@@ -261,8 +261,7 @@ async function publish() {
   if (!connected) return; // connecting publishes
   const mine = channel;
   const latest = ++publishes;
-  const { name, color, custom, activity, face, typing, since } = me;
-  const box = await window.tomodachi.seal(group.room, { name, color, custom, activity, face, typing, since, saysBye: true });
+  const box = await window.tomodachi.seal(group.room, newsOf(me)); // friends.js
   if (box && channel === mine && latest === publishes) mine.track({ box });
 }
 

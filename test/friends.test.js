@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS, ASLEEP_MS } = require('../renderer/friends.js');
+const { newsOf, mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS, ASLEEP_MS } = require('../renderer/friends.js');
 
 const MIN = 60_000;
 const onPhone = { name: 'mika', phone: true, activity: { kind: 'phone', label: 'focused' } };
@@ -119,4 +119,13 @@ test("a laptop that never wakes is dropped in the end, but one that's connected 
   const friends = mergeFriends(mergeFriends(new Map(), [['gone', onLaptop], ['here', napping]], 0), [['here', napping]], 0);
   assert.equal(ageFriends(friends, ASLEEP_MS - 1).size, 2);
   assert.deepEqual([...ageFriends(friends, ASLEEP_MS).keys()], ['here']);
+});
+
+test('friends hear nothing about where your dachi is, or who it is with, AI agents above all', () => {
+  const me = {
+    id: 'me', name: 'mika', color: '#fff', custom: false, activity: { kind: 'idle' }, face: '', typing: false, since: 5,
+    x: 300, chat: { with: 'npc-claude' }, errand: { to: 'npc-claude' }, goodbye: {}, seat: { friend: 'npc-claude' }, pairs: { claude: 6 },
+  };
+  assert.deepEqual(Object.keys(newsOf(me)).sort(), ['activity', 'color', 'custom', 'face', 'name', 'saysBye', 'since', 'typing']);
+  assert.ok(!JSON.stringify(newsOf(me)).includes('claude'));
 });

@@ -142,3 +142,24 @@ test('alone, it sits where it is, turned whichever way there is room, or moves a
   const [a, b] = f.spanOf({ ...seat, laptop: true });
   assert.ok(both.every(([c, d]) => b <= c || a >= d));
 });
+
+test('an AI agent is new the first time, and does not start the settling meant for friends', () => {
+  const all = f.newFriendships();
+  f.arrive(all, 'me', NOW, 'me');
+  assert.ok(f.arrive(all, 'npc-claude', NOW, 'me', { npc: true }));
+  assert.ok(!f.arrive(all, 'npc-claude', NOW + DAY, 'me', { npc: true }), 'only new the first time');
+  assert.equal(all.settling.until, null);
+  assert.deepEqual(f.nextHello(all, ['me', 'npc-claude'], NOW + 1000), { from: 'me', to: 'npc-claude', both: false });
+});
+
+test('of everyone, only your own dachi meets the agents, and they can become best friends', () => {
+  const all = room('me', 'friend');
+  const [me, friend, claude, coco] = [{ id: 'me' }, { id: 'friend' }, { id: 'npc-claude', npc: true }, { id: 'npc-coco', npc: true }];
+  assert.ok(f.mayMeet(me, claude) && f.mayMeet(claude, me) && f.mayMeet(me, friend));
+  assert.ok(!f.mayMeet(friend, claude) && !f.mayMeet(claude, coco));
+  f.arrive(all, 'npc-claude', NOW, 'me', { npc: true });
+  assert.equal(f.nextHello(all, ['friend', 'npc-claude'], NOW, Math.random, () => false), null);
+  for (let day = 0; day < 8; day++) f.chatted(all, 'me', 'npc-claude', NOW + day * DAY);
+  assert.equal(level(all, 'me', 'npc-claude', NOW + 8 * DAY), 2);
+  assert.equal(f.nextHello(all, ['me', 'npc-claude'], NOW + 8 * DAY), null, 'they have met');
+});

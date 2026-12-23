@@ -68,6 +68,13 @@ test('one in a meeting is not kept talking', () => {
   assert.equal(chatScript(youtube, doing('meeting'), { level: 2 }).length, 2);
 });
 
+test('an agent that is thinking keeps it short, but makes a little time for a friend', () => {
+  const agent = { ...doing('thinking'), npc: true };
+  assert.equal(chatScript(youtube, agent, { level: 0 }).length, 3);
+  assert.deepEqual(chatScript(youtube, agent, { level: 1 }).at(-1).say, ['laugh']);
+  assert.deepEqual(chatScript(youtube, agent, { level: 2 }).slice(-2).map((l) => l.say), [['heart'], ['heart']]);
+});
+
 test('nothing gives away what someone does in private', () => {
   const secret = doing('incognito', { app: 'Chrome' });
   for (const [a, b] of [[secret, youtube], [youtube, secret], [secret, secret]]) {

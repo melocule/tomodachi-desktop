@@ -7,6 +7,10 @@
 const DISTRACTED_MS = 3 * 60 * 60 * 1000;
 const ASLEEP_MS = 24 * 60 * 60 * 1000;
 
+// What friends get to know about you: this, and nothing else. Where your dachi is, who it's chatting or friends
+// with, and the AI agents are all only on your own screen.
+const newsOf = ({ name, color, custom, activity, face, typing, since }) => ({ name, color, custom, activity, face, typing, since, saysBye: true });
+
 const distracted = (friend, since) => ({ ...friend, typing: false, since, activity: { kind: 'distracted', label: 'distracted' } });
 
 const asleep = (friend, since) => ({ ...friend, typing: false, since, dropped: true, activity: { kind: 'away', label: 'asleep' } });
@@ -65,4 +69,4 @@ function ageFriends(friends, now) {
   return mergeFriends(friends, here, now);
 }
 
-if (typeof module !== 'undefined') module.exports = { mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS, ASLEEP_MS };
+if (typeof module !== 'undefined') module.exports = { newsOf, mergeFriends, ageFriends, sinceWhen, howLong, DISTRACTED_MS, ASLEEP_MS };

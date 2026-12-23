@@ -86,13 +86,15 @@ function chatScript(a, b, { level = 0, hour = 12, random = Math.random } = {}) {
 
   // Not a good time: keep it short.
   if (b.activity.kind === 'meeting') return [line(1, 'shh'), line(0, 'oops')];
-  if (b.activity.kind === 'thinking') return [line(0, 'question'), line(1, 'gear', 'dots'), line(0, 'thumb')];
 
   const ending = [
     [line(1, 'dots')],
     [{ ...line(1, 'laugh'), glee: true }],
     [line(0, 'heart'), { ...line(1, 'heart'), glee: true }],
   ][level];
+
+  // An agent at work: short too, but it makes a little time for a friend.
+  if (b.activity.kind === 'thinking') return [line(0, 'question'), line(1, 'gear', 'dots'), line(0, 'thumb'), ...(level ? ending : [])];
 
   if (a.activity.kind === 'meeting') return [line(0, 'calendar', 'tired'), line(1, 'oops'), line(1, 'coffee'), line(0, 'happy'), ...ending];
   if (sameThing(a.activity, b.activity)) {

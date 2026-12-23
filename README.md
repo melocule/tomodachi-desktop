@@ -30,6 +30,10 @@ let down. After a chat comes the awkward goodbye: the two hang around each other
 take breaks from each other, look out for whoever's been alone longest, and go over once to say hello to anyone
 new. This is only on your screen, and never sent to anyone.
 
+**Your dachi befriends the AI agents too.** It says hello the first time it catches one awake, and can grow close to
+them as to anyone; an agent that's thinking makes a little more time for a friend. Your friends can't see your agents,
+so they don't see any of this either.
+
 **Right-click any dachi** for the menu:
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on

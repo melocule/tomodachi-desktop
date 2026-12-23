@@ -86,9 +86,14 @@ function pickCompany(all, me, others, now, random = Math.random) {
 }
 
 // ---------- hellos ----------
-// Someone is on screen. Returns whether they're new.
-function arrive(all, id, now, self) {
+// Someone is on screen. Returns whether they're new. An AI agent always is, the first time: it came with the
+// app, not with your friends, so it doesn't start the settling either.
+function arrive(all, id, now, self, { npc = false } = {}) {
   if (id in all.people) return false;
+  if (npc) {
+    all.people[id] = now;
+    return true;
+  }
   if (id === self) {
     all.people[id] = 0; // you, unless you've just joined (see joined)
     return false;
@@ -108,11 +113,11 @@ function joined(all, self, now) {
 const haveMet = (all, a, b) => Boolean(all.met[keyOf(a, b)]) || (all.people[a] === 0 && all.people[b] === 0);
 
 // The next two to say hello, out of those here who are free to (ids), or null: { from, to, both }.
-// The one who has been around longer goes over; two newcomers both do.
-function nextHello(all, free, now, random = Math.random) {
+// The one who has been around longer goes over; two newcomers both do. may(a, b): whether those two would at all.
+function nextHello(all, free, now, random = Math.random, may = () => true) {
   const pairs = [];
   for (const [i, a] of free.entries()) for (const b of free.slice(i + 1)) {
-    if (haveMet(all, a, b)) continue;
+    if (haveMet(all, a, b) || !may(a, b)) continue;
     const [from, to] = all.people[a] <= all.people[b] ? [a, b] : [b, a];
     pairs.push({ from, to, both: all.people[from] > 0 && now - all.people[from] < NEWCOMER });
   }
@@ -286,9 +291,12 @@ function restlessness(guy) {
   return longest >= 0 && longest < MOVE_ON ? 0.04 : 0.35;
 }
 
-// Free to walk over and say hello, or be said hello to.
+// The AI agents are only on your screen, so of everyone, it's your own dachi they get to know.
+const mayMeet = (a, b) => [a, b].every((guy) => !guy.npc) || [a, b].some((guy) => guy.id === friendshipSelf);
+
+// Free to walk over and say hello, or be said hello to. (Only agents think, and they can spare a moment.)
 const canGreet = (guy) =>
-  canChat(guy) && guy !== held && ['walk', 'sit'].includes(guy.mode) && !['away', 'meeting', 'distracted'].includes(guy.activity.kind) &&
+  canChat(guy) && guy !== held && ['walk', 'sit', 'think'].includes(guy.mode) && !['away', 'meeting', 'distracted'].includes(guy.activity.kind) &&
   !guy.el.classList.contains('editing');
 
 // Every few seconds: notice who's new, who's together, and whether it's time for a hello.
@@ -299,8 +307,7 @@ function tendFriendships(tick) {
   tendedAt = tick;
   const now = Date.now();
   const here = [...crowd].filter((guy) => !guy.hidden);
-  const people = here.filter((guy) => !guy.npc);
-  for (const { id } of people) if (arrive(friendships, id, now, friendshipSelf)) helloAt = Math.max(helloAt, tick - HELLO_GAP + HELLO_FIRST);
+  for (const { id, npc } of here) if (arrive(friendships, id, now, friendshipSelf, { npc })) helloAt = Math.max(helloAt, tick - HELLO_GAP + HELLO_FIRST);
 
   const spots = here.filter((guy) => !guy.chat && settled(guy)).map(spotOf);
   const still = new Set();
@@ -318,9 +325,11 @@ function tendFriendships(tick) {
   for (const key of together.keys()) if (!still.has(key)) together.delete(key);
 
   if (tick - helloAt >= HELLO_GAP && !here.some((guy) => guy.errand)) {
-    const hello = nextHello(friendships, people.filter(canGreet).map((guy) => guy.id), now);
+    const byId = new Map(here.map((guy) => [guy.id, guy]));
+    const may = (a, b) => mayMeet(byId.get(a), byId.get(b));
+    const hello = nextHello(friendships, here.filter(canGreet).map((guy) => guy.id), now, Math.random, may);
     if (hello) {
-      const [from, to] = [hello.from, hello.to].map((id) => people.find((guy) => guy.id === id));
+      const [from, to] = [hello.from, hello.to].map((id) => byId.get(id));
       from.errand = { to, both: hello.both };
       if (hello.both) to.errand = { to: from, both: true };
       helloAt = tick;
@@ -332,6 +341,6 @@ function tendFriendships(tick) {
 if (typeof module !== 'undefined') {
   module.exports = {
     newFriendships, keyOf, warmthOf, bondLevel, curiosityOf, chatted, workedTogether, sawEachOther, pullTo, pickCompany,
-    arrive, joined, haveMet, nextHello, spanOf, seatBeside, clearSeat, groupsOf, HOUR, DAY,
+    arrive, joined, haveMet, nextHello, mayMeet, spanOf, seatBeside, clearSeat, groupsOf, HOUR, DAY,
   };
 }
