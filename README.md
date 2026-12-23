@@ -64,7 +64,8 @@ whose it is), and you see theirs. A web page can't tell what else someone does o
 showing, so that's all it shares: they're here, or, once they leave the page or lock the phone, their dachi stands
 looking at its phone, **distracted**. It takes about 3 seconds to show. The page keeps the screen on so the
 phone doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours; the
-exit button on the page (**Leave group**) makes it go at once.
+exit button on the page (**Leave group**) makes it go at once. On your own
+screen, your dachi walks off by itself, and you go with it.
 
 The time of day is mowed into the page's field, like the clock on a lock screen. The field starts out bare. Every
 30 minutes you stay on the page without leaving grows you a flower in your dachi's body color, and every

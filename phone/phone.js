@@ -5,9 +5,10 @@ import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvit
 import { timeOfDay } from './clock.js';
 import { mow } from './mow.js';
 import { newFlowers, isFlowers, visit, grow, earned, remember, standing, move } from './garden.js';
+import { walkAway, wayOut, walkTime } from './walkaway.js';
 
 const $ = (id) => document.getElementById(id);
-const demo = new URLSearchParams(location.search).has('demo');
+let demo = new URLSearchParams(location.search).has('demo');
 const GIVE_UP_MS = 15000; // how long to try to connect just to say goodbye
 const STALE_MS = 5000; // after being hidden this long, don't trust the old connection
 const BYE_MS = 8000; // how long a goodbye gets to go out
@@ -59,7 +60,13 @@ function show(section) {
 // The dachi roam the whole screen, seen from above like a top-down game: from the bottom edge up to
 // where a dachi's name tag would reach the buttons.
 const FLOOR_TOP = 212; // px kept clear above the floor's far edge: the button, then the tag, then the dachi
-window.setDachiFloor(() => ({ near: 0, far: Math.max(0, ground.clientHeight - FLOOR_TOP) }));
+const CARD_GAP = 156; // the same below a card, for your dachi alone: the tag, then the dachi
+window.setDachiFloor(() => {
+  const card = document.querySelector('main > :is(#no-link, #join):not([hidden])');
+  const alone = card && !walk && guys.size === 1;
+  const top = alone ? card.getBoundingClientRect().bottom - ground.getBoundingClientRect().top + CARD_GAP : FLOOR_TOP;
+  return { near: 0, far: Math.max(0, ground.clientHeight - top) };
+});
 
 // A new dachi turns up where there's the most room.
 function newGuy(id) {
@@ -73,6 +80,13 @@ function newGuy(id) {
   guy.x = guy.target = best.x;
   guy.depth = guy.targetDepth = best.depth;
   return guy;
+}
+
+// Out of the room, there's just you (once we know your name).
+function renderAlone() {
+  if (!me.name || guys.size) return;
+  guys.set('me', newGuy('me'));
+  guys.get('me').update(me);
 }
 
 function render() {
@@ -113,9 +127,9 @@ function startFocus() {
 // The time of day, mowed into the field.
 let mown = null; // the time that's in the field now
 function mowTime() {
-  $('clock').hidden = $('room').hidden;
+  $('clock').hidden = $('room').hidden && !walk;
   const text = timeOfDay(new Date());
-  if ($('room').hidden || mown === text) return;
+  if ($('clock').hidden || mown === text) return;
   mown = text;
   mow($('clock'), text);
   $('clock').setAttribute('aria-label', text);
@@ -232,7 +246,8 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  for (const guy of guys.values()) guy.tick(now, dt);
+  for (const guy of guys.values()) if (guy !== walk?.guy) guy.tick(now, dt);
+  if (walk) stepAway(now);
   if (Date.now() - lastFrame > ASLEEP_MS) {
     startFocus();
     tendGarden();
@@ -367,6 +382,7 @@ document.addEventListener('pointerup', keepAwake);
 const say = (text) => ($('message').textContent = text);
 
 function enterRoom() {
+  endWalk();
   show('room');
   say('');
   startFocus();
@@ -378,14 +394,16 @@ function enterRoom() {
 
 // Join the group you're invited to, or start one.
 function showJoin() {
+  endWalk();
   const invited = Boolean(load('phone:invited'));
   show('join');
   $('join-title').textContent = invited ? 'Join your friends' : 'Hang out with friends';
   $('join-button').textContent = invited ? 'Join' : 'Start a group';
   $('join-button').className = invited ? 'blue' : 'green';
   $('join-hint').hidden = invited;
-  $('name').value = me.name;
+  $('name').value = load('phone:name') || ''; // not the pretend one from the demo
   $('stay').hidden = !group;
+  renderAlone();
 }
 
 $('join').addEventListener('submit', (e) => {
@@ -485,7 +503,7 @@ function resetLeave() {
   askToLeave(false);
 }
 $('leave').addEventListener('click', () => {
-  if (demo) return location.assign(location.pathname);
+  if (demo) return leaveDemo();
   if (!leaving) {
     askToLeave(true);
     leaving = setTimeout(resetLeave, 4000);
@@ -497,11 +515,98 @@ $('leave').addEventListener('click', () => {
   group = null;
   save('phone:group', null);
   forgetFriends();
-  for (const guy of guys.values()) guy.remove();
-  guys.clear();
   wakeLock?.release();
   showJoin();
+  walkOff();
 });
+
+function leaveDemo() {
+  if (group) return location.assign(location.pathname); // back to your real friends
+  demo = false;
+  history.replaceState(null, '', location.pathname);
+  friends = new Map();
+  garden = load('phone:garden') || {};
+  flowers = isFlowers(savedFlowers) ? savedFlowers : newFlowers(Date.now());
+  if (load('phone:server')) showJoin();
+  else show('no-link');
+  walkOff();
+}
+
+// ---------- walking off ----------
+// Your dachi walks away from the others to the next screen, which is already showing, and the camera goes along.
+let walk = null; // { guy, start, time, from, to, depth, toDepth, way, field }
+let field = 0; // px the field has slid by so far
+
+const slide = (name, px) => document.documentElement.style.setProperty(name, `${px}px`);
+
+function walkOff() {
+  const guy = guys.get('me');
+  if (!guy) return leaveBehind();
+  const now = performance.now();
+  guy.chat?.end(now);
+  guy.goodbye = null;
+  guy.lift = 0;
+  guy.el.classList.remove('show-tag');
+  guy.el.classList.add('leaver');
+  guy.restartSteps();
+  guy.setMode('walk');
+  const card = document.querySelector('main > :is(#no-link, #join):not([hidden])').getBoundingClientRect();
+  const room = Math.max(0, ground.getBoundingClientRect().bottom - card.bottom - CARD_GAP);
+  const to = window.innerWidth / 2 - 40;
+  const way = wayOut(guy.x, to);
+  walk = {
+    guy, way, to, field, start: now, from: guy.x, width: window.innerWidth, time: walkTime(window.innerWidth), depth: guy.depth, toDepth: room / 2, last: 0,
+  };
+  guy.el.classList.toggle('left', way < 0);
+  document.documentElement.classList.add('following');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) endWalk();
+  else stepAway(now);
+}
+
+function stepAway(now) {
+  const { guy, start, time, way, width, depth, toDepth } = walk;
+  const t = (now - start) / time;
+  if (t >= 1) return endWalk();
+  const { x, camera, done } = walkAway(t, walk);
+  guy.x = x;
+  guy.depth = depth + (toDepth - depth) * done;
+  guy.place();
+  slide('--pan', -camera);
+  slide('--arrive', way * width - camera);
+  slide('--field', walk.field - camera);
+  // Its feet keep up with how fast it's going (it normally walks at SPEED: guys.js).
+  const speed = (Math.abs(x + camera - walk.last) / Math.max(now - (walk.then ?? now - 16), 1)) * 1000;
+  const steps = guy.el.getAnimations({ subtree: true }).filter((a) => a.animationName);
+  if (walk.then) for (const a of steps) a.updatePlaybackRate(Math.min(Math.max(speed / SPEED, 0.5), 2.5));
+  [walk.last, walk.then] = [x + camera, now];
+}
+
+// There (or something else came up: it's there at once).
+function endWalk() {
+  if (!walk) return;
+  const { guy, to, toDepth, way, width } = walk;
+  field = walk.field - way * width;
+  slide('--field', field);
+  walk = null;
+  document.documentElement.classList.remove('following');
+  leaveBehind();
+  guy.x = guy.target = to;
+  guy.depth = guy.targetDepth = toDepth;
+  guy.el.classList.remove('leaver');
+  guy.restartSteps(); // back to its usual pace, standing still for a moment
+  guy.nextDecision = performance.now() + 2500;
+  guy.place();
+}
+
+// Everyone but you is gone from the screen, flowers too.
+function leaveBehind() {
+  for (const [id, guy] of guys) {
+    if (id === 'me') continue;
+    guy.remove();
+    guys.delete(id);
+  }
+  drawGarden();
+}
 
 // ---------- start ----------
 if (demo) {
@@ -519,8 +624,10 @@ if (demo) {
     ['nori', { ...friends.get('nori'), flowers: pretend(3) }],
   ]);
   enterRoom();
-} else if (!load('phone:server')) show('no-link');
-else if (mustJoin()) showJoin();
+} else if (!load('phone:server')) {
+  show('no-link');
+  renderAlone();
+} else if (mustJoin()) showJoin();
 else enterRoom();
 
 // Opening a new link while the page is already up only changes the part after the #.

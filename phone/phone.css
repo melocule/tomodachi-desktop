@@ -17,7 +17,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: url(field.svg);
+  background: url(field.svg) var(--field, 0px) 0;
 }
 main {
   box-sizing: border-box;
@@ -82,6 +82,14 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
   stroke-linejoin: round;
 }
 
+/* Leaving the group (walkOff in phone.js): what you leave behind slides off as the camera follows your dachi,
+   and the next screen's card slides in. */
+.following,
+.following body { overflow: hidden; } /* no scrollbar for a card that's still off to the side */
+.following :is(#garden, #clock, .guy:not(.leaver)) { translate: var(--pan) 0; pointer-events: none; }
+.following :is(#no-link, #join) { translate: var(--arrive) 0; }
+.following .guy * { pointer-events: none !important; }
+
 /* In the room there's just the field, with two buttons in the top corner. The dachi stay below it (see
    FLOOR_TOP in phone.js). */
 #room {
@@ -104,7 +112,7 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
   left: 18px;
   pointer-events: none;
 }
-main:has(#room[hidden]) ~ #garden { display: none; }
+html:not(.following) main:has(#room[hidden]) ~ #garden { display: none; }
 #garden svg {
   position: absolute;
   left: var(--x);
