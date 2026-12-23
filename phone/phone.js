@@ -64,7 +64,7 @@ function show(section) {
 const FLOOR_TOP = 212; // px kept clear above the floor's far edge: the button, then the tag, then the dachi
 const CARD_GAP = 156; // the same below a card, for your dachi alone: the tag, then the dachi
 window.setDachiFloor(() => {
-  const card = document.querySelector('main > :is(#no-link, #join):not([hidden])');
+  const card = openCard();
   const alone = card && !walk && guys.size === 1;
   const top = alone ? card.getBoundingClientRect().bottom - ground.getBoundingClientRect().top + CARD_GAP : FLOOR_TOP;
   return { near: 0, far: Math.max(0, ground.clientHeight - top) };
@@ -387,6 +387,7 @@ function enterRoom() {
   endWalk();
   show('room');
   say('');
+  history.replaceState(demo ? { demo: true } : { group }, ''); // for the Back button (see below)
   startFocus();
   tendGarden();
   render();
@@ -468,8 +469,10 @@ $('share').addEventListener('click', async () => {
 
 // Say goodbye, so friends see your dachi go rather than look distracted. The server passes news on in
 // batches, a few seconds apart, and hanging up too soon would cancel it, so stay on the line a bit.
+let parting = null; // the connection saying it
 async function sayGoodbye() {
   let mine = client;
+  parting = mine;
   if (connected) {
     channel.track({ box: boxes.bye });
     client = null; // so that disconnect() leaves this one be
@@ -477,6 +480,7 @@ async function sayGoodbye() {
     // Not connected (you left just after coming back, say): connect only for this.
     const left = group;
     mine = newClient();
+    parting = mine;
     const keys = await keysOf(left, MEMBER);
     const box = await seal(keys.key, keys.me, { name: me.name, activity: { kind: 'bye' }, face: '', typing: false, phone: true });
     if (group?.secret === left.secret) return mine.realtime.disconnect(); // already back in it
@@ -489,7 +493,7 @@ async function sayGoodbye() {
   setTimeout(() => mine.realtime.disconnect(), BYE_MS);
 }
 
-// Leaving can't be undone without a new invite, so it takes two taps.
+// Easy to tap by accident, and friends see you go, so it takes two taps.
 // The first swaps the button's picture for "Really leave?".
 let leaving = null;
 function askToLeave(asking) {
@@ -512,22 +516,35 @@ $('leave').addEventListener('click', () => {
     leaving = setTimeout(resetLeave, 4000);
     return;
   }
+  leaveGroup();
+});
+
+// Leaving is a step forward in the browser's history, so its Back button undoes it. The step before keeps the
+// group's secret (only in this tab) and what friends had growing. going: already there, by the Forward button.
+let left = null; // { secret, friends, garden } as you last saw them
+function leaveGroup({ going = false } = {}) {
   resetLeave();
   sayGoodbye();
   disconnect();
+  if (!going) {
+    history.replaceState({ group, garden }, '');
+    history.pushState({ alone: true }, '', location.pathname);
+  }
+  left = { secret: group.secret, friends, garden };
   group = null;
   save('phone:group', null);
   forgetFriends();
   wakeLock?.release();
   showJoin();
   walkOff();
-});
+}
 
-function leaveDemo() {
+let leftDemo = null;
+function leaveDemo({ going = false } = {}) {
   if (group) return location.assign(location.pathname); // back to your real friends
+  if (!going) history.pushState({ alone: true }, '', location.pathname);
+  leftDemo = { friends, garden, flowers };
   demo = false;
-  setUpFriends(); // your real ones
-  history.replaceState(null, '', location.pathname);
   friends = new Map();
   garden = load('phone:garden') || {};
   flowers = isFlowers(savedFlowers) ? savedFlowers : newFlowers(Date.now());
@@ -536,14 +553,56 @@ function leaveDemo() {
   walkOff();
 }
 
+window.addEventListener('popstate', ({ state }) => {
+  const inRoom = !$('room').hidden;
+  if (state?.demo) {
+    if (demo) return;
+    if (!leftDemo || group) return location.reload(); // the address is the demo's again
+    demo = true;
+    ({ friends, garden, flowers } = leftDemo);
+    comeBack();
+  } else if (isGroup(state?.group)) {
+    if (inRoom && group?.secret === state.group.secret) return;
+    if (demo) return location.reload();
+    if (group?.secret !== state.group.secret) {
+      if (group) sayGoodbye(); // you'd started or joined another meanwhile
+      else parting?.realtime.disconnect(); // never mind the goodbye
+      disconnect();
+      group = state.group;
+      save('phone:group', group);
+      const known = left?.secret === group.secret ? left : { friends: new Map(), garden: state.garden || {} };
+      friends = window.ageFriends(known.friends, Date.now());
+      garden = known.garden;
+      save('phone:garden', garden);
+    }
+    save('phone:invited', null); // an invite you'd opened and backed out of
+    comeBack();
+  } else if (state?.alone && inRoom) {
+    if (demo) leaveDemo({ going: true });
+    else leaveGroup({ going: true });
+  }
+});
+
+function comeBack() {
+  resetLeave();
+  $('invite-card').close();
+  const card = guys.size === 1 && openCard(); // by itself
+  enterRoom();
+  if (card) walkOff(card);
+}
+
 // ---------- walking off ----------
 // Your dachi walks away from the others to the next screen, which is already showing, and the camera goes along.
-let walk = null; // { guy, start, time, from, to, depth, toDepth, way, field }
+// Or back to them, away from that screen's card.
+let walk = null; // { guy, start, time, from, to, depth, toDepth, way, field, card }
+let wentOff = 1; // which way it last walked off: 1 is to the right
 let field = 0; // px the field has slid by so far
 
+const openCard = () => document.querySelector('main > :is(#no-link, #join):not([hidden])');
 const slide = (name, px) => document.documentElement.style.setProperty(name, `${px}px`);
 
-function walkOff() {
+// leaving: the card to walk back to the group from. Without one, it's the walk away.
+function walkOff(leaving = null) {
   const guy = guys.get('me');
   if (!guy) return leaveBehind();
   const now = performance.now();
@@ -554,12 +613,14 @@ function walkOff() {
   guy.el.classList.add('leaver');
   guy.restartSteps();
   guy.setMode('walk');
-  const card = document.querySelector('main > :is(#no-link, #join):not([hidden])').getBoundingClientRect();
-  const room = Math.max(0, ground.getBoundingClientRect().bottom - card.bottom - CARD_GAP);
+  if (leaving) leaving.hidden = false; // until it's out of sight
+  const floor = ground.getBoundingClientRect();
+  const room = Math.max(0, leaving ? floor.height - FLOOR_TOP : floor.bottom - openCard().getBoundingClientRect().bottom - CARD_GAP);
   const to = window.innerWidth / 2 - 40;
-  const way = wayOut(guy.x, to);
+  const way = leaving ? -wentOff : wayOut(guy.x, to);
+  if (!leaving) wentOff = way;
   walk = {
-    guy, way, to, field, start: now, from: guy.x, width: window.innerWidth, time: walkTime(window.innerWidth), depth: guy.depth, toDepth: room / 2, last: 0,
+    guy, way, to, field, card: leaving, start: now, from: guy.x, width: window.innerWidth, time: walkTime(window.innerWidth), depth: guy.depth, toDepth: room / 2, last: 0,
   };
   guy.el.classList.toggle('left', way < 0);
   document.documentElement.classList.add('following');
@@ -575,8 +636,9 @@ function stepAway(now) {
   guy.x = x;
   guy.depth = depth + (toDepth - depth) * done;
   guy.place();
-  slide('--pan', -camera);
-  slide('--arrive', way * width - camera);
+  const [behind, ahead] = [-camera, way * width - camera];
+  slide('--pan', walk.card ? ahead : behind);
+  slide('--arrive', walk.card ? behind : ahead);
   slide('--field', walk.field - camera);
   // Its feet keep up with how fast it's going (it normally walks at SPEED: guys.js).
   const speed = (Math.abs(x + camera - walk.last) / Math.max(now - (walk.then ?? now - 16), 1)) * 1000;
@@ -588,12 +650,13 @@ function stepAway(now) {
 // There (or something else came up: it's there at once).
 function endWalk() {
   if (!walk) return;
-  const { guy, to, toDepth, way, width } = walk;
+  const { guy, to, toDepth, way, width, card } = walk;
   field = walk.field - way * width;
   slide('--field', field);
   walk = null;
   document.documentElement.classList.remove('following');
-  leaveBehind();
+  if (card) card.hidden = true;
+  else leaveBehind();
   guy.x = guy.target = to;
   guy.depth = guy.targetDepth = toDepth;
   guy.el.classList.remove('leaver');

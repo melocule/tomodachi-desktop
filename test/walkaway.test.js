@@ -39,3 +39,19 @@ test('it stays on the screen, keeps going the same way, and sets off before the 
     assert.ok(way * (early.x - walk.from) > 0);
   }
 });
+
+test('sent either way from anywhere, it stays on the screen and never turns back', async () => {
+  const { walkAway } = await walkPromise;
+  for (const walk of walks) {
+    for (const way of [1, -1]) {
+      let before = -Infinity;
+      for (const t of steps) {
+        const { x, camera } = walkAway(t, { ...walk, way });
+        assert.ok(x >= -1e-6 && x <= walk.width - 60 + 1e-6, `off the screen at ${t}: ${x}`);
+        assert.ok(way * (x + camera) >= before - 1e-6, `turned back at ${t}`);
+        before = way * (x + camera);
+      }
+      close(walkAway(1, { ...walk, way }).camera, way * walk.width);
+    }
+  }
+});
