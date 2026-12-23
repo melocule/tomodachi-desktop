@@ -57,8 +57,6 @@ export function standing(flowers, now) {
       x: (startX + n * 0.7548776662466927) % 1,
       y: (startY + n * 0.5698402909980532) % 1,
       turn: (n * 47) % 72,
-      kind: (flowers.seed + n) % 3,
-      size: 1.05 + ((n * 7) % 10) / 30,
     });
   }
   return spots;
