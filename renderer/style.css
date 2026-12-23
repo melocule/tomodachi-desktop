@@ -506,6 +506,70 @@ body {
   line-height: 1;
 }
 
+/* popular websites (sites.js): a tiny pretend page */
+.screen .site {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* A dachi facing right has its head in front of the screen's left side, where the logos are: so the page is
+   laid out the other way round, except for what would then read backward. */
+.guy:not(.left) .site {
+  transform: scaleX(-1);
+}
+.guy:not(.left) .site .mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleX(-1);
+}
+/* A video, stepping through the rainbow. Two or three colors a second: faster flashing can cause seizures. */
+.site .flashing {
+  animation: flashing 2.8s steps(1) infinite;
+}
+@keyframes flashing {
+  0% { fill: #ff5f6d; }
+  14% { fill: #ffa64d; }
+  28% { fill: #ffe14d; }
+  42% { fill: #5fe08a; }
+  57% { fill: #4dc9ff; }
+  71% { fill: #6f7dff; }
+  85% { fill: #d76bff; }
+}
+.site .playing {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: fill-up 20s linear infinite;
+}
+.site .writing {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: fill-up 5s steps(12) infinite;
+}
+@keyframes fill-up {
+  from { transform: scaleX(0.05); }
+}
+/* Swipe, look, swipe, look. */
+.site .doomscroll {
+  animation: doomscroll 6s ease-in-out infinite;
+}
+@keyframes doomscroll {
+  0%, 27% { transform: none; }
+  33%, 60% { transform: translateY(var(--step)); }
+  66%, 94% { transform: translateY(calc(2 * var(--step))); }
+  100% { transform: translateY(calc(3 * var(--step))); }
+}
+.site .beat {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: beat 0.9s ease-in-out infinite alternate;
+}
+@keyframes beat {
+  from { transform: scaleY(0.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site * { animation: none !important; }
+}
+
 /* incognito: the screen shows the incognito icon (hat and glasses) and the guy panics */
 .guy.incognito .screen {
   background: #3c3f4a;

@@ -168,6 +168,15 @@ function safeImage(src) {
   return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(src || '');
 }
 
+// An app's or website's logo.
+function logoFor(activity) {
+  // Its real icon, or the site's own tab icon, sent along by its owner's desktop app; else a drawn one.
+  if (safeImage(activity.icon)) return `<img class="app-icon" src="${activity.icon}" alt="">`;
+  if (activity.kind === 'web') return SITE_ICONS[activity.host || ''] || tile('🌐', '#333');
+  const [t, c] = APP_ICONS[activity.app] || [escapeHtml((activity.app || '?').slice(0, 2)), '#555'];
+  return tile(t, c);
+}
+
 function screenFor(activity, color) {
   switch (activity.kind) {
     case 'meeting': {
@@ -179,17 +188,10 @@ function screenFor(activity, color) {
       );
       return `<div class="zoom">${cells.join('')}</div>`;
     }
-    case 'web': {
-      // The site's own tab icon, sent along by its owner's desktop app; else a drawn logo or a globe.
-      if (safeImage(activity.icon)) return `<img class="app-icon" src="${activity.icon}" alt="">`;
-      return SITE_ICONS[activity.host || ''] || tile('🌐', '#333');
-    }
-    case 'app': {
-      // The app's real icon, sent along by its owner's desktop app.
-      if (safeImage(activity.icon)) return `<img class="app-icon" src="${activity.icon}" alt="">`;
-      const [t, c] = APP_ICONS[activity.app] || [escapeHtml((activity.app || '?').slice(0, 2)), '#555'];
-      return tile(t, c);
-    }
+    case 'web':
+      return sitePreview(activity.host) || logoFor(activity); // sites.js
+    case 'app':
+      return logoFor(activity);
     case 'incognito':
       // A hat and glasses: someone's browsing privately.
       return `<svg class="incognito-icon" viewBox="0 0 26 18" fill="#e8e9ee">

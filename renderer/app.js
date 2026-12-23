@@ -396,6 +396,8 @@ const SCRIPT = [
   { kind: 'app', app: 'Spotify', label: 'using Spotify' },
   { kind: 'away' },
   { kind: 'idle' },
+  { kind: 'web', app: 'Chrome', host: 'tiktok.com', label: 'on tiktok.com' },
+  { kind: 'web', app: 'Chrome', host: 'reddit.com', label: 'on reddit.com' },
 ];
 if (demo) {
   const cast = [

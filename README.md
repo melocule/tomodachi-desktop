@@ -5,7 +5,7 @@ they're doing mirrors what that friend is doing right now:
 
 | Your friend is…              | Their chibi…                                                    |
 | ---------------------------- | --------------------------------------------------------------- |
-| on a website (e.g. YouTube)  | sits at a laptop showing that site's logo                       |
+| on a website (e.g. YouTube)  | sits at a laptop showing a tiny pretend version of that site (a YouTube video flashing through the rainbow), or its logo |
 | using an app (VS Code, Slack…) | sits at a laptop showing the app's icon                       |
 | in incognito                 | spins the laptop away (🕶️ on the lid), eyes darting, sweating   |
 | in a meeting (Zoom/Meet/Teams, or a calendar event) | laptop shows a fake Zoom grid of NPC chibis |
@@ -182,7 +182,7 @@ argument, e.g. `/path/to/scripts/claude-hook.sh thinking coco`. CoCo's CLI also 
 
 1. `npm start` on two laptops. Start a group on one and join it from the other with the link. Two chibis appear
    on both screens.
-2. Open YouTube on laptop A → A's chibi sits down, YouTube logo on the screen, on both laptops.
+2. Open YouTube on laptop A → A's chibi sits down, a tiny YouTube video on the screen, on both laptops.
 3. Open an incognito window → the chibi panics and turns its laptop around.
 4. Join a Google Meet → fake Zoom grid with tiny NPC chibis.
 5. Quit the app on A → A's chibi vanishes from B's screen (Presence handles leave).
