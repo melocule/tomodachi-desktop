@@ -139,7 +139,7 @@ function drawNap(el, move, t) {
       part.style.cssText = `transform-box: view-box; transform-origin: ${pivot[0]}px ${pivot[1]}px; translate: ${x}px ${y}px; rotate: ${angle}deg`;
     }
   }
-  el.classList.toggle('arm-over', moment.settle > 0.5); // asleep, the arm lies over its front (style.css)
+  el.style.setProperty('--front', moment.settle); // asleep, its arm lies over its front (style.css)
   svg.style.transformOrigin = `${25 + pose.body.x / 2}px 68px`; // the ground under it
   svg.style.scale = `${moment.wide} ${moment.tall}`;
   drawLids(svg, moment);
@@ -175,7 +175,7 @@ function redraw(node, name, value) {
 
 function clearNap(el) {
   const svg = el.querySelector('svg.body');
-  el.classList.remove('arm-over');
+  el.style.removeProperty('--front');
   for (const part of [svg, ...svg.querySelectorAll('[style]')]) part.removeAttribute('style');
   for (const node of svg.querySelectorAll('.eyelid, clipPath path, .pupils ellipse')) {
     for (const [name, value] of Object.entries(drawnBefore.get(node) ?? {})) node.setAttribute(name, value);

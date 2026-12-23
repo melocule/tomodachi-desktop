@@ -5,13 +5,15 @@
 // parts merge into one silhouette with a single outer outline.
 // Each part sits in its own "pose-*" group: poses.js moves and turns those groups for each state,
 // while animations (walking, typing, breathing, hopping) move the part inside, so the two add up.
+// There's only this one right arm, however it's posed.
+const RIGHT_ARM = '<rect x="25" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 44.5)"/>';
 const BODY_PARTS = `
   <g class="pose-leg-l"><rect class="leg leg-l" x="15" y="52" width="9" height="14" rx="4.5"/></g>
   <g class="pose-leg-r"><rect class="leg leg-r" x="26" y="52" width="9" height="14" rx="4.5"/></g>
   <!-- Stubby arms rooted at the body's center line (x=25), tilted up 8 degrees, level with the
        shoulders where the torso meets the head. The torso hides the inner part. -->
   <g class="pose-arm-back"><g class="arm-back"><rect x="7" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(8 25 44.5)"/></g></g>
-  <g class="pose-arm"><g class="arm"><rect x="25" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 44.5)"/></g></g>
+  <g class="pose-arm"><g class="arm">${RIGHT_ARM}</g></g>
   <!-- Torso: round on top (under the head), square at the bottom. Each side runs straight from the
        shoulder to a bottom corner sitting on its leg's outer edge (x=15 and x=35, y=58.5), so the line
        carries on down the leg to the foot; style.css keeps them joined while the legs move. -->
@@ -85,13 +87,10 @@ const CHIBI_SVG = `
     <path class="sweat" d="M42 11 q2 4 0 5 q-2 -1 0 -5z"/>
     <path class="alert-mark" d="M25 -17 L25 -9 M25 -4 L25 -3.9"/>
   </g>
-  <!-- Thinking: the same right arm, at the same angle, but in front of the face, so its hand shows on the
-       cheek. It starts just inside the shoulder, near the point it turns about (see poses.js), so
-       neither its outline nor its inner end shows on the body. -->
-  <g class="pose-arm arm-in-front"><g transform="rotate(-8 25 44.5)">
-    <path class="arm-line" d="M37 41.2 H39.7 A3.3 3.3 0 0 1 39.7 47.8 H36"/>
-    <path class="arm-fill" d="M33 41.2 H39.7 A3.3 3.3 0 0 1 39.7 47.8 H33 Z"/>
-  </g></g>
+  <!-- For when the right arm is in front of the body or face (--front in style.css): the same arm once more,
+       to cover what's under it, and the line of its edge, which has to show there. That line runs exactly
+       where the arm's outline is, so off the body the two are one, whatever the angle. -->
+  <g class="pose-arm arm-over"><g class="arm">${RIGHT_ARM}<path class="crease" d="M31.3 40.1 H39.7 A4.4 4.4 0 0 1 39.7 48.9 H36.6" transform="rotate(-8 25 44.5)"/></g></g>
 </g></svg>`;
 
 // Just a dachi's head, looking at you: for the menu and the corner button. In whatever --c is there.

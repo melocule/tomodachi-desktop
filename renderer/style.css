@@ -289,6 +289,34 @@ body {
   50% { transform: translateY(1.2px); }
 }
 
+/* The right arm in front of the body or face: --front goes from 0 (behind, like the left one) to 1. Behind,
+   it starts at the body's center line, where the torso hides that. In front, it starts at the shoulder it
+   turns about (see POSE_PARTS in poses.js), or at a steep angle its inner end would stick out behind. */
+.guy:is(.sleep, .think) {
+  --front: 1;
+}
+.body .arm rect {
+  x: calc(25px + 4.2px * var(--front, 0));
+  width: calc(18px - 4.2px * var(--front, 0));
+}
+.body .arm-over {
+  opacity: var(--front, 0);
+}
+.arm-over rect {
+  fill: var(--c);
+}
+.crease {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.2; /* as much of .outline as shows */
+  stroke-linecap: round;
+}
+/* Lying over the front, one side of it runs into the body's own outline at the shoulder. Raised to the face,
+   that side comes down on the chest, so it stops sooner. */
+.guy.think .crease {
+  d: path('M36.6 40.1 H39.7 A4.4 4.4 0 0 1 39.7 48.9 H36.6');
+}
+
 /* sleeping (away): flat on its back, a hand on its front, eyes shut.
    Where each part goes (and the shut eyes' shape) comes from poses.js, which pose.html edits. */
 /* Eyes shut: a flat line, level with where the lid's arch ends, instead of the arch and pupil. */
@@ -319,24 +347,10 @@ body {
     d: path('M14 44 Q14 36 22 36 L28 36 Q36 36 36.4 44 Q38.6 50 35 58.5 L15 58.5 L14 44 Z');
   }
 }
-/* The arm lies over the front, its hand riding up and down with the breath. (arm-over: falling asleep, once
-   the arm is far enough round; see nap.js.) It starts right at the shoulder, so it needs longer lines
-   than the thinking pose's. */
-.guy:is(.sleep, .arm-over) .arm {
-  display: none;
-}
-.guy:is(.sleep, .arm-over) .arm-in-front {
-  display: inline;
-}
-.guy:is(.sleep, .arm-over) .arm-line {
-  d: path('M33.5 41.2 H40.2 A3.3 3.3 0 0 1 40.2 47.8 H33.5');
-}
-.guy:is(.sleep, .arm-over) .arm-fill {
-  d: path('M31.5 41.2 H40.2 A3.3 3.3 0 0 1 40.2 47.8 H31.5 Z');
-}
-.guy.sleep .arm-in-front path {
+/* The arm lies over the front, its hand riding up and down with the breath, about the shoulder. */
+.guy.sleep .arm {
   transform-box: view-box;
-  transform-origin: 32.5px 44.5px;
+  transform-origin: 32.51px 43.01px;
   animation: hand-rising 4.2s ease-in-out infinite;
 }
 @keyframes hand-rising {
@@ -374,24 +388,6 @@ body {
 
 /* thinking (an agent at work): standing still. The tilted head and the hand on its cheek come from
    poses.js. */
-.arm-in-front {
-  display: none;
-}
-.guy.think .arm-in-front {
-  display: inline;
-}
-.guy.think .arm {
-  display: none; /* the one in front stands in for it */
-}
-.arm-line {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 4.4; /* like .outline: half of it shows */
-  stroke-linecap: round;
-}
-.arm-fill {
-  fill: var(--c);
-}
 .guy.think .pupils {
   transform: translate(1.2px, -0.9px); /* gazing up, lost in thought */
 }

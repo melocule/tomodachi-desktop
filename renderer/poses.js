@@ -64,7 +64,7 @@ const POSES = {
     body: { x: -6, y: -7.8, angle: -90 },
     head: { x: 10.3, y: 1.5, angle: -3 },
     torso: { x: 3.9, y: 0, angle: 0 },
-    armRight: { x: 5.6, y: 2, angle: 132 },
+    armRight: { x: 4.1, y: 2, angle: 132 },
     armLeft: { x: 13, y: 6, angle: 0 },
     legRight: { x: 3.9, y: 2, angle: -6 },
     legLeft: { x: 2.6, y: 2, angle: 0 },

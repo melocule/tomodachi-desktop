@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Every pose and every moment of moving between them, in plain red on plain blue, for outline.test.js. -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="../../renderer/style.css" />
+<style>
+  html, body { margin: 0; background: #00f; overflow: hidden; }
+  #ground { position: absolute; inset: 0; }
+  /* Only the body matters here. */
+  .guy :is(.tag, .laptop, .face, .phone, .photo, .photo-line, .snore, .sweat, .alert-mark, .logo, .body-lines) { display: none !important; }
+</style>
+<div id="ground"></div>
+<script src="../../renderer/poses.js"></script>
+<script src="../../renderer/ledge.js"></script>
+<script src="../../renderer/floor.js"></script>
+<script src="../../renderer/colors.js"></script>
+<script src="../../renderer/nap.js"></script>
+<script src="../../renderer/sites.js"></script>
+<script src="../../renderer/guys.js"></script>
+<script src="../../renderer/friendship.js"></script>
+<script src="../../renderer/chat.js"></script>
+<script src="../../renderer/friends.js"></script>
+<script>
+  const CELL = { w: 200, h: 200, across: 16 };
+  const moments = [];
+  for (const [state, { classes }] of Object.entries(POSE_STATES)) {
+    for (let t = 0; t < 4500; t += 450) moments.push({ name: `${state} at ${t} ms`, classes, t });
+  }
+  for (const [move, { ms }] of Object.entries(NAPS)) {
+    for (let t = 0; t < ms; t += 25) moments.push({ name: `${move} at ${t} ms`, classes: '', move, t });
+  }
+
+  // Draws them all in a grid. Returns { names, cell, height }.
+  function drawAll() {
+    moments.forEach(({ classes, move, t }, i) => {
+      const guy = new Guy(`g${i}`, document.getElementById('ground'));
+      guy.update({ name: 'x', color: '#f00', activity: { kind: 'idle' } });
+      guy.el.className = `guy ${classes}`;
+      guy.el.style.setProperty('--c', '#f00');
+      const row = Math.floor(i / CELL.across);
+      Object.assign(guy.el.style, { left: `${(i % CELL.across) * CELL.w + 65}px`, top: `${row * CELL.h + 60}px`, bottom: 'auto', transform: 'scale(1.35)' });
+      if (move) drawNap(guy.el, move, t);
+      for (const animation of guy.el.getAnimations({ subtree: true })) {
+        animation.pause();
+        animation.currentTime = t;
+      }
+    });
+    return { names: moments.map(({ name }) => name), cell: CELL, height: Math.ceil(moments.length / CELL.across) * CELL.h };
+  }
+</script>
