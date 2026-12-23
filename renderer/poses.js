@@ -93,6 +93,17 @@ const POSES = {
     eyes: { x: 0, y: 0, spacing: 0, angle: 0, curve: 0 },
     tag: { x: 31, y: 85.53 },
   },
+  disappointed: {
+    body: { x: 0, y: 0, angle: 0 },
+    head: { x: 1, y: 2.2, angle: 9 },
+    torso: { x: 0, y: 0, angle: 0 },
+    armRight: { x: 0, y: 0, angle: 60 },
+    armLeft: { x: 0, y: 0, angle: -58 },
+    legRight: { x: 0, y: 0, angle: 0 },
+    legLeft: { x: 0, y: 0, angle: 0 },
+    eyes: { x: 0, y: 2, spacing: 0, angle: -16, curve: 0 },
+    tag: { x: 30, y: 84 },
+  },
   hopping: {
     body: { x: 0, y: 0, angle: 0 },
     head: { x: 0, y: 0, angle: 0 },
@@ -121,13 +132,14 @@ const POSES = {
 // A walking dachi has .walk (a standing one doesn't); a hopping dachi is standing with .jump; a held
 // one may still have .jump.
 const POSE_STATES = {
-  standing: { label: 'Standing', selector: '.guy:not(.walk, .sit, .sleep, .think, .distracted, .jump, .held, .wave)', classes: '' },
+  standing: { label: 'Standing', selector: '.guy:not(.walk, .sit, .sleep, .think, .distracted, .jump, .held, .wave, .sad)', classes: '' },
   waving: { label: 'Waving', selector: '.guy.wave', classes: 'wave' },
-  walking: { label: 'Walking', selector: '.guy.walk:not(.sit, .sleep, .jump, .held)', classes: 'walk' },
+  walking: { label: 'Walking', selector: '.guy.walk:not(.sit, .sleep, .jump, .held, .sad)', classes: 'walk' },
   sitting: { label: 'Sitting', selector: '.guy.sit', classes: 'sit' },
   sleeping: { label: 'Sleeping', selector: '.guy.sleep', classes: 'sleep' },
   thinking: { label: 'Thinking', selector: '.guy.think', classes: 'think' },
   distracted: { label: 'Distracted', selector: '.guy.distracted', classes: 'distracted' },
+  disappointed: { label: 'Disappointed', selector: '.guy.sad', classes: 'sad' },
   hopping: { label: 'Hopping', selector: '.guy.jump:not(.held)', classes: 'jump' },
   held: { label: 'Held', selector: '.guy.held', classes: 'held' },
 };

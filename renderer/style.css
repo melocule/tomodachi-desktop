@@ -409,6 +409,20 @@ body {
   29%, 100% { transform: translateY(0) rotate(0deg); }
 }
 
+/* let down: nobody waved back (chat.js). The drooping comes from poses.js. */
+.guy .body :is(.pose-head, .pose-arm, .pose-arm-back, .pose-eye) {
+  transition: none;
+}
+.guy.sad {
+  --arm-swing: 0.8deg;
+}
+.guy.sad .body :is(.pose-head, .pose-arm, .pose-arm-back, .pose-eye) {
+  transition: translate 0.5s ease-in-out, rotate 0.5s ease-in-out;
+}
+.guy.sad .pupils {
+  transform: translate(1.2px, 1.4px); /* eyes on the ground */
+}
+
 /* distracted (a friend who left the phone page): standing still, eyes down on the phone in its hand.
    The raised arm and the head's tilt come from poses.js. */
 .body .phone {

@@ -267,6 +267,7 @@ function toGround(e, el) {
 const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting']);
 
 let guyCount = 0;
+const SAD_PACE = 0.55; // how fast it walks, let down, next to usual
 const HELLO_NEAR = 130; // px from someone it's come to say hello to, they stop and turn to it
 const crowd = new Set(); // every dachi on screen (not ghosts), for finding who's nearby
 
@@ -600,6 +601,7 @@ class Guy {
     this.napClock = 0;
     if (mode === 'held' || AWAY_MODES.has(mode)) this.goodbye = this.errand = null;
     if (mode !== 'walk' && mode !== 'sit') this.seat = null;
+    if (mode !== 'walk') this.el.classList.remove('sad'); // it was let down (chat.js), but it's over it
     this.mode = mode;
     this.el.classList.toggle('walk', mode === 'walk' || mode === 'run'); // running is walking, but more so
     this.el.classList.toggle('run', mode === 'run');
@@ -835,6 +837,7 @@ class Guy {
       if (this.el.classList.contains('show-tag') || this.el.classList.contains('editing')) {
         this.el.classList.remove('walk');
       } else if (Math.hypot(dx, there.depth - this.depth) < 2) {
+        this.el.classList.remove('sad');
         if (this.seat && this.el.classList.contains('walk')) this.el.classList.toggle('left', this.seat.left);
         if (USES_LAPTOP.has(kind)) this.sitDown();
         else {
@@ -844,7 +847,7 @@ class Guy {
         }
       } else {
         this.el.classList.add('walk');
-        ({ x: this.x, depth: this.depth } = stepToward(this, there, SPEED * dt));
+        ({ x: this.x, depth: this.depth } = stepToward(this, there, SPEED * (this.el.classList.contains('sad') ? SAD_PACE : 1) * dt));
         // Walking (nearly) straight up or down the screen, it keeps facing the way it was.
         if (Math.abs(dx) >= 2) this.el.classList.toggle('left', dx < 0);
       }
@@ -886,7 +889,7 @@ class Guy {
       document.documentElement.classList.remove('dragging');
       captureMouse(false);
     }
-    this.el.classList.remove('walk', 'run', 'sit', 'sleep', 'think', 'jump', 'held', 'carrying', 'clickable', 'incognito');
+    this.el.classList.remove('walk', 'run', 'sit', 'sleep', 'think', 'jump', 'held', 'carrying', 'clickable', 'incognito', 'sad');
     this.el.classList.add('ghost');
     // Colors are set on the element itself, so the ghost's pale ones have to be too.
     this.el.style.setProperty('--c', '#f4f6ff');

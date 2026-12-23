@@ -20,7 +20,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 
 // The poses' shape: which states, which parts each has, and which numbers each part has.
-const STATES = ['standing', 'waving', 'walking', 'sitting', 'sleeping', 'thinking', 'distracted', 'hopping', 'held'];
+const STATES = ['standing', 'waving', 'walking', 'sitting', 'sleeping', 'thinking', 'distracted', 'disappointed', 'hopping', 'held'];
 const FIELDS = {
   body: ['x', 'y', 'angle'],
   head: ['x', 'y', 'angle'],

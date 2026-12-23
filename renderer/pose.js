@@ -43,8 +43,9 @@ const LAYOUT = {
   hopping: { left: 490 },
   held: { left: 555, lift: 14 },
   waving: { left: 630 },
+  disappointed: { left: 700 },
 };
-const STAGE_WIDTH = 720;
+const STAGE_WIDTH = 790;
 
 const dachi = {};
 for (const state of STATES) {

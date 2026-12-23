@@ -85,7 +85,6 @@ function chatScript(a, b, { level = 0, hour = 12, random = Math.random } = {}) {
   const line = (who, ...say) => ({ who, say });
 
   // Not a good time: keep it short.
-  if (b.activity.kind === 'away') return [line(1, 'zzz'), line(0, 'shh')];
   if (b.activity.kind === 'meeting') return [line(1, 'shh'), line(0, 'oops')];
   if (b.activity.kind === 'thinking') return [line(0, 'question'), line(1, 'gear', 'dots'), line(0, 'thumb')];
 
@@ -137,6 +136,9 @@ function helloScript(a, b) {
 const CHAT_REPLY = 900; // ms after the first wave that the other waves back
 const CHAT_WAVE = 1400; // ms a wave lasts
 const CHAT_BEAT = 1500; // ms per bubble
+const CHAT_WAIT = 1100; // ms it waits for a sleeper to wave back
+const CHAT_DROOP = 1300; // ms it stands there, let down, before it goes
+const CHAT_LEAVE = 170; // px it trudges off
 
 const face = (...features) => `<circle cx="12" cy="12" r="9" fill="var(--yellow)"/>${features.join('')}`;
 const dot = (x, y, r = 1.3) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
@@ -153,7 +155,6 @@ const CHAT_ICONS = {
   dots: dot(5, 13, 2.1) + dot(12, 13, 2.1) + dot(19, 13, 2.1),
   exclaim: '<path d="M12 4v9.5" stroke-width="4.5"/><path d="M12 19.500v.1" stroke-width="4.8"/>',
   question: '<path d="M7.5 8.500q.3-4.5 4.7-4.500t4.5 4q0 2.4-2.6 3.8-2 1.1-2 2.9" stroke-width="3.8"/><path d="M12.1 19.700v.1" stroke-width="4.6"/>',
-  zzz: '<path d="M3.5 12h7l-7 8h7M13 3.500h7.500l-7.5 8.500h7.5" stroke-width="2.6"/>',
   sun: '<path d="M12 1.500v3M12 19.500v3M1.5 12h3M19.5 12h3M4.6 4.600l2 2M17.4 17.400l2 2M19.4 4.600l-2 2M6.6 17.400l-2 2"/><circle cx="12" cy="12" r="4.8" fill="var(--yellow)"/>',
   moon: '<path d="M14.5 3Q8.5 9.5 19.5 16.5 15 21.8 9 19.8 3 17 3.8 10.5 5.5 3.5 14.5 3z" fill="var(--yellow)"/>',
   riceball: '<path d="M12 3.500q2 0 3.2 2l5.3 10.300q1.3 4.2-2.7 4.200H6.200q-4 0-2.7-4.200L8.8 5.500q1.2-2 3.2-2z" fill="#fff"/><path d="M8.5 13.500h7V20h-7z" fill="currentColor"/>',
@@ -177,8 +178,10 @@ function chatPicture(picture) {
   return known ? screenFor(picture) : drawn(picture.kind === 'web' ? 'globe' : 'laptop');
 }
 
+// Asleep, it can only be waved at. One about to lie down, or just waking up, is left alone.
 const canChat = (guy) =>
-  !guy.chat && !guy.hidden && !guy.activity.done && ['walk', 'chat', 'sit', 'sleep', 'think', 'distracted'].includes(guy.mode);
+  !guy.chat && !guy.hidden && !guy.activity.done && (guy.activity.kind === 'away') === (guy.mode === 'sleep') &&
+  ['walk', 'chat', 'sit', 'sleep', 'think', 'distracted'].includes(guy.mode);
 const placeOf = (guy) => ({
   guy, x: guy.x, depth: guy.depth, left: guy.el.classList.contains('left'), asleep: guy.mode === 'sleep', free: canChat(guy),
 });
@@ -197,7 +200,7 @@ class Chat {
     this.hello = hello;
     this.pair = [a, b];
     this.spot = { x: spot, depth: b.depth };
-    this.asleep = b.mode === 'sleep';
+    this.asleep = b.mode === 'sleep'; // then it only waves: nobody answers, and nothing is said
     this.started = null; // when they began talking
     this.next = 0; // the next step to play
     a.chat = b.chat = this;
@@ -208,18 +211,21 @@ class Chat {
       b.setMode('chat');
       b.el.classList.toggle('left', spot < b.x);
     }
-    const lines = hello ? helloScript(a, b) : chatScript(a, b, { level: levelBetween(a, b), hour: new Date().getHours() });
+    const lines = this.asleep ? [] : hello ? helloScript(a, b) : chatScript(a, b, { level: levelBetween(a, b), hour: new Date().getHours() });
     const steps = [{ at: 0, run: () => this.wave(a) }];
     const reply = both ? 0 : CHAT_REPLY;
     if (!this.asleep) steps.push({ at: reply, run: () => this.wave(b) });
-    const talk = this.asleep ? CHAT_WAVE : reply + CHAT_WAVE;
+    else steps.push({ at: CHAT_WAVE + CHAT_WAIT, run: () => a.el.classList.add('sad') });
+    const talk = this.asleep ? CHAT_WAVE + CHAT_WAIT + CHAT_DROOP : reply + CHAT_WAVE;
     lines.forEach((line, i) => steps.push({ at: talk + i * CHAT_BEAT, run: () => this.say(line) }));
     steps.push({ at: talk + lines.length * CHAT_BEAT, run: () => this.finish() });
     this.steps = steps;
   }
 
-  // Something else came up: one was picked up, poked, hid, left, or needs you.
+  // Something else came up: one was picked up, poked, hid, left, fell asleep, woke up, or needs you.
   get over() {
+    const [aAway, bAway] = this.pair.map((guy) => guy.activity.kind === 'away');
+    if (aAway || bAway !== this.asleep) return true;
     return this.pair.some((guy) => !crowd.has(guy) || guy.hidden || guy.activity.done || !['walk', 'chat', 'sleep'].includes(guy.mode));
   }
 
@@ -264,7 +270,7 @@ class Chat {
   }
 
   finish() {
-    noteChat(...this.pair, this.hello);
+    if (!this.asleep) noteChat(...this.pair, this.hello);
     this.done = true;
   }
 
@@ -281,14 +287,17 @@ class Chat {
       guy.targetDepth = guy.depth;
       if (guy === a && this.done) {
         if (a.goodbye) a.pickTarget(now);
-        else a.target = fleeTo(a.x, b.x, GOODBYE_LAPTOP, a.bounds()); // leave a sleeper be
+        else a.target = fleeTo(a.x, b.x, CHAT_LEAVE, a.bounds()); // let down, it trudges off
       }
       // The other one stands there until it's gone: a laptop would come out right on top of it.
       if (guy === a) guy.setMode('walk');
-      guy.nextDecision = now + (guy === a ? 5000 : 3000);
+      guy.nextDecision = now + (guy === a ? (this.asleep ? 11000 : 5000) : 3000);
+      if (!this.done) guy.el.classList.remove('sad');
     }
   }
 }
 
 // Node's tests load the rules above.
-if (typeof module !== 'undefined') module.exports = { chatPartner, chatSpot, chatScript, helloScript, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART };
+if (typeof module !== 'undefined') {
+  module.exports = { chatPartner, chatSpot, chatScript, helloScript, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART, Chat, canChat };
+}

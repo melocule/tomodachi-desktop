@@ -22,9 +22,9 @@ alongside your activity, and saved on your computer so it survives restarts).
 
 **Drop a dachi right by another** (touching it, or up to a body's width in front of it) and it walks up, waves, and
 they chat in picture bubbles: about what they're each up to, or the weather, or lunch. The more a pair chats, the
-better friends they become. It's only on your screen; your friends don't see it. One that's asleep or in a meeting
-is soon left in peace, and one that needs you doesn't chat at all. Afterwards comes the
-awkward goodbye: the two hang around each other, and only slowly drift apart.
+better friends they become. It's only on your screen; your friends don't see it. One in a meeting is soon left in
+peace, and one that needs you doesn't chat at all. One that's asleep doesn't wave back, so the other trudges off,
+let down. After a chat comes the awkward goodbye: the two hang around each other, and only slowly drift apart.
 
 **Dachi make friends.** The ones you bring together often grow close, and choose to work side by side. They also
 take breaks from each other, look out for whoever's been alone longest, and go over once to say hello to anyone

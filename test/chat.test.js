@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { chatPartner, chatSpot, chatScript, helloScript, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART } = require('../renderer/chat.js');
+const { chatPartner, chatSpot, chatScript, helloScript, Chat, canChat, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART } = require('../renderer/chat.js');
 
 const at = (x, more = {}) => ({ x, depth: 0, left: false, free: true, ...more });
 
@@ -64,8 +64,8 @@ test('whoever meets, they only say pictures, and it is over quickly', () => {
   }
 });
 
-test('one in a meeting or asleep is not kept talking', () => {
-  for (const kind of ['meeting', 'away']) assert.equal(chatScript(youtube, doing(kind), { level: 2 }).length, 2);
+test('one in a meeting is not kept talking', () => {
+  assert.equal(chatScript(youtube, doing('meeting'), { level: 2 }).length, 2);
 });
 
 test('nothing gives away what someone does in private', () => {
@@ -121,4 +121,66 @@ test('on the phone, the limit counts up and down the screen too', () => {
     const spot = goodbyeSpot({ x: 180, depth: 200 }, standing(90, { depth: 200 }), 160, phone, () => chance);
     assert.ok(Math.hypot(spot.x - 90, spot.depth - 200) <= 160.01);
   }
+});
+
+// ---------- asleep ----------
+// Just enough of a dachi (guys.js) to act a chat out without a screen.
+function standIn(kind, mode, x) {
+  const classes = new Set();
+  const classList = {
+    add: (...names) => names.forEach((name) => classes.add(name)),
+    remove: (...names) => names.forEach((name) => classes.delete(name)),
+    toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+    contains: (name) => classes.has(name),
+  };
+  return {
+    x, depth: 0, mode, activity: { kind }, el: { classList, querySelector: () => null }, setMode(next) { this.mode = next; },
+    bounds: () => ({ min: 0, max: 1000, near: 0, far: 0 }), pickTarget() {},
+  };
+}
+// Acts it out, `each` looking on at every step. Returns who said something and how many chats were noted.
+function actOut(a, b, each = () => {}) {
+  const seen = { said: 0, noted: 0 };
+  Object.assign(globalThis, {
+    crowd: new Set([a, b]), SPEED: 34, levelBetween: () => 0, noteChat: () => seen.noted++,
+    stepToward: (guy, spot) => ({ ...spot, arrived: true }), fleeTo: (x, from, far) => x + Math.sign(x - from) * far,
+  });
+  const chat = new Chat(a, b, 400);
+  chat.say = () => seen.said++;
+  for (let now = 0; now < 30_000 && a.chat; now += 50) {
+    each(now, seen);
+    chat.tick(a, now, 0.05);
+  }
+  return seen;
+}
+
+test('a sleeper is only waved at: nothing is said, and the other leaves let down', () => {
+  const [a, b] = [standIn('idle', 'walk', 400), standIn('away', 'sleep', 300)];
+  assert.deepEqual(actOut(a, b), { said: 0, noted: 0 });
+  assert.equal(b.mode, 'sleep');
+  assert.ok(!b.el.classList.contains('wave'));
+  assert.ok(a.el.classList.contains('sad'));
+  assert.ok(a.target > a.x, 'it goes away from the sleeper');
+  assert.ok(!a.goodbye, 'and does not linger');
+});
+
+test('if either falls asleep while they talk, the talking stops there', () => {
+  for (const sleepy of [0, 1]) {
+    const pair = [standIn('idle', 'walk', 400), standIn('idle', 'walk', 300)];
+    let before;
+    const { said, noted } = actOut(...pair, (now, seen) => {
+      if (now !== 4000) return;
+      before = seen.said;
+      pair[sleepy].activity = { kind: 'away' };
+    });
+    assert.ok(before > 0, 'they had been talking');
+    assert.equal(said, before);
+    assert.equal(noted, 0);
+  }
+});
+
+test('one about to lie down, or just getting up, is left alone', () => {
+  assert.equal(canChat(standIn('away', 'sit', 0)), false);
+  assert.equal(canChat(standIn('idle', 'sleep', 0)), false);
+  assert.equal(canChat(standIn('away', 'sleep', 0)), true); // can be waved at
 });
