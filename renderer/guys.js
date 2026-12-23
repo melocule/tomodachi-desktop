@@ -74,7 +74,7 @@ const CHIBI_SVG = `
   <g class="fill">${PARTS}</g>
   <g class="pose-torso"><g class="logo"></g></g>
   <!-- Turned in the hand, so it's upright while the arm hangs (the distracted pose in poses.js). -->
-  <g class="pose-arm"><g class="phone" transform="rotate(-40 42 42)"><rect x="42" y="31.5" width="8.5" height="14" rx="2"/><rect class="phone-screen" x="43.6" y="33.3" width="5.3" height="10.4" rx="0.8"/></g></g>
+  <g class="pose-arm"><g class="phone" transform="rotate(-24 42 42)"><rect x="42" y="31.5" width="8.5" height="14" rx="2"/><rect class="phone-screen" x="43.6" y="33.3" width="5.3" height="10.4" rx="0.8"/></g></g>
   <g class="pose-head">
     <g class="face">${eyeSvg('l')}${eyeSvg('r')}</g>
     <!-- The whole head (r 18), and a hair over the outline so no body color shows between them. -->
