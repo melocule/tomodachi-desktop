@@ -4,6 +4,7 @@
 import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvite } from './pairing.js';
 import { focusTime } from './timer.js';
 import { mow } from './mow.js';
+import { newFlowers, isFlowers, visit, grow, earned, remember, standing } from './garden.js';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
@@ -42,6 +43,9 @@ const savedGroup = load('phone:group');
 let group = isGroup(savedGroup) ? savedGroup : null;
 const me = { name: load('phone:name') || '', activity: { kind: 'phone', label: 'here' } };
 let friends = new Map();
+const savedFlowers = load('phone:flowers');
+let flowers = !demo && isFlowers(savedFlowers) ? savedFlowers : newFlowers(Date.now()); // yours, in any group
+let garden = (!demo && load('phone:garden')) || {}; // what this phone last heard of friends' flowers
 
 // ---------- what's on screen ----------
 const ground = $('ground');
@@ -83,6 +87,7 @@ function render() {
     guy.ghost();
     guys.delete(id);
   }
+  drawGarden();
   $('connecting').hidden = connected || demo;
   $('invite').hidden = demo;
 }
@@ -99,6 +104,11 @@ document.addEventListener('pointerup', (e) => {
 
 // How long you've kept the page open, mowed into the field. Leaving the page starts it over.
 let focusedSince = Date.now();
+let grownSince = 0; // flowers grown in that time
+function startFocus() {
+  focusedSince = Date.now();
+  grownSince = 0;
+}
 let mown = null; // the time that's in the field now
 function mowTime() {
   $('focus').hidden = $('room').hidden;
@@ -110,11 +120,69 @@ function mowTime() {
 }
 document.fonts.load('700 122px Fredoka', '0:').then(() => (mown = null)); // mow it again in the right font
 
+// ---------- flowers ----------
+// While you're here, note it, so the 24 hours until you lose a flower count from when you leave.
+function tendGarden() {
+  if ($('room').hidden || document.hidden) return;
+  flowers = visit(flowers, Date.now());
+  if (!demo) save('phone:flowers', flowers);
+}
+
+function growFlowers() {
+  if ($('room').hidden || earned(Date.now() - focusedSince) <= grownSince) return;
+  grownSince++;
+  flowers = grow(flowers);
+  tendGarden();
+  drawGarden();
+  shareFlowers();
+}
+
+function rememberFriends(opened) {
+  garden = remember(garden, opened, Date.now());
+  if (!demo) save('phone:garden', garden);
+}
+
+const PETALS = [0, 72, 144, 216, 288].map((a) => `<ellipse cy="-6" rx="4.1" ry="5" transform="rotate(${a})"/>`).join('');
+const planted = new Map(); // key -> its picture
+function drawGarden() {
+  const now = Date.now();
+  const wanted = new Set();
+  for (const { name, color, flowers: theirs } of [{ ...me, flowers }, ...Object.values(garden)]) {
+    for (const { key, x, y, turn } of standing(theirs, now)) {
+      wanted.add(key);
+      if (!planted.has(key)) {
+        const picture = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        picture.setAttribute('viewBox', '-13 -13 26 26');
+        picture.innerHTML = `<g transform="rotate(${turn})">${PETALS}<circle class="middle" r="3.4"/></g>`;
+        picture.style.left = `${x * 100}%`;
+        picture.style.top = `${y * 100}%`;
+        $('garden').append(picture);
+        planted.set(key, picture);
+      }
+      planted.get(key).style.setProperty('--c', window.bodyColor(name, color));
+    }
+  }
+  for (const [key, picture] of planted) {
+    if (wanted.has(key)) continue;
+    planted.delete(key);
+    picture.classList.add('wilting');
+    setTimeout(() => picture.remove(), 2000);
+  }
+}
+
+const ASLEEP_MS = 60_000; // no frames for this long: the computer slept, which isn't focus
+let lastFrame = Date.now();
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   for (const guy of guys.values()) guy.tick(now, dt);
+  if (Date.now() - lastFrame > ASLEEP_MS) {
+    startFocus();
+    tendGarden();
+  }
+  lastFrame = Date.now();
+  growFlowers();
   mowTime();
   requestAnimationFrame(frame);
 }
@@ -124,10 +192,34 @@ requestAnimationFrame(frame);
 let client = null;
 let channel = null;
 let boxes = null; // what to share for each state, already locked
+let myKeys = null;
 
 function newClient() {
   const { url, key } = load('phone:server');
   return window.supabase.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+// Locking takes a moment, and the phone may pause the page the instant it's hidden. So all three are
+// locked ahead of time, and leaving the page only has to send one.
+async function lockBoxes(keys) {
+  const lock = (activity) =>
+    seal(keys.key, keys.me, { name: me.name, activity, face: '', typing: false, phone: true, flowers });
+  const [here, distracted, bye] = await Promise.all([
+    lock({ kind: 'phone', label: 'here, on their phone' }),
+    lock({ kind: 'distracted', label: 'distracted' }),
+    lock({ kind: 'bye' }),
+  ]);
+  return { here, distracted, bye };
+}
+
+// You grew one: tell friends.
+async function shareFlowers() {
+  const mine = client;
+  if (!mine || !myKeys) return;
+  const locked = await lockBoxes(myKeys);
+  if (client !== mine) return;
+  boxes = locked;
+  tellFriends();
 }
 
 async function connect() {
@@ -135,16 +227,10 @@ async function connect() {
   const mine = newClient();
   client = mine;
   const keys = await keysOf(group, MEMBER);
-  const lock = (activity) => seal(keys.key, keys.me, { name: me.name, activity, face: '', typing: false, phone: true });
-  // Locking takes a moment, and the phone may pause the page the instant it's hidden. So all three are
-  // locked ahead of time, and leaving the page only has to send one.
-  const [here, distracted, bye] = await Promise.all([
-    lock({ kind: 'phone', label: 'here, on their phone' }),
-    lock({ kind: 'distracted', label: 'distracted' }),
-    lock({ kind: 'bye' }),
-  ]);
+  const locked = await lockBoxes(keys);
   if (client !== mine) return; // left, or connected again, meanwhile
-  boxes = { here, distracted, bye };
+  boxes = locked;
+  myKeys = keys;
   const room = mine.channel(`tomodachi:${keys.room}`, { config: { presence: { key: keys.me } } });
   channel = room;
   let syncs = 0;
@@ -157,6 +243,7 @@ async function connect() {
       );
       if (channel !== room || sync !== syncs) return; // we've left, or there's newer news
       friends = window.mergeFriends(friends, opened, Date.now());
+      rememberFriends(opened);
       render();
     })
     .subscribe((status) => {
@@ -175,13 +262,15 @@ function disconnect() {
   client?.realtime.disconnect();
   client = null;
   channel = null;
+  myKeys = null;
   connected = false;
 }
 
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if ($('room').hidden) return;
-  focusedSince = Date.now();
+  startFocus();
+  tendGarden();
   if (!document.hidden) keepAwake();
   if (demo) return;
   if (document.hidden) {
@@ -195,6 +284,7 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(() => {
   friends = window.ageFriends(friends, Date.now());
+  tendGarden();
   render();
 }, 60_000);
 
@@ -223,7 +313,8 @@ const say = (text) => ($('message').textContent = text);
 function enterRoom() {
   show('room');
   say('');
-  focusedSince = Date.now();
+  startFocus();
+  tendGarden();
   render();
   keepAwake();
   if (!demo) connect();
@@ -251,7 +342,7 @@ $('join').addEventListener('submit', (e) => {
   if (group) sayGoodbye(); // to the one you're leaving
   group = secret ? makeGroup(secret) : newGroup();
   save('phone:group', group);
-  friends = new Map();
+  forgetFriends();
   save('phone:invited', null);
   enterRoom();
   if (!secret) openInvite(); // a group of one isn't much of a group
@@ -260,6 +351,13 @@ $('stay').addEventListener('click', () => {
   save('phone:invited', null);
   enterRoom();
 });
+
+// A different group, different friends. Your own flowers come along.
+function forgetFriends() {
+  friends = new Map();
+  garden = {};
+  save('phone:garden', null);
+}
 
 // Whether to ask before going in: you're not in a group, or you're invited to a different one.
 function mustJoin() {
@@ -341,7 +439,7 @@ $('leave').addEventListener('click', () => {
   disconnect();
   group = null;
   save('phone:group', null);
-  friends = new Map();
+  forgetFriends();
   for (const guy of guys.values()) guy.remove();
   guys.clear();
   wakeLock?.release();
@@ -356,6 +454,12 @@ if (demo) {
     ['juno', { name: 'Juno', activity: { kind: 'meeting', label: 'in a meeting' } }],
     ['kai', { name: 'Kai', phone: true, activity: { kind: 'phone', label: 'here, on their phone' } }],
     ['nori', { name: 'Nori', phone: true, since: Date.now(), activity: { kind: 'distracted', label: 'distracted' } }],
+  ]);
+  const pretend = (grown) => ({ ...newFlowers(Date.now()), grown });
+  flowers = pretend(4);
+  rememberFriends([
+    ['kai', { ...friends.get('kai'), flowers: pretend(7) }],
+    ['nori', { ...friends.get('nori'), flowers: pretend(3) }],
   ]);
   enterRoom();
 } else if (!load('phone:server')) show('no-link');

@@ -1,5 +1,5 @@
 /* The phone page. renderer/style.css draws the dachi and sets up a see-through, click-through overlay;
-   this makes it a normal page again: a tea green field of flowers, with the words on a paper card. The rest of its
+   this makes it a normal page again: a tea green field, with the words on a paper card. The rest of its
    look is in renderer/ui.css. */
 html,
 body {
@@ -29,7 +29,7 @@ main {
 }
 main * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-/* Flowers behind words are hard to read, so the words get a card. */
+/* Grass behind words makes them hard to read, so the words get a card. */
 #no-link,
 #join {
   padding: 18px;
@@ -87,6 +87,31 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
   right: calc(env(safe-area-inset-right) + 12px);
 }
 #connecting { margin: 0; font-weight: 700; }
+
+/* The flowers grow below the timer, so it never hides one. */
+#garden {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 190px);
+  right: 18px;
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+  left: 18px;
+  pointer-events: none;
+}
+main:has(#room[hidden]) ~ #garden { display: none; }
+#garden svg {
+  position: absolute;
+  width: 26px;
+  margin: -13px;
+  overflow: visible;
+  fill: var(--c); /* its owner's body color */
+  stroke: var(--line);
+  stroke-width: 1.3;
+  animation: sprout 0.9s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+#garden .middle { fill: #fffdf6; }
+#garden svg.wilting { opacity: 0; transition: opacity 2s; }
+@keyframes sprout { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { #garden svg { animation: none; } }
 
 /* The focus timer: where a lock screen has its clock, and about as big. mow.js draws it and sets its
    width; it shrinks to fit a narrow phone. */

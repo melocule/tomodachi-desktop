@@ -56,10 +56,14 @@ to [the phone page](phone/), which is served by GitHub Pages. Once a browser has
 also start a group of its own and invite others, desktops included. They see everyone's dachi (tapping one shows
 whose it is), and you see theirs. A web page can't tell what else someone does on their phone, only whether it's
 showing, so that's all it shares: they're here, or, once they leave the page or lock the phone, their dachi stands
-looking at its phone, **distracted**. It takes about 3 seconds to show. A timer mowed into
-the field counts the hours and minutes you've stayed; leaving the page starts it over. The page keeps the screen on so the phone
-doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours; the
+looking at its phone, **distracted**. It takes about 3 seconds to show. The page keeps the screen on so the
+phone doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours; the
 exit button on the page (**Leave group**) makes it go at once.
+
+A timer mowed into the page's field counts the hours and minutes you've stayed; leaving the page starts it over.
+The field starts out bare. Every 30 minutes on the timer grows you a flower in your dachi's body color, and every
+24 hours you're away takes one back. Everyone on the phone page sees everyone's. Your flowers are kept in your
+browser, so clearing its data loses them, and friends' phones only learn of new ones while you're both in the room.
 
 The link carries your Supabase URL, publishable key and the group's secret after its `#`, the part browsers never
 send to a web server. So none of it is in this repo, and the page does nothing without an invite. Set `PHONE_URL`
