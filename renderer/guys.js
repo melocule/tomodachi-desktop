@@ -288,6 +288,7 @@ class Guy {
     this.mode = 'walk';
     this.napClock = 0; // ms into falling asleep or waking up
     this.arrived = false; // whether it has decided what to do yet: one that's away when you first see it is already asleep
+    this.goodbye = null; // { pair, since }: who it just talked to, and when that ended (chat.js)
     this.bed = null; // { x, left }: where it's walking to, to sleep
     this.nextDecision = 0;
     this.activity = { kind: 'idle' };
@@ -594,6 +595,7 @@ class Guy {
   setMode(mode) {
     if (NAPS[this.mode]) clearNap(this.el); // done, or cut short: picked up, poked, hiding
     this.napClock = 0;
+    if (mode === 'held' || AWAY_MODES.has(mode)) this.goodbye = null;
     this.mode = mode;
     this.el.classList.toggle('walk', mode === 'walk' || mode === 'run'); // running is walking, but more so
     this.el.classList.toggle('run', mode === 'run');
@@ -647,13 +649,33 @@ class Guy {
     this.nextDecision = awake ? now + 400 : now; // it may have been woken while it fell
   }
 
-  pickTarget() {
+  pickTarget(now) {
     const max = Math.max(60, window.innerWidth - 170);
-    this.target = 20 + Math.random() * max;
-    if (floorRange) {
-      const { near, far } = floorRange();
-      this.targetDepth = near + Math.random() * (far - near);
+    const { near, far } = this.bounds();
+    const lingering = this.lingering(now);
+    if (lingering) {
+      const { friend, limit } = lingering;
+      const other = {
+        x: friend.x, depth: friend.depth, target: friend.mode === 'walk' ? friend.target : friend.x, laptop: USES_LAPTOP.has(friend.activity.kind),
+      };
+      const spot = goodbyeSpot(this, other, limit, { left: 20, right: 20 + max, near, far });
+      [this.target, this.targetDepth] = [spot.x, spot.depth];
+      return;
     }
+    this.target = 20 + Math.random() * max;
+    if (floorRange) this.targetDepth = near + Math.random() * (far - near);
+  }
+
+  // The awkward goodbye (chat.js): who it's staying near after a chat and how far it can go, or null.
+  lingering(now) {
+    if (!this.goodbye) return null;
+    const friend = this.goodbye.pair.find((guy) => guy !== this);
+    const limit = goodbyeLimit(now - this.goodbye.since);
+    const { left, right, near, far } = this.bounds();
+    // Over once they can be a whole screen apart, or either was picked up, hid, left or met someone else.
+    if (crowd.has(friend) && friend.goodbye === this.goodbye && limit < Math.hypot(right - left, far - near)) return { friend, limit };
+    this.goodbye = null;
+    return null;
   }
 
   tick(now, dt) {
@@ -716,7 +738,7 @@ class Guy {
       } else if (USES_LAPTOP.has(kind)) {
         // Mostly sit and use the laptop; now and then stretch the legs.
         if (this.mode === 'sit' && Math.random() < 0.35) {
-          this.pickTarget();
+          this.pickTarget(now);
           this.setMode('walk');
         } else if (this.mode !== 'walk') {
           this.setMode('sit');
@@ -724,9 +746,10 @@ class Guy {
         this.nextDecision = now + 12000 + Math.random() * 20000;
       } else {
         // Idle: wander, pause, wander.
-        this.pickTarget();
+        this.pickTarget(now);
         this.setMode('walk');
-        this.nextDecision = now + 6000 + Math.random() * 8000;
+        // Hanging around after a chat, it shuffles about more.
+        this.nextDecision = now + (this.goodbye ? 3000 + Math.random() * 3500 : 6000 + Math.random() * 8000);
       }
       this.arrived = true;
     }
@@ -739,7 +762,11 @@ class Guy {
         this.el.classList.remove('walk');
       } else if (Math.hypot(dx, there.depth - this.depth) < 2) {
         if (USES_LAPTOP.has(kind)) this.setMode('sit');
-        else this.el.classList.remove('walk'); // stand still until the next decision
+        else {
+          this.el.classList.remove('walk'); // stand still until the next decision
+          const friend = this.lingering(now)?.friend;
+          if (friend && Math.abs(friend.x - this.x) < GOODBYE_PASS) this.el.classList.toggle('left', friend.x < this.x);
+        }
       } else {
         this.el.classList.add('walk');
         ({ x: this.x, depth: this.depth } = stepToward(this, there, SPEED * dt));

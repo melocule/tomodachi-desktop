@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { chatPartner, chatSpot, chatScript, bondLevel, CHAT_ICONS, CHAT_APART } = require('../renderer/chat.js');
+const { chatPartner, chatSpot, chatScript, bondLevel, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART } = require('../renderer/chat.js');
 
 const at = (x, more = {}) => ({ x, depth: 0, left: false, free: true, ...more });
 
@@ -83,4 +83,37 @@ test('on the same site they get excited; best friends end with hearts', () => {
 
 test('more chats, closer friends', () => {
   assert.deepEqual([0, 1, 2, 5, 6, 50].map(bondLevel), [0, 0, 1, 1, 2, 2]);
+});
+
+const room = { left: 20, right: 1300, near: 0, far: 0 };
+const standing = (x, more) => ({ x, target: x, depth: 0, ...more });
+const chances = [0, 0.2, 0.5, 0.8, 0.999];
+
+test('after a chat, the most they can be apart grows, slower than they walk', () => {
+  assert.ok(goodbyeLimit(0) < 200);
+  assert.ok(goodbyeLimit(60_000) > goodbyeLimit(30_000) && goodbyeLimit(30_000) > goodbyeLimit(0));
+  assert.ok(GOODBYE_SPEED < 34);
+});
+
+test('lingering, it stays within the limit but never on top of the other', () => {
+  // Also while the other one is on its way somewhere: near enough to both ends of its walk.
+  for (const other of [standing(600), standing(600, { target: 650 }), standing(40), standing(1290), standing(600, { laptop: true })]) {
+    for (const limit of [160, 250, 600]) for (const x of [other.x - 90, other.x + 90]) for (const chance of chances) {
+      const spot = goodbyeSpot({ x, depth: 0 }, other, limit, room, () => chance);
+      for (const at of [other.x, other.target]) {
+        const apart = Math.abs(spot.x - at);
+        assert.ok(apart <= limit + 0.01, `${apart} apart with a limit of ${limit}`);
+        assert.ok(apart >= (other.laptop ? 110 : CHAT_APART) - 0.01, `only ${apart} apart`);
+      }
+      assert.ok(spot.x >= room.left && spot.x <= room.right);
+    }
+  }
+});
+
+test('on the phone, the limit counts up and down the screen too', () => {
+  const phone = { left: 20, right: 250, near: 0, far: 500 };
+  for (const chance of chances) {
+    const spot = goodbyeSpot({ x: 180, depth: 200 }, standing(90, { depth: 200 }), 160, phone, () => chance);
+    assert.ok(Math.hypot(spot.x - 90, spot.depth - 200) <= 160.01);
+  }
 });

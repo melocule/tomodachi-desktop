@@ -44,6 +44,37 @@ function chatSpot(dropped, partner, { left, right }) {
 // How well two get along, from how many chats they've had: 0 just met, 1 friends, 2 best friends.
 const bondLevel = (chats) => (chats >= 6 ? 2 : chats >= 2 ? 1 : 0);
 
+// The awkward goodbye: after a chat they hang around each other. How far apart they can be starts small and
+// grows, slower than they walk, until it's the whole screen and they're free to go anywhere.
+const GOODBYE_START = 160; // px between them, at most, when the chat ends
+const GOODBYE_SPEED = 12; // px per second that grows (they walk at 34: SPEED in guys.js)
+const GOODBYE_LAPTOP = 118; // px to stay clear of one with a laptop out
+const GOODBYE_PASS = 320; // once they can be this far apart, they may cross to the other's other side
+
+const goodbyeLimit = (ms) => GOODBYE_START + (GOODBYE_SPEED * ms) / 1000;
+
+// Somewhere for `me` ({ x, depth }) to wander to that's within `limit` px of `other` ({ x, depth, target:
+// where it's walking to, laptop }), but not on top of it. room: { left, right, near, far }, the floor's edges.
+function goodbyeSpot(me, other, limit, room, random = Math.random) {
+  const least = other.laptop ? GOODBYE_LAPTOP : CHAT_APART;
+  const [from, to] = [Math.min(other.x, other.target), Math.max(other.x, other.target)];
+  // On its right and its left: the nearest and farthest it can go.
+  const right = [to + least, Math.min(from + limit, room.right)];
+  const left = [from - least, Math.max(to - limit, room.left)];
+  const fits = { right: right[0] <= right[1], left: left[0] >= left[1] };
+  const mine = me.x < other.x ? 'left' : 'right';
+  const theirs = mine === 'left' ? 'right' : 'left';
+  const cross = fits[theirs] && (!fits[mine] || (limit >= GOODBYE_PASS && random() < 0.5));
+  if (!cross && !fits[mine]) return { x: me.x, depth: me.depth }; // no room: stay put
+  const [near, far] = (cross ? theirs : mine) === 'right' ? right : left;
+  const x = near + random() * (far - near);
+  // Up and down a floor seen from above, whatever's left of the limit.
+  const spare = Math.sqrt(Math.max(0, limit ** 2 - Math.max(Math.abs(x - from), Math.abs(x - to)) ** 2));
+  const low = Math.max(room.near, other.depth - spare);
+  const high = Math.min(room.far, other.depth + spare);
+  return { x, depth: low <= high ? low + random() * (high - low) : me.depth };
+}
+
 const showsWork = (activity) => ['web', 'app', 'phone'].includes(activity.kind);
 const sameThing = (a, b) =>
   a.kind === b.kind && ((a.kind === 'web' && Boolean(a.host) && a.host === b.host) || (a.kind === 'app' && Boolean(a.app) && a.app === b.app));
@@ -99,7 +130,6 @@ function chatScript(a, b, { level = 0, hour = 12, random = Math.random } = {}) {
 const CHAT_REPLY = 900; // ms after the first wave that the other waves back
 const CHAT_WAVE = 1400; // ms a wave lasts
 const CHAT_BEAT = 1500; // ms per bubble
-const CHAT_LEAVE = 130; // px it walks off afterwards, clear of a laptop
 const BONDS_KEY = 'chats'; // how many chats each pair has had, on this computer
 
 const face = (...features) => `<circle cx="12" cy="12" r="9" fill="var(--yellow)"/>${features.join('')}`;
@@ -173,6 +203,7 @@ class Chat {
     this.started = null; // when they began talking
     this.next = 0; // the next step to play
     a.chat = b.chat = this;
+    a.goodbye = b.goodbye = null; // either may still have been lingering by someone else
     for (const { el } of this.pair) el.classList.add('chatting');
     a.setMode('walk');
     if (!this.asleep) {
@@ -242,22 +273,27 @@ class Chat {
     this.done = true;
   }
 
-  // Back to what they were doing. The one you dropped walks off, out of the way.
+  // Back to what they were doing, but not far from each other yet. The one you dropped steps back first.
   end(now) {
     const [a, b] = this.pair;
     this.hush();
+    if (this.done && !this.asleep) a.goodbye = b.goodbye = { pair: this.pair, since: now };
     for (const guy of this.pair) {
       guy.chat = null;
       guy.el.classList.remove('wave', 'chatting');
       if (guy.mode !== 'chat' && !(guy === a && guy.mode === 'walk')) continue;
-      guy.target = guy === a && this.done ? fleeTo(a.x, b.x, CHAT_LEAVE, a.bounds()) : guy.x;
+      guy.target = guy.x;
       guy.targetDepth = guy.depth;
+      if (guy === a && this.done) {
+        if (a.goodbye) a.pickTarget(now);
+        else a.target = fleeTo(a.x, b.x, GOODBYE_LAPTOP, a.bounds()); // leave a sleeper be
+      }
       // The other one stands there until it's gone: a laptop would come out right on top of it.
       if (guy === a) guy.setMode('walk');
-      guy.nextDecision = now + (guy === a ? 6000 : 3000);
+      guy.nextDecision = now + (guy === a ? 5000 : 3000);
     }
   }
 }
 
 // Node's tests load the rules above.
-if (typeof module !== 'undefined') module.exports = { chatPartner, chatSpot, chatScript, bondLevel, CHAT_ICONS, CHAT_APART };
+if (typeof module !== 'undefined') module.exports = { chatPartner, chatSpot, chatScript, bondLevel, goodbyeLimit, goodbyeSpot, GOODBYE_SPEED, CHAT_ICONS, CHAT_APART };
