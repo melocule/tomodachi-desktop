@@ -424,7 +424,7 @@ body {
 }
 
 /* distracted (a friend who left the phone page): standing still, eyes down on the phone in its hand.
-   The raised arm and the head's tilt come from poses.js. */
+   The arms and the head's tilt come from poses.js. */
 .body .phone {
   display: none;
   fill: var(--line);
