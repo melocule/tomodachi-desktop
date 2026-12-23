@@ -222,7 +222,7 @@ if (canConnect) {
   });
 }
 
-// Friends who left the phone page: keep their "distracted for 5 min" up to date, and drop them in the end.
+// Keep "5 min" on the name tags up to date, and in the end drop friends who left the phone page.
 setInterval(() => {
   friends = ageFriends(friends, Date.now());
   render();
@@ -244,13 +244,14 @@ async function publish() {
   if (!connected) return; // connecting publishes
   const mine = channel;
   const latest = ++publishes;
-  const { name, color, custom, activity, face, typing } = me;
-  const box = await window.tomodachi.seal(group.room, { name, color, custom, activity, face, typing });
+  const { name, color, custom, activity, face, typing, since } = me;
+  const box = await window.tomodachi.seal(group.room, { name, color, custom, activity, face, typing, since });
   if (box && channel === mine && latest === publishes) mine.track({ box });
 }
 
 // ---------- your own activity ----------
 function setMyActivity(activity) {
+  me.since = sinceWhen(me, activity, Date.now());
   me.activity = activity;
   publish();
   render();
@@ -323,6 +324,7 @@ function makeAgentNpc({ id, name, color, app, logo }) {
     if (v === shown) return;
     shown = v;
     bot.activity = views[v];
+    bot.since = ['thinking', 'working', 'waiting', 'done'].includes(v) ? Date.now() : undefined; // naps don't need timing
     bot.typing = v === 'working';
     render();
   };
@@ -405,18 +407,20 @@ if (demo) {
     ['Juno', '#7bd389'],
   ];
   cast.forEach(([name, color], i) => {
-    const bot = { name, color, activity: SCRIPT[i * 2] };
+    const pretendSince = () => Date.now() - Math.random() * 90 * 60_000;
+    const bot = { name, color, activity: SCRIPT[i * 2], since: pretendSince() };
     bots.set(`bot-${name}`, bot);
     let step = i * 2;
     setInterval(() => {
       step = (step + 1) % SCRIPT.length;
       bot.activity = SCRIPT[step];
+      bot.since = pretendSince();
       render();
     }, 9000 + i * 2500);
   });
   // Friends on the phone page: one who's there, and one who has left it.
-  bots.set('bot-Kai', { name: 'Kai', activity: { kind: 'phone', label: 'here, on their phone' } });
-  bots.set('bot-Nori', { name: 'Nori', activity: { kind: 'distracted', label: 'distracted' } });
+  bots.set('bot-Kai', { name: 'Kai', activity: { kind: 'phone', label: 'here, on their phone' }, since: Date.now() - 12 * 60_000 });
+  bots.set('bot-Nori', { name: 'Nori', activity: { kind: 'distracted', label: 'distracted' }, since: Date.now() - 8 * 60_000 });
   // Pretend typing: bursts of a few seconds, with pauses in between.
   const fakeTyping = (person) => {
     const flip = () => {

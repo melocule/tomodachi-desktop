@@ -299,6 +299,8 @@ class Guy {
     this.bed = null; // { x, left }: where it's walking to, to sleep
     this.nextDecision = 0;
     this.activity = { kind: 'idle' };
+    this.name = '';
+    this.since = undefined;
 
     this.lift = 0; // px above the ground: > 0 while held up or falling
     this.vx = 0; // px per second, to the right
@@ -312,6 +314,7 @@ class Guy {
     // (style.css lets the rest of its box through) or holding one. Its name tag shows meanwhile.
     this.el.addEventListener('mouseenter', () => {
       captureMouse(true);
+      this.writeTag(); // the time on it may be a minute old
       if (!AWAY_MODES.has(this.mode)) this.el.classList.add('show-tag');
     });
     this.el.addEventListener('mouseleave', () => {
@@ -565,7 +568,7 @@ class Guy {
     this.nextDecision = now + 1500; // stand there a moment before wandering off
   }
 
-  update({ name, color: requested, custom, activity, face, npc, typing, logo }) {
+  update({ name, color: requested, custom, activity, face, npc, typing, logo, since }) {
     this.el.classList.toggle('typing', Boolean(typing));
     this.npc = Boolean(npc);
     const badge = LOGOS[logo] || '';
@@ -587,9 +590,9 @@ class Guy {
     }
     const changed = JSON.stringify(activity) !== JSON.stringify(this.activity);
     this.activity = activity;
-    const label = activity.label || (activity.kind === 'away' ? 'away' : 'wandering around');
-    const hint = this.el.classList.contains('mine') && !this.face ? ' · hover over your face 📸' : '';
-    this.el.querySelector('.tag').innerHTML = `<b>${escapeHtml(name)}</b> · ${escapeHtml(label)}${hint}`;
+    this.name = name;
+    this.since = since; // when it started this, if known
+    this.writeTag();
     if (changed || recolored) this.el.querySelector('.screen').innerHTML = screenFor(activity, color); // a meeting shows you too
     if (changed) {
       this.el.classList.toggle('incognito', activity.kind === 'incognito');
@@ -871,6 +874,14 @@ class Guy {
     this.el.style.left = `${this.x}px`;
     this.el.style.bottom = `${GROUND + this.depth + this.lift}px`;
     if (this.el.classList.contains('show-tag')) this.fitTag();
+  }
+
+  writeTag() {
+    const { kind, label } = this.activity;
+    const time = howLong(this.since, Date.now()); // friends.js
+    const parts = [label || (kind === 'away' ? 'away' : 'wandering around'), time];
+    if (this.el.classList.contains('mine') && !this.face) parts.push('hover over your face 📸');
+    this.el.querySelector('.tag').innerHTML = [`<b>${escapeHtml(this.name)}</b>`, ...parts.filter(Boolean).map(escapeHtml)].join(' · ');
   }
 
   // Near the side of the screen, its name tag moves in so all of it shows.

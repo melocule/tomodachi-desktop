@@ -15,7 +15,7 @@ they're doing mirrors what that friend is doing right now:
 At the laptop, a dachi's arm only types while that friend is actually typing (and for a second after); otherwise
 it holds still. Only "typing or not" is shared, never which keys.
 
-Hover a chibi to see who it is and what they're up to. Click its body to poke it: it runs off a little way. On **your own** dachi, hover over
+Hover a chibi to see who it is, what they're up to and for how long. Click its body to poke it: it runs off a little way. On **your own** dachi, hover over
 the face to open a camera above it and take a selfie, or over the body to pick its color (+ to mix your own, or paste a hex code). The camera is only on while
 that's open. The selfie's cropped to a circle and becomes your dachi's face on every friend's screen (sent as a ~5 KB image
 alongside your activity, and saved on your computer so it survives restarts).
@@ -88,7 +88,8 @@ refreshes them.
 - **Electron** draws a transparent, always-on-top, click-through strip along the bottom of the screen.
 - **Activity detection (macOS)**: `lsappinfo` for the frontmost app (no permission needed),
   AppleScript for the browser tab's URL and incognito mode (Chrome, Chrome Canary, Arc, Brave, Edge, Safari),
-  Electron's `powerMonitor` for idle/locked. Only the app name and site **hostname** are shared, never full URLs.
+  Electron's `powerMonitor` for idle/locked. Only the app name, site **hostname** and when you
+  started are shared, never full URLs.
 - **Supabase Realtime Presence** is the "server": every friend group is one Realtime channel
   (`tomodachi:<room id>`). Each app `track()`s its own encrypted state; everyone gets the merged list on every
   change.

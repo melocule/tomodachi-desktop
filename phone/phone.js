@@ -42,7 +42,7 @@ readLink();
 
 const savedGroup = load('phone:group');
 let group = isGroup(savedGroup) ? savedGroup : null;
-const me = { name: load('phone:name') || '', activity: { kind: 'phone', label: 'here' } };
+const me = { name: load('phone:name') || '', activity: { kind: 'phone', label: 'here' }, since: Date.now() };
 let friends = new Map();
 const savedFlowers = load('phone:flowers');
 let flowers = !demo && isFlowers(savedFlowers) ? savedFlowers : newFlowers(Date.now()); // yours, in any group
@@ -114,6 +114,7 @@ document.addEventListener('pointerup', (e) => {
   if (e.pointerType === 'mouse') return;
   for (const guy of guys.values()) {
     const tapped = guy.el.contains(e.target) && guy.mode !== 'fall'; // falling: you dragged and dropped it
+    if (tapped) guy.writeTag();
     guy.el.classList.toggle('show-tag', tapped);
   }
 });
@@ -152,7 +153,7 @@ function growFlowers() {
   flowers = grow(flowers);
   tendGarden();
   drawGarden();
-  shareFlowers();
+  shareNews();
 }
 
 function rememberFriends(opened) {
@@ -237,7 +238,7 @@ function letGo(e) {
   flowers = move(flowers, key, ...spot);
   tendGarden();
   drawGarden();
-  shareFlowers();
+  shareNews();
 }
 document.addEventListener('pointerup', letGo);
 document.addEventListener('pointercancel', letGo);
@@ -275,18 +276,18 @@ function newClient() {
 // Locking takes a moment, and the phone may pause the page the instant it's hidden. So all three are
 // locked ahead of time, and leaving the page only has to send one.
 async function lockBoxes(keys) {
-  const lock = (activity) =>
-    seal(keys.key, keys.me, { name: me.name, activity, face: '', typing: false, phone: true, flowers });
+  const lock = (activity, since) =>
+    seal(keys.key, keys.me, { name: me.name, activity, since, face: '', typing: false, phone: true, flowers });
   const [here, distracted, bye] = await Promise.all([
-    lock({ kind: 'phone', label: 'here, on their phone' }),
-    lock({ kind: 'distracted', label: 'distracted' }),
+    lock({ kind: 'phone', label: 'here, on their phone' }, me.since),
+    lock({ kind: 'distracted', label: 'distracted' }), // from when? friends go by when they hear it
     lock({ kind: 'bye' }),
   ]);
   return { here, distracted, bye };
 }
 
-// You grew one: tell friends.
-async function shareFlowers() {
+// You grew a flower, or came back to the page: tell friends.
+async function shareNews() {
   const mine = client;
   if (!mine || !myKeys) return;
   const locked = await lockBoxes(myKeys);
@@ -344,13 +345,17 @@ document.addEventListener('visibilitychange', () => {
   if ($('room').hidden) return;
   startFocus();
   tendGarden();
-  if (!document.hidden) keepAwake();
+  if (!document.hidden) {
+    me.since = Date.now();
+    render();
+    keepAwake();
+  }
   if (demo) return;
   if (document.hidden) {
     hiddenAt = Date.now();
     tellFriends();
   } else if (connected && Date.now() - hiddenAt < STALE_MS) {
-    tellFriends();
+    shareNews();
   } else {
     connect(); // a phone cuts a hidden page's connection without telling it, so start a fresh one
   }
@@ -389,6 +394,7 @@ function enterRoom() {
   say('');
   history.replaceState(demo ? { demo: true } : { group }, ''); // for the Back button (see below)
   startFocus();
+  me.since = Date.now();
   tendGarden();
   render();
   keepAwake();
@@ -678,11 +684,12 @@ function leaveBehind() {
 // ---------- start ----------
 if (demo) {
   me.name ||= 'You';
+  const minutesAgo = (n) => Date.now() - n * 60_000;
   friends = new Map([
-    ['mika', { name: 'Mika', activity: { kind: 'web', host: 'youtube.com', label: 'watching YouTube' }, typing: true }],
-    ['juno', { name: 'Juno', activity: { kind: 'meeting', label: 'in a meeting' } }],
-    ['kai', { name: 'Kai', phone: true, activity: { kind: 'phone', label: 'here, on their phone' } }],
-    ['nori', { name: 'Nori', phone: true, since: Date.now(), activity: { kind: 'distracted', label: 'distracted' } }],
+    ['mika', { name: 'Mika', activity: { kind: 'web', host: 'youtube.com', label: 'watching YouTube' }, since: minutesAgo(47), typing: true }],
+    ['juno', { name: 'Juno', activity: { kind: 'meeting', label: 'in a meeting' }, since: minutesAgo(65) }],
+    ['kai', { name: 'Kai', phone: true, activity: { kind: 'phone', label: 'here, on their phone' }, since: minutesAgo(12) }],
+    ['nori', { name: 'Nori', phone: true, since: minutesAgo(8), activity: { kind: 'distracted', label: 'distracted' } }],
   ]);
   const pretend = (grown) => ({ ...newFlowers(Date.now()), grown });
   flowers = pretend(4);
