@@ -16,7 +16,10 @@ const CHROMIUM = [
   'Microsoft Edge',
   'Chromium',
 ];
-const MEETING_APPS = ['zoom.us', 'Microsoft Teams', 'Webex', 'FaceTime', 'Around', 'Tuple'];
+// Known by ID first: an app's name can change with an update (zoom.us became Zoom) or the Mac's language.
+const MEETING_APP_IDS = ['us.zoom.xos', 'com.microsoft.teams2', 'com.microsoft.teams', 'com.apple.FaceTime'];
+const MEETING_APPS = ['Zoom', 'zoom.us', 'Microsoft Teams', 'Webex', 'FaceTime', 'Around', 'Tuple'];
+const isMeetingApp = (name, id) => MEETING_APP_IDS.includes(id) || MEETING_APPS.includes(name);
 const MEETING_HOSTS = ['meet.google.com', 'zoom.us', 'teams.microsoft.com', 'whereby.com'];
 const AWAY_AFTER_SECONDS = 180;
 
@@ -33,6 +36,14 @@ async function frontApp() {
   const out = await run('lsappinfo', ['info', '-only', 'name', asn]);
   const m = out.match(/"LSDisplayName"="(.*)"/);
   return m ? m[1] : '';
+}
+
+// The front app's ID, like us.zoom.xos; '' if unknown.
+async function frontAppId() {
+  const asn = await run('lsappinfo', ['front']);
+  if (!asn) return '';
+  const out = await run('lsappinfo', ['info', '-only', 'bundleid', asn]);
+  return out.match(/"CFBundleIdentifier"="(.*)"/)?.[1] ?? '';
 }
 
 // Converts an image file to a small PNG data URL with sips ('' if it can't).
@@ -146,7 +157,7 @@ async function detect() {
   const meeting = calendar.currentMeeting();
   const app = await frontApp();
 
-  if (MEETING_APPS.includes(app)) return { kind: 'meeting', app, label: `in a ${app} call` };
+  if (isMeetingApp(app, await frontAppId())) return { kind: 'meeting', app, label: `in a ${app} call` };
 
   const tab = await browserTab(app);
   if (tab) {
@@ -208,4 +219,4 @@ function watchTyping(onChange) {
   };
 }
 
-module.exports = { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping };
+module.exports = { detect, isMeetingApp, frontApp, appIcon, siteIcon, isRunning, watchTyping };
