@@ -8,9 +8,9 @@
 // Its laptop, turned to face it. The lid is turned in style.css; the base is drawn as it looks from there (almost
 // edge-on), from the middle of the hinge at 0 0: its thickness, its top, and the keyboard, under the typing hand.
 const LAPTOP = `<div class="laptop"><svg class="base" viewBox="-21 -30 42 30">
-  <path class="deck-side" d="M-14.8 -1.5 L15.3 1.8 L-2.7 4.6 L-33.1 0.7 Z" transform="translate(0 1.6)"/>
-  <path class="deck" d="M-14.8 -1.5 L15.3 1.8 L-2.7 4.6 L-33.1 0.7 Z"/>
-  <path class="keys" d="M-15.9 -1 L10.3 2 L0.8 3.4 L-25.7 0.2 Z"/>
+  <path class="deck-side" d="M-14.8 -1.7 L13.7 1.8 L-4.1 4 L-32.7 0.5 Z" transform="translate(0 1.6)"/>
+  <path class="deck" d="M-14.8 -1.7 L13.7 1.8 L-4.1 4 L-32.7 0.5 Z"/>
+  <path class="keys" d="M-16 -1.1 L8.9 1.9 L-0.6 3.1 L-25.5 0.1 Z"/>
 </svg><div class="lid"><div class="screen"></div></div></div>`;
 // There's only this one right arm, however it's posed.
 const RIGHT_ARM = '<rect x="25" y="41.2" width="18" height="6.6" rx="3.3" transform="rotate(-8 25 44.5)"/>';

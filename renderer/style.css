@@ -491,8 +491,8 @@ body {
      along its bottom edge, and the base comes out of it toward the dachi. */
   position: absolute;
   z-index: 0;
-  left: 35px;
-  bottom: 23.5px;
+  left: 35.2px;
+  bottom: 23.4px;
   width: 42px;
   height: 30px;
   display: none;
@@ -507,9 +507,10 @@ body {
   border-radius: 4px 4px 1px 1px;
   padding: 3px;
   box-sizing: border-box;
-  /* Seen from a little above, turned halfway to the dachi, and leaning back. LAPTOP's base (guys.js) is drawn to match. */
+  /* Seen from a little above, and turned halfway to the dachi. Without perspective (orthographic), since the dachi
+     are drawn flat too: parallel edges stay parallel. LAPTOP's base (guys.js) is drawn to match. */
   transform-origin: 50% 100%;
-  transform: perspective(260px) rotateX(-7deg) rotateY(-42deg) rotateX(8deg);
+  transform: rotateX(-7deg) rotateY(-45deg);
 }
 .screen {
   width: 100%;
@@ -1135,9 +1136,9 @@ html.dragging body {
 }
 .guy.carrying .laptop {
   display: block;
-  left: 58.1px; /* puts that corner in the hand, at 44.6px: the center of the typing arm's rounded tip */
-  bottom: 28.3px;
-  transform-origin: -13.5px 30.8px; /* the keyboard's near corner */
+  left: 57.5px; /* puts that corner in the hand, at 44.6px: the center of the typing arm's rounded tip */
+  bottom: 28px;
+  transform-origin: -12.9px 30.5px; /* the keyboard's near corner */
   transform: rotate(68deg);
   transition: none;
 }
