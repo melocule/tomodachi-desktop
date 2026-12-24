@@ -19,12 +19,26 @@
 //   lines(lines, a, b)   what two are about to say in a chat, to change
 //   picture(what)        the HTML for a picture in a bubble that chat.js doesn't know
 //   pace, rest, alone (n, guy)   how fast it walks, how long it stays put, how much it likes being on its own
+//   purse(n)             how many flowers there are to spend, in shop.js
+//   shopFooter(guy)      something to put at the bottom of the shop
 //   pretend(before, i)   what demo friend number i shares
 const EXTRAS_MOST = 4000; // characters: more than this from a friend is ignored
 const FEATURE_TICK = 250; // ms
 
+// What you've turned off in the app (settings.js), on top of on.js. Read once: changes count from the next start.
+const FEATURES_OFF = 'features:off';
+function turnedOff() {
+  try {
+    const off = JSON.parse(localStorage.getItem(FEATURES_OFF));
+    return Array.isArray(off) ? off.filter((name) => typeof name === 'string') : [];
+  } catch {
+    return []; // nothing kept, or no storage (the tests)
+  }
+}
+
 const features = {
   all: new Map(),
+  off: new Set(turnedOff()),
   // self: your dachi's id on this screen. myId(): your id in the group. guys(): every dachi on screen.
   // planted(): on the phone page, how many flowers you've grown there.
   // kept: whether to remember things. changed(): friends should hear. takeKeys(on): let the page be typed into.
@@ -33,7 +47,8 @@ const features = {
   broken: new Set(),
 
   add(name, feature) {
-    if (typeof FEATURES_ON === 'undefined' || FEATURES_ON[name]) this.all.set(name, feature);
+    if (this.off.has(name) || (typeof FEATURES_ON !== 'undefined' && !FEATURES_ON[name])) return;
+    this.all.set(name, feature);
   },
   get(name) {
     return this.all.get(name);

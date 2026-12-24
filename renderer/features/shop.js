@@ -4,7 +4,7 @@
 //
 // On the phone page a flower is 30 minutes without leaving it (phone/garden.js). At a computer it's 30 minutes of being
 // there: your dachi plants one where it stands, and puts it in its purse. Winning a game brings one too.
-// The phone and the computer each have their own purse: nothing tells them they're the same person.
+// The phone and the computer each have their own purse, until you link them: see link.js.
 //
 // What you wear goes to friends; what you have in your purse or your closet doesn't. Drawing it is up to outfits.js.
 const SHOP_GROW = 30 * 60_000; // ms at the computer for a flower
@@ -52,7 +52,9 @@ const flowerSvg = (color) =>
   `<svg class="shop-flower" viewBox="-13 -13 26 26" aria-hidden="true"><g fill="${escapeHtml(color)}" stroke="var(--line)" stroke-width="2.200">${[0, 72, 144, 216, 288].map((turn) => `<circle cy="-6.200" r="4.800" transform="rotate(${turn})"/>`).join('')}</g><circle r="3.400" fill="#f0b03f"/></svg>`;
 
 features.add('shop', {
-  mine: { purse: 0, owned: [], worn: {}, grown: 0 }, // grown: ms toward the next flower, at a computer
+  // purse: what was earned here, less what was spent here. Below 0 if you spent flowers from a linked purse.
+  // wornAt: when you last changed what it wears. grown: ms toward the next flower, at a computer.
+  mine: { purse: 0, owned: [], worn: {}, wornAt: 0, grown: 0 },
   since: null,
 
   start() {
@@ -70,14 +72,33 @@ features.add('shop', {
     const worn = cleanWorn(saved?.worn);
     for (const [slot, id] of Object.entries(worn)) if (!owned.includes(id)) delete worn[slot];
     // The first time, whatever you've already planted counts. In the demo, enough to try it out.
-    const purse = saved ? Math.floor(number(saved.purse)) : features.world.kept ? number(features.world.planted?.()) : 25;
-    this.mine = { purse, owned, worn, grown: number(saved?.grown) };
+    const purse = saved ? Math.floor(Number.isFinite(saved.purse) ? saved.purse : 0) : features.world.kept ? number(features.world.planted?.()) : 25;
+    this.mine = { purse, owned, worn, wornAt: number(saved?.wornAt), grown: number(saved?.grown) };
     this.addButton();
   },
   keep() {
     features.save('shop', this.mine);
   },
   usable: () => Boolean(features.get('outfits')),
+  // What you can spend: this purse, and a linked one's.
+  total() {
+    return Math.max(0, features.change('purse', this.mine.purse));
+  },
+  // What the other device needs to know, and what it said.
+  ledger() {
+    const { purse, owned, worn, wornAt } = this.mine;
+    return { purse, owned, worn, wornAt };
+  },
+  heard({ owned, worn, wornAt }) {
+    const ids = Object.values(GOODS).flatMap((goods) => Object.keys(goods));
+    this.mine.owned = [...new Set([...this.mine.owned, ...owned.filter((id) => ids.includes(id))])];
+    const newer = wornAt > this.mine.wornAt;
+    if (newer) Object.assign(this.mine, { worn: cleanWorn(worn), wornAt });
+    this.keep();
+    this.addButton();
+    if (newer) features.world.changed();
+    if (openedBubble?.el.matches('.shop-bubble')) openedBubble.refresh();
+  },
 
   // ---------- friends ----------
   share() {
@@ -140,7 +161,7 @@ features.add('shop', {
     if (!this.usable() || !me || !upright(me) || (asked && asked !== me)) return items;
     ICONS.shop = '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>';
     const at = items.findIndex((item) => item === null);
-    return items.toSpliced(at < 0 ? items.length : at, 0, { label: 'Flower shop', icon: 'shop', color: 'green', run: () => setTimeout(() => this.open(me)) });
+    return items.toSpliced(at < 0 ? items.length : at, 0, { tile: true, label: 'Shop', icon: 'shop', color: 'green', run: () => setTimeout(() => this.open(me)) });
   },
   // The phone page has no right-click, so there it's a button with what's in your purse.
   addButton() {
@@ -156,13 +177,14 @@ features.add('shop', {
       });
       room.append(button);
     }
-    button.setAttribute('aria-label', `flower shop: you have ${this.mine.purse}`);
-    button.innerHTML = `${flowerSvg('#ff9dcb')}<b>${this.mine.purse}</b>`;
+    button.setAttribute('aria-label', `flower shop: you have ${this.total()}`);
+    button.innerHTML = `${flowerSvg('#ff9dcb')}<b>${this.total()}</b>`;
   },
   open(me) {
     let asking = null; // clicked once: click again to buy
     openBubble(me, 'shop-bubble', (el, bubble) => {
-      const { purse, owned, worn } = this.mine;
+      const { owned, worn } = this.mine;
+      const purse = this.total();
       el.innerHTML = `<h2>flower shop <span class="shop-purse">${flowerSvg(me.color)}${purse}</span></h2><div class="shop-goods"></div><p></p>`;
       const list = el.querySelector('.shop-goods');
       for (const [slot, goods] of Object.entries(GOODS)) {
@@ -196,15 +218,19 @@ features.add('shop', {
         }
       }
       this.tell(bubble, features.world.planted ? 'every flower you plant goes in your purse too' : 'a flower for every 30 minutes you’re here, and for winning games');
+      const footer = document.createElement('div');
+      footer.className = 'shop-footer';
+      for (const name of features.all.keys()) footer.append(features.try(name, 'shopFooter', [me]) ?? '');
+      el.append(footer);
     });
   },
   tell(bubble, text) {
     bubble.el.querySelector('p').textContent = text;
   },
   buy(slot, id) {
-    const bought = buyGood(this.mine, slot, id);
+    const bought = buyGood({ ...this.mine, purse: this.total() }, slot, id);
     if (!bought) return;
-    Object.assign(this.mine, bought);
+    Object.assign(this.mine, bought, { purse: this.mine.purse - priceOf(slot, id), wornAt: Date.now() });
     this.keep();
     this.addButton();
     features.world.changed();
@@ -213,6 +239,7 @@ features.add('shop', {
   wear(slot, id) {
     const { [slot]: _, ...rest } = this.mine.worn;
     this.mine.worn = id ? { ...rest, [slot]: id } : rest;
+    this.mine.wornAt = Date.now();
     this.keep();
     features.world.changed();
   },

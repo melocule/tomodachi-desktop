@@ -60,13 +60,17 @@ function tally(owner, offer, people) {
 }
 
 // ---------- on screen ----------
+const HINT_MS = 14_000; // how long the first star says what it's for
 const UNLOCK_STAR = '<path d="M12 2.800l2.8 5.900 6.4.8-4.700 4.500 1.200 6.400L12 17.200l-5.700 3.200 1.200-6.400L2.800 9.500l6.400-.8z" fill="var(--yellow)"/>';
 
 features.add('unlocks', {
   mine: { points: 0, given: 0, offer: null, votes: {} },
   since: null, // when it was last counted as awake
+  hinted: {}, // mine, theirs: whether you've been told what a star is for
+  hint: null, // { el, until }
 
   start() {
+    this.hinted = features.load('hints') ?? {};
     const saved = features.load('unlocks');
     const number = (n) => (Number.isFinite(n) && n >= 0 ? n : 0);
     const { offer, votes } = cleanUnlocks(saved, this.allSlots());
@@ -128,6 +132,28 @@ features.add('unlocks', {
       }
     }
     for (const guy of guys) this.showStar(guy);
+    this.showHint(now, guys);
+  },
+  // The first star on your own dachi, and the first on a friend's, say what to do. Once each.
+  showHint(now, guys) {
+    if (this.hint) {
+      if (now < this.hint.until && this.hint.el.isConnected && !openedBubble) return;
+      this.hint.el.remove();
+      this.hint = null;
+      return;
+    }
+    if (openedBubble) return;
+    const kind = (guy) => (guy.id === features.world.self ? 'mine' : 'theirs');
+    const guy = guys.find((one) => !this.hinted[kind(one)] && this.of(one).offer && upright(one) && one.el.querySelector('.unlock-star'));
+    if (!guy) return;
+    const press = features.world.planted ? 'tap' : 'click';
+    const el = document.createElement('span');
+    el.className = 'star-hint';
+    el.textContent = kind(guy) === 'mine' ? `${press} the star to pick a trait` : `${press} the star to vote for ${guy.name}`;
+    guy.el.append(el);
+    this.hint = { el, until: now + HINT_MS };
+    this.hinted = { ...this.hinted, [kind(guy)]: true };
+    features.save('hints', this.hinted);
   },
   chatted(...pair) {
     if (pair.some((guy) => guy.id === features.world.self)) this.mine.points += GROW_CHAT;
@@ -250,43 +276,11 @@ features.add('unlocks', {
         });
         list.append(button);
       }
-      if (yours && slot.word) list.after(wordBox(bubble, (word) => this.pick(`w:${word}`)));
+      if (yours && slot.word) list.after(typeBox(bubble, { hint: 'or type your own', most: WORD_MOST }, (text) => cleanWord(text) && this.pick(`w:${cleanWord(text)}`)));
       const friends = features.world.guys().some((other) => !other.npc && other.id !== features.world.self);
       el.querySelector('p').textContent = yours ? (friends ? 'friends can vote. you decide' : 'pick one') : `vote for one. ${guy.name} decides`;
     });
   },
 });
-
-// Type your own.
-function wordBox(bubble, use) {
-  const form = document.createElement('form');
-  form.className = 'unlock-word';
-  form.innerHTML = `<input class="exact" maxlength="${WORD_MOST}" placeholder="or type your own" aria-label="your own word" spellcheck="false" autocomplete="off"><button class="green">ok</button>`;
-  const input = form.firstChild;
-  input.addEventListener('pointerdown', () => {
-    bubble.busy = true;
-    bubble.typedAt = Date.now();
-    features.world.takeKeys(true); // before the click puts the cursor in it
-  });
-  input.addEventListener('blur', (e) => {
-    if (!bubble.busy || form.contains(e.relatedTarget)) return;
-    bubble.busy = false;
-    features.world.takeKeys(false);
-  });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') input.blur();
-    const action = { v: 'paste', c: 'copy', x: 'cut', a: 'selectAll' }[e.key.toLowerCase()];
-    if (!e.metaKey || !action || !window.tomodachi) return;
-    e.preventDefault();
-    window.tomodachi.editText(action);
-  });
-  input.addEventListener('input', () => (bubble.typedAt = Date.now()));
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const word = cleanWord(input.value);
-    if (word) use(word);
-  });
-  return form;
-}
 
 if (typeof module !== 'undefined') module.exports = { unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT };

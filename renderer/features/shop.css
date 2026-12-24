@@ -103,3 +103,16 @@
 @media (max-width: 460px) {
   .shop-goods { grid-template-columns: repeat(4, 74px); }
 }
+/* Small buttons that other features put at the bottom. */
+.shop-footer {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.shop-footer button {
+  width: auto;
+  margin: 8px 0 0;
+  padding: 4px 14px;
+  background: #fff;
+  font-size: 12px;
+}

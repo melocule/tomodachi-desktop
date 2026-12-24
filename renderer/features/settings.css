@@ -1,0 +1,59 @@
+/* A switch for each feature (settings.js). */
+.settings-groups {
+  display: grid;
+  grid-template-columns: repeat(3, 170px);
+  gap: 12px;
+}
+.settings-groups h3 {
+  margin: 0 0 4px 4px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.settings-groups .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 4px 6px 4px 10px;
+  border-width: 2px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: left;
+}
+.settings-groups .switch:hover { background: #fff3c4; }
+.settings-groups .switch i {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #ddd8cf;
+}
+.settings-groups .switch i::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+.settings-groups .switch[aria-checked='true'] i { background: var(--green); }
+.settings-groups .switch[aria-checked='true'] i::after { left: 12px; }
+@media (max-width: 580px) {
+  .settings-groups {
+    grid-template-columns: 1fr 1fr;
+    max-height: 52vh;
+    overflow-y: auto;
+  }
+}

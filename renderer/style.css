@@ -87,6 +87,24 @@ body {
   width: 16px;
   height: 16px;
 }
+.menu-tiles {
+  display: flex;
+  gap: 6px;
+}
+.menu button.tile {
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  width: auto;
+  min-width: 50px;
+  padding: 7px 8px 5px;
+  border-radius: 14px;
+  font-size: 11px;
+}
+.menu button.tile svg {
+  width: 19px;
+  height: 19px;
+}
 .menu p {
   display: flex;
   align-items: center;

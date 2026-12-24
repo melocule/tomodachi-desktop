@@ -51,3 +51,23 @@
 .guy.preview * {
   pointer-events: none !important;
 }
+/* Somewhere to type, in a bubble. */
+.type-box {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.type-box input {
+  width: auto;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 12px;
+  user-select: text;
+}
+.type-box button {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 4px 14px;
+}

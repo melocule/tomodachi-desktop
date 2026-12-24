@@ -22,7 +22,7 @@ features.add('card', {
     if (!guy || !upright(guy)) return items;
     ICONS.personality = CARD_ICON;
     const at = items.findIndex((item) => item === null); // above the first divider
-    return items.toSpliced(at < 0 ? items.length : at, 0, { label: 'Personality', icon: 'personality', color: 'pink', run: () => setTimeout(() => this.open(guy)) });
+    return items.toSpliced(at < 0 ? items.length : at, 0, { tile: true, label: 'Personality', icon: 'personality', color: 'pink', run: () => setTimeout(() => this.open(guy)) });
   },
   open(guy) {
     const yours = guy.id === features.world.self;

@@ -115,6 +115,7 @@ function openBubble(guy, className, draw, { may = upright } = {}) {
       const over = el.matches(':hover');
       el.remove();
       guy.holds.delete('bubble');
+      bubble.closed?.();
       guy.el.classList.remove('has-bubble');
       if (over) captureMouse(false); // clicks go to what's behind again
     },
@@ -132,6 +133,40 @@ function openBubble(guy, className, draw, { may = upright } = {}) {
   bubble.refresh();
   closeIn(BUBBLE_UNTOUCHED);
   return bubble;
+}
+
+// Somewhere to type in a bubble, with an ok button. The overlay only gets the keyboard while you do.
+function typeBox(bubble, { hint, most }, use) {
+  const form = document.createElement('form');
+  form.className = 'type-box';
+  form.innerHTML = '<input class="exact" spellcheck="false" autocomplete="off" autocapitalize="off"><button class="green">ok</button>';
+  const input = form.firstChild;
+  input.maxLength = most;
+  input.placeholder = hint;
+  input.setAttribute('aria-label', hint);
+  input.addEventListener('pointerdown', () => {
+    bubble.busy = true;
+    bubble.typedAt = Date.now();
+    features.world.takeKeys(true); // before the click puts the cursor in it
+  });
+  input.addEventListener('blur', (e) => {
+    if (!bubble.busy || form.contains(e.relatedTarget)) return;
+    bubble.busy = false;
+    features.world.takeKeys(false);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') input.blur();
+    const action = { v: 'paste', c: 'copy', x: 'cut', a: 'selectAll' }[e.key.toLowerCase()];
+    if (!e.metaKey || !action || !window.tomodachi) return;
+    e.preventDefault();
+    window.tomodachi.editText(action);
+  });
+  input.addEventListener('input', () => (bubble.typedAt = Date.now()));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    use(input.value);
+  });
+  return form;
 }
 
 if (typeof module !== 'undefined') module.exports = { cleanWord, isWord, wordOf, cleanPicks, makePicks, svgIcon, bubbleSpot, WORD_MOST };

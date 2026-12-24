@@ -37,6 +37,8 @@ const { writeNews, STORIES } = require('../renderer/features/news.js');
 const { shadowRound, cupSwaps } = require('../renderer/features/games.js');
 const { bandSpots, BAND_APART } = require('../renderer/features/band.js');
 const { GOODS, buyGood, cleanWorn } = require('../renderer/features/shop.js');
+const { cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger } = require('../renderer/features/link.js');
+const { SETTINGS } = require('../renderer/features/settings.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
 const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
@@ -276,4 +278,35 @@ test('only real goods are ever worn, whatever a friend sends', () => {
   const ids = Object.values(GOODS).flatMap((goods) => Object.keys(goods));
   const free = OUTFITS.flatMap(({ options }) => options.map(({ id }) => id));
   assert.equal(new Set([...ids, ...free]).size, ids.length + free.length);
+});
+
+test('codes: easy to copy, however they are typed, and nothing else is one', () => {
+  for (let i = 0; i < 50; i++) {
+    const code = newCode();
+    assert.equal(cleanCode(showCode(code).toUpperCase()), code);
+    assert.equal(cleanCode(` ${code} `), code);
+  }
+  for (const bad of ['', 'abc', 'abcdefghj', 'abcd-efg0', 'abcdefg!', null, undefined]) assert.equal(cleanCode(bad), '');
+});
+
+test('a locked purse only opens with the same code', async () => {
+  const key = await linkKey('abcdefgh');
+  const ledger = { id: 'phone', at: 5, purse: 3, owned: ['halo'], worn: {}, wornAt: 0 };
+  const box = await lockLedger(key, ledger);
+  assert.deepEqual(await openLedger(await linkKey('abcdefgh'), box), ledger);
+  assert.equal(await openLedger(await linkKey('abcdefgj'), box), null);
+  for (const bad of ['', 'x', '!!!', box.slice(4), `${box}AAAA`]) assert.equal(await openLedger(key, bad), null);
+});
+
+test("only the other device's news counts, and only what's new", () => {
+  const news = { id: 'phone', at: 5, purse: -3, owned: ['halo', 7], worn: { hat: 'halo' }, wornAt: 2 };
+  assert.deepEqual(readLedger(news, 'mac', null), { ...news, owned: ['halo'] });
+  assert.equal(readLedger(news, 'phone', null), null); // our own, sent back to us
+  assert.equal(readLedger(news, 'mac', { at: 5 }), null); // an old one, sent again
+  for (const bad of [null, 7, {}, { ...news, purse: 1e9 }, { ...news, purse: 1.5 }, { ...news, owned: 'halo' }, { ...news, at: 'now' }]) assert.equal(readLedger(bad, 'mac', null), null);
+});
+
+test('every feature but the switches themselves has a switch in the app', () => {
+  const listed = SETTINGS.flatMap(([, names]) => Object.keys(names)).sort();
+  assert.deepEqual(listed, Object.keys(FEATURES_ON).filter((name) => name !== 'settings').sort());
 });

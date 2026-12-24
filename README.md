@@ -55,8 +55,9 @@ card remembers what you've found out. **Hats, glasses and scarves** unlock like 
 **The flower shop** sells hats, cat ears, halos, tiaras, unicorn horns and wings, for flowers. On the phone page every
 flower you plant also puts one in your purse. At a computer your dachi plants one for every 30 minutes you're there, and
 one when you win a game. Buying doesn't pick any flowers from the field. Right-click your own dachi for the shop, or tap
-the flower in the corner of the phone page. Your phone and your computer have a purse each. Friends see what yours
-wears, not what's in your purse.
+the flower in the corner of the phone page. Your phone and your computer have a purse each, until you link them: open
+the shop on one, press **share flowers**, and type its code into the other's shop, with both in your group. Friends see
+what yours wears, not what's in your purse.
 
 **And the rest:** teach yours something it always says (poke it to hear it). **Play a game** with one from its right-click
 menu: win, and your dachi's next trait is a little closer. A few times a day three or four of them play a concert (it's
@@ -64,11 +65,14 @@ silent). Once in a long while two fall out over a rice ball, sulk, and make up; 
 day, a paper by your dachi's head has the news of what they all got up to on your screen. On a few days a year, everyone
 without a hat gets a festive one.
 
-Each of these is a file of its own in `renderer/features/`, with a switch in [`on.js`](renderer/features/on.js).
+**Don't like one of these?** Right-click your dachi, **Features**, and switch it off, just for you. (On the phone page it's at
+the bottom of the shop.)
+
+Each of these is a file of its own in `renderer/features/`, with a switch for everyone in [`on.js`](renderer/features/on.js).
 
 **Right-click any dachi** for the menu:
 
-- **Personality** shows what it's like.
+- **Personality** shows what it's like. **Snack** and **Game** are next to it, and on your own dachi, **Shop** and **Features**.
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on
   anyone else's menu, brings it back.

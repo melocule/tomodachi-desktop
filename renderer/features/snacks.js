@@ -1,4 +1,4 @@
-// Right-click a dachi, "give a snack", and pick one from the tray. Everyone has their own taste: some things they
+// Right-click a dachi, "snack", and pick one from the tray. Everyone has their own taste: some things they
 // love, some they can't stand. You find out by feeding them, and the Personality card remembers.
 //
 // Taste comes from the name, so a friend's dachi likes the same things on everybody's screen without anyone
@@ -60,7 +60,7 @@ features.add('snacks', {
     if (!guy || !this.can(guy)) return items;
     ICONS.snack = '<path d="M4 9h16q0 9-8 11Q4 18 4 9zM8 9q0-5 4-5t4 5"/>';
     const at = items.findIndex((item) => item === null);
-    return items.toSpliced(at < 0 ? items.length : at, 0, { label: 'Give a snack', icon: 'snack', color: 'orange', run: () => setTimeout(() => this.open(guy)) });
+    return items.toSpliced(at < 0 ? items.length : at, 0, { tile: true, label: 'Snack', icon: 'snack', color: 'orange', run: () => setTimeout(() => this.open(guy)) });
   },
   open(guy) {
     const tray = trayFor(this.tried[guy.name] ?? []);

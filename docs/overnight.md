@@ -65,3 +65,6 @@ animations. Later runs: only fix bugs, or what the user asks for.
 Still to try on a Mac: typing your own word, and clicks passing through around the bubbles.
 
 Added since, because the user asked: `shop`, paid for in flowers. That's a fourth thing in the menu, on your own dachi only.
+
+Added December 24, before friends try it: `settings` (switches in the app, for one person), `link` (one purse for phone and
+computer), hints on the first stars, and the menu's extras as a row of small buttons.
