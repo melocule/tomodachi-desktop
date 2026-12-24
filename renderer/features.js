@@ -9,6 +9,7 @@
 //   dressed(el)          a little picture of a dachi was made (kit.js): dress that too
 //   chatted(a, b)        two finished a chat
 //   fed(guy), won(guy)   it was given a snack; you beat it at a game
+//   planted()            on the phone page: one of your flowers came up
 //   poked(guy)           you clicked its body, and it's running off
 //   happened(what, guys) something for the news: see news.js
 //   arrived(guy, now)    it got where it was walking; true if there's something to do here
@@ -24,8 +25,9 @@ const FEATURE_TICK = 250; // ms
 const features = {
   all: new Map(),
   // self: your dachi's id on this screen. myId(): your id in the group. guys(): every dachi on screen.
+  // planted(): on the phone page, how many flowers you've grown there.
   // kept: whether to remember things. changed(): friends should hear. takeKeys(on): let the page be typed into.
-  world: { self: 'me', name: 'me', myId: () => 'me', guys: () => [], kept: false, changed() {}, takeKeys() {} },
+  world: { self: 'me', name: 'me', myId: () => 'me', guys: () => [], kept: false, changed() {}, takeKeys() {}, planted: null },
   ticked: -Infinity,
   broken: new Set(),
 

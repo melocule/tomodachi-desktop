@@ -9,6 +9,7 @@ const NEWS_PAPER = '<path d="M3.500 4.500h14v15.500h-12q-2 0-2-2z" fill="#fff"/>
 const STORIES = {
   band: ['{a}, {b} and {c} played a concert. it sold out', 'live tonight: {a}, {b} and {c}'],
   squabble: ['{a} and {b} fell out, then made up. experts are relieved'],
+  bought: ['{a} has {what} now. heads are turning', 'fashion: {a} was seen in {what}'],
   love: ['{a} tried {what} and wants it on every menu', '{a} and {what}: a love story'],
   yuck: ['{a} says no to {what}. “never again”'],
   catch: ['{a} and {b} played catch. nobody kept score', 'sports: {a} 1, {b} 1'],

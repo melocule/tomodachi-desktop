@@ -33,13 +33,14 @@ const OUTFITS = [
 const outfits = makePicks('outfits', { slots: OUTFITS, pretend: [{ hat: 'beanie' }, { specs: 'round' }, { hat: 'leaf', neck: 'scarf' }, {}] });
 features.add('outfits', {
   ...outfits,
-  // Whatever its data attributes say, drawn on: at the neck behind the head, the rest on top of it.
+  // Whatever its data attributes say, drawn on: wings behind it all, the rest on top. Other features may add things to
+  // wear to WEAR: see shop.js.
   dressed(el) {
     const wearing = JSON.stringify(Object.keys(WEAR).map((slot) => el.dataset[slot]));
     if (el.wearing === wearing) return;
     el.wearing = wearing;
     for (const old of el.querySelectorAll('.outfit')) old.remove();
-    const draw = (slot) => (Object.hasOwn(WEAR[slot], el.dataset[slot] ?? '') ? WEAR[slot][el.dataset[slot]][1] : '');
+    const draw = (slot) => (Object.hasOwn(WEAR[slot] ?? {}, el.dataset[slot] ?? '') ? WEAR[slot][el.dataset[slot]][1] : '');
     const group = (html, className) => {
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       g.setAttribute('class', className);
@@ -47,12 +48,13 @@ features.add('outfits', {
       return g;
     };
     const head = el.querySelector('.face').parentElement;
+    if (draw('wings')) el.querySelector('.pose-body').prepend(group(draw('wings'), 'outfit outfit-wings pose-torso'));
     if (draw('neck')) head.after(group(draw('neck'), 'outfit outfit-neck pose-torso'));
     if (draw('specs') || draw('hat')) head.append(group(draw('specs') + draw('hat'), 'outfit'));
   },
   dress(guy) {
     const picks = features.change('outfitsOf', outfits.of(guy), guy); // holidays.js, say
-    for (const { slot } of OUTFITS) {
+    for (const slot of Object.keys(WEAR)) {
       if (picks[slot]) guy.el.dataset[slot] = picks[slot];
       else delete guy.el.dataset[slot];
     }

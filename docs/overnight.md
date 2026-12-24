@@ -63,3 +63,5 @@ here, both ways); five minutes untouched with no errors; the outline check, run 
 animations. Later runs: only fix bugs, or what the user asks for.
 
 Still to try on a Mac: typing your own word, and clicks passing through around the bubbles.
+
+Added since, because the user asked: `shop`, paid for in flowers. That's a fourth thing in the menu, on your own dachi only.

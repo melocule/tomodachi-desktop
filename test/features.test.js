@@ -36,6 +36,7 @@ const { squabbleLines, makeUpLines, OVER } = require('../renderer/features/squab
 const { writeNews, STORIES } = require('../renderer/features/news.js');
 const { shadowRound, cupSwaps } = require('../renderer/features/games.js');
 const { bandSpots, BAND_APART } = require('../renderer/features/band.js');
+const { GOODS, buyGood, cleanWorn } = require('../renderer/features/shop.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
 const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
@@ -217,7 +218,7 @@ test('a squabble always ends in making up, and is only over what can be drawn', 
 });
 
 test('the news: at most 3 stories, no kind twice, none on a quiet day, and no gaps in them', () => {
-  const event = (what, ...who) => ({ what, who, ...(['love', 'yuck'].includes(what) && { thing: 'cake' }) });
+  const event = (what, ...who) => ({ what, who, ...(['love', 'yuck', 'bought'].includes(what) && { thing: 'cake' }) });
   assert.deepEqual(writeNews([]), []);
   assert.deepEqual(writeNews([event('dance', 'Mika')]), []);
   const everything = Object.keys(STORIES).map((what) => event(what, 'Mika', 'Juno', 'Kai'));
@@ -257,4 +258,22 @@ test('festive hats only on the day', () => {
   assert.equal(hatFor(new Date(2026, 11, 26)), null);
   assert.equal(hatFor(new Date(2027, 0, 1)), 'party');
   assert.equal(hatFor(new Date(2027, 5, 5)), null);
+});
+
+test('the shop: you pay once, with flowers you have, and wear it home', () => {
+  const start = { purse: 10, owned: [], worn: {} };
+  const once = buyGood(start, 'hat', 'halo');
+  assert.deepEqual(once, { purse: 10 - GOODS.hat.halo[1], owned: ['halo'], worn: { hat: 'halo' } });
+  assert.equal(buyGood({ ...once, purse: 99 }, 'hat', 'halo'), null);
+  assert.equal(buyGood({ ...start, purse: 5 }, 'hat', 'halo'), null);
+  assert.equal(buyGood({ ...start, purse: 1e9 }, 'hat', 'nope'), null);
+  assert.equal(buyGood({ ...start, purse: 1e9 }, 'nope', 'halo'), null);
+});
+
+test('only real goods are ever worn, whatever a friend sends', () => {
+  assert.deepEqual(cleanWorn({ hat: 'halo', wings: 'bat', shoes: 'x' }), { hat: 'halo', wings: 'bat' });
+  for (const bad of [null, 7, 'halo', { hat: 'constructor' }, { hat: { x: 1 } }, { wings: 'halo' }]) assert.deepEqual(cleanWorn(bad), {});
+  const ids = Object.values(GOODS).flatMap((goods) => Object.keys(goods));
+  const free = OUTFITS.flatMap(({ options }) => options.map(({ id }) => id));
+  assert.equal(new Set([...ids, ...free]).size, ids.length + free.length);
 });

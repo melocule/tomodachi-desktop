@@ -19,6 +19,7 @@ const FEATURES_ON = {
   games: true, // right-click, "play a game"
   band: true, // now and then, three or more play a concert
   holidays: true, // festive hats on a few days a year
+  shop: true, // the flower shop: hats, ears and wings, paid for in flowers
 };
 
 if (typeof module !== 'undefined') module.exports = { FEATURES_ON };

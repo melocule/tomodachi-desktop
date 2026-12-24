@@ -60,6 +60,7 @@ features.setUp({
   myId: () => myKeys?.me ?? 'me',
   guys: () => [...guys.values()],
   kept: !demo,
+  planted: () => flowers.grown,
   changed: () => {
     me.extras = features.news();
     guys.get('me')?.update(me);
@@ -165,6 +166,7 @@ function growFlowers() {
   if ($('room').hidden || earned(Date.now() - focusedSince) <= grownSince) return;
   grownSince++;
   flowers = grow(flowers);
+  features.tell('planted');
   tendGarden();
   drawGarden();
   shareNews();

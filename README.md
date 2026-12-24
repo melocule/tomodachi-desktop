@@ -52,6 +52,12 @@ from what your friend was doing.
 **Give one a snack** from its right-click menu. Everyone has things they love and things they can't stand; its Personality
 card remembers what you've found out. **Hats, glasses and scarves** unlock like its other traits, and friends see them.
 
+**The flower shop** sells hats, cat ears, halos, tiaras, unicorn horns and wings, for flowers. On the phone page every
+flower you plant also puts one in your purse. At a computer your dachi plants one for every 30 minutes you're there, and
+one when you win a game. Buying doesn't pick any flowers from the field. Right-click your own dachi for the shop, or tap
+the flower in the corner of the phone page. Your phone and your computer have a purse each. Friends see what yours
+wears, not what's in your purse.
+
 **And the rest:** teach yours something it always says (poke it to hear it). **Play a game** with one from its right-click
 menu: win, and your dachi's next trait is a little closer. A few times a day three or four of them play a concert (it's
 silent). Once in a long while two fall out over a rice ball, sulk, and make up; drop one by the other to help. The next
