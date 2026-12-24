@@ -78,9 +78,9 @@ function pullTo(all, me, other, now) {
   const lonely = other.npc ? 0 : Math.min(1, Math.max(0, now - since) / LONELY); // the AIs don't mind
   return curiosityOf(pair, now) * (0.35 + Math.min(1, warmthOf(pair, now) / BEST_FRIENDS)) * (1 + 2 * lonely);
 }
-function pickCompany(all, me, others, now, random = Math.random) {
+function pickCompany(all, me, others, now, random = Math.random, alone = ALONE) {
   const pulls = others.map((other) => pullTo(all, me, other, now));
-  let at = random() * pulls.reduce((sum, pull) => sum + pull, ALONE);
+  let at = random() * pulls.reduce((sum, pull) => sum + pull, alone);
   for (const [i, pull] of pulls.entries()) if ((at -= pull) < 0) return others[i];
   return null;
 }
@@ -275,7 +275,7 @@ function findCompany(guy) {
   // Those who'll still be there: at a laptop, or standing about not far away.
   const staying = others.filter((other) =>
     !other.chat && !other.errand && !other.activity.done && settled(other) && (other.mode === 'sit' || Math.abs(other.x - guy.x) < 400));
-  const chosen = pickCompany(friendships, guy.id, staying.map((other) => ({ id: other.id, npc: other.npc, guy: other })), Date.now());
+  const chosen = pickCompany(friendships, guy.id, staying.map((other) => ({ id: other.id, npc: other.npc, guy: other })), Date.now(), Math.random, ALONE * features.change('alone', 1, guy));
   if (!chosen) return null;
   const friend = chosen.guy;
   const spots = staying.map(spotOf);
@@ -296,7 +296,7 @@ const mayMeet = (a, b) => [a, b].every((guy) => !guy.npc) || [a, b].some((guy) =
 
 // Free to walk over and say hello, or be said hello to. (Only agents think, and they can spare a moment.)
 const canGreet = (guy) =>
-  canChat(guy) && guy !== held && ['walk', 'sit', 'think'].includes(guy.mode) && !['away', 'meeting', 'distracted'].includes(guy.activity.kind) &&
+  canChat(guy) && guy !== held && !guy.paused && ['walk', 'sit', 'think'].includes(guy.mode) && !['away', 'meeting', 'distracted'].includes(guy.activity.kind) &&
   !guy.el.classList.contains('editing');
 
 // Every few seconds: notice who's new, who's together, and whether it's time for a hello.

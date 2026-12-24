@@ -1,0 +1,15 @@
+// The personality features, each with its own switch. false turns one off. To remove one for good, delete
+// its files in this folder, its line here, its lines in renderer/index.html and phone/index.html, and its test.
+const FEATURES_ON = {
+  unlocks: true, // traits unlock over time; the menu above its head, and friends' votes
+  card: true, // right-click, "personality": everything it has picked so far
+  temperament: true, // zippy, shy, dreamy...
+  quirks: true, // how it stands, walks, greets, sleeps and celebrates
+  topics: true, // what it likes to talk about
+  thoughts: true, // thought bubbles when it's alone
+  smalltalk: true, // they walk up to each other and chat by themselves
+  influence: true, // it picks up topics and quirks from friends
+  pastimes: true, // dancing, reading, playing catch...
+};
+
+if (typeof module !== 'undefined') module.exports = { FEATURES_ON };

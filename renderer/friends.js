@@ -8,8 +8,11 @@ const DISTRACTED_MS = 3 * 60 * 60 * 1000;
 const ASLEEP_MS = 24 * 60 * 60 * 1000;
 
 // What friends get to know about you: this, and nothing else. Where your dachi is, who it's chatting or friends
-// with, and the AI agents are all only on your own screen.
-const newsOf = ({ name, color, custom, activity, face, typing, since }) => ({ name, color, custom, activity, face, typing, since, saysBye: true });
+// with, and the AI agents are all only on your own screen. `extras` is its personality, and your votes on
+// theirs: what the features share (features.js).
+const newsOf = ({ name, color, custom, activity, face, typing, since, extras }) =>
+  ({ name, color, custom, activity, face, typing, since, saysBye: true, ...(extras && { extras }) });
+const plainExtras = (extras) => (typeof cleanExtras === 'function' ? cleanExtras(extras) : undefined);
 
 const distracted = (friend, since) => ({ ...friend, typing: false, since, activity: { kind: 'distracted', label: 'distracted' } });
 
@@ -41,8 +44,9 @@ function mergeFriends(before, opened, now) {
     if (!friend?.activity) continue; // not locked with our group's secret: not one of us
     here.add(id);
     const { name, color, custom, activity, face, typing, phone, saysBye } = friend;
+    const extras = plainExtras(friend.extras);
     if (activity.kind === 'bye') continue;
-    const clean = { name, color, custom, activity, face, typing: typing === true, phone: phone === true, saysBye: saysBye === true };
+    const clean = { name, color, custom, activity, face, typing: typing === true, phone: phone === true, saysBye: saysBye === true, ...(extras && { extras }) };
     // They say when they started. If not (an older app, or a phone, which can't say when it was put away),
     // it's when we first heard. Their clock may be ahead of ours.
     const since = Number.isFinite(friend.since) ? Math.min(friend.since, now) : sinceWhen(before.get(id), activity, now);

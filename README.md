@@ -34,7 +34,22 @@ new. This is only on your screen, and never sent to anyone.
 them as to anyone; an agent that's thinking makes a little more time for a friend. Your friends can't see your agents,
 so they don't see any of this either.
 
+**Your dachi grows a personality.** Every so often a ⭐ shows up by its head: there's something new to choose. Click
+it and a menu opens right above it: what it's like, how it stands, walks, says hello, celebrates and sleeps, and what
+it likes to talk about (or type your own). **Friends see the star and the menu too, and can vote.** Their faces show up
+under what they voted for, and you decide. The first comes after a minute, and then they get rarer; time awake and
+chats bring them on. Your friends see the personality you gave it. Right-click any dachi and pick **Personality** to
+see everything about it, and on your own, to choose again.
+
+**They live by themselves.** With nothing to do they think (you see it in a thought bubble), dance, stretch, read, hum
+or nod off on their feet, go over to each other for a chat, dance together, share a snack or play catch. After enough
+chats your dachi may pick up a topic or a habit from a friend; its Personality card says who from, and ✕ takes it back.
+
+Each of these is a file of its own in `renderer/features/`, with a switch in [`on.js`](renderer/features/on.js).
+
 **Right-click any dachi** for the menu:
+
+- **Personality** shows what it's like.
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on
   anyone else's menu, brings it back.
@@ -94,6 +109,9 @@ refreshes them.
   AppleScript for the browser tab's URL and incognito mode (Chrome, Chrome Canary, Arc, Brave, Edge, Safari),
   Electron's `powerMonitor` for idle/locked. Only the app name, site **hostname** and when you
   started are shared, never full URLs.
+- **Personality**: what you chose for your dachi (words you typed for it included), what's on its menu now, and your
+  votes on friends' are shared with your group, locked like the rest. Who it's friends with isn't, or who it picked
+  something up from.
 - **Supabase Realtime Presence** is the "server": every friend group is one Realtime channel
   (`tomodachi:<room id>`). Each app `track()`s its own encrypted state; everyone gets the merged list on every
   change.

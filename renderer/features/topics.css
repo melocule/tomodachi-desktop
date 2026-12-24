@@ -1,0 +1,10 @@
+/* A word you typed, in a speech or thought bubble. */
+.topic-word {
+  width: auto !important;
+  height: auto !important;
+  padding: 0 3px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}

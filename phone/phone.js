@@ -54,6 +54,19 @@ const ground = $('ground');
 const guys = new Map(); // id -> Guy
 const setUpFriends = () => window.setUpFriendships({ self: 'me', kept: () => !demo });
 setUpFriends();
+// The optional features (renderer/features.js), and what they share with friends.
+features.setUp({
+  self: 'me',
+  myId: () => myKeys?.me ?? 'me',
+  guys: () => [...guys.values()],
+  kept: !demo,
+  changed: () => {
+    me.extras = features.news();
+    guys.get('me')?.update(me);
+    shareNews();
+  },
+});
+me.extras = features.news();
 let connected = false;
 
 function show(section) {
@@ -251,6 +264,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   for (const guy of guys.values()) if (guy !== walk?.guy) guy.tick(now, dt);
+  if (!$('room').hidden && !walk) features.tick(now);
   if (walk) stepAway(now);
   if (Date.now() - lastFrame > ASLEEP_MS) {
     startFocus();
@@ -278,7 +292,7 @@ function newClient() {
 // locked ahead of time, and leaving the page only has to send one.
 async function lockBoxes(keys) {
   const lock = (activity, since) =>
-    seal(keys.key, keys.me, { name: me.name, activity, since, face: '', typing: false, phone: true, flowers });
+    seal(keys.key, keys.me, { name: me.name, activity, since, face: '', typing: false, phone: true, flowers, ...(me.extras && { extras: me.extras }) });
   const [here, distracted, bye] = await Promise.all([
     lock({ kind: 'phone', label: 'focused' }, me.since),
     lock({ kind: 'distracted', label: 'distracted' }), // from when? friends go by when they hear it
@@ -615,6 +629,7 @@ function walkOff(leaving = null) {
   if (!guy) return leaveBehind();
   const now = performance.now();
   guy.chat?.end(now);
+  features.tell('leaving', guy, now);
   guy.goodbye = null;
   guy.lift = 0;
   guy.el.classList.remove('show-tag');

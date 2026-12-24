@@ -1,0 +1,60 @@
+/* The personality card (card.js). */
+.card-rows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.card-bubble p {
+  max-width: 220px;
+}
+.card-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 150px;
+  padding: 4px 10px 4px 6px;
+  border: 2.5px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+}
+button.card-row:hover {
+  background: #fff3c4;
+}
+.card-row small {
+  display: block;
+  font-weight: 400;
+}
+.card-picture {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 40px;
+}
+.card-picture > svg {
+  width: 24px;
+  height: 24px;
+}
+.card-picture .preview {
+  zoom: 0.5;
+}
+.card-picture .preview.sleep .rig {
+  left: 26px;
+  bottom: 8px;
+}
+.card-undo {
+  display: grid;
+  margin-left: auto;
+  padding: 3px;
+}
+.card-undo svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3.5;
+}

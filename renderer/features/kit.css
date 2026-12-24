@@ -1,0 +1,53 @@
+/* The bubble above a dachi that features open (kit.js), and the little dachi in it. */
+.feature-bubble {
+  position: fixed;
+  z-index: 15;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  border: 3px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  font-size: 14px;
+  line-height: 1.3;
+  pointer-events: auto;
+  animation: menu-pop 0.2s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.feature-bubble h2 {
+  margin: 0 4px 10px;
+  font-size: 15px;
+  text-align: center;
+}
+.feature-bubble p {
+  margin: 8px 4px 0;
+  font-size: 12px;
+  text-align: center;
+}
+.feature-bubble svg[viewBox='0 0 24 24'] {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.guy.has-bubble .tag {
+  opacity: 0;
+}
+.guy.preview {
+  --tag-x: 0;
+  position: relative;
+  bottom: auto;
+  flex: none;
+  width: 60px;
+  height: 78px;
+  transform: none;
+}
+.guy.preview .rig {
+  width: 60px;
+  height: 78px;
+}
+.guy.preview * {
+  pointer-events: none !important;
+}

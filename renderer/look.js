@@ -36,7 +36,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
   let closing = 0;
   let mouse = ''; // where it last was on the screen
 
-  const canEdit = () => !held && !AWAY_MODES.has(guy.mode) && !['held', 'fall', 'run', 'doze', 'rouse'].includes(guy.mode) && el.isConnected;
+  const canEdit = () => !held && !guy.paused && !AWAY_MODES.has(guy.mode) && !['held', 'fall', 'run', 'doze', 'rouse'].includes(guy.mode) && el.isConnected;
   const partAt = (target) => (target.closest?.('.face-hit') ? 'face' : target.closest?.('.body .fill') ? 'body' : null);
 
   // The dotted lines: around what the bubble is for, or else what the mouse is on.

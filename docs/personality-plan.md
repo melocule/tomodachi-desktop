@@ -17,28 +17,32 @@ content: every name, line, icon and pose here is our own.
 
 ## Features, in the order they get built
 
-| # | Feature | What you see |
-| - | ------- | ------------ |
-| 0 | `features.js` | Nothing new: the hooks and the on/off list |
-| 1 | `temperament` | Right-click a dachi → **Personality**. A few sliders (slow–quick, quiet–chatty, serious–silly, homebody–explorer) give it one of our own named types, and change how fast it walks, how often it rests, how often it seeks company |
-| 2 | `quirks` | In the same panel, pick an animation for each state: how it stands, walks, greets, sleeps and celebrates. Each has a live preview, and "goes with its personality" as the default |
-| 3 | `topics` | Now and then your dachi has a "?" bubble. Click it and pick something it likes to talk about, or type a word of your own. It then comes up in its chats. All of them can be seen and removed in the panel |
-| 4 | `thoughts` | Alone, it has thought bubbles: its topics, a friend it misses, what it's up to |
-| 5 | `smalltalk` | Idle dachi walk up to each other and chat without being dropped together. Who, how often and how it goes depends on temperament and how close they are |
-| 6 | `influence` | Friends rub off on each other: after enough chats, one picks up a friend's topic or, more rarely, a quirk. It shows who it came from, and you can undo it |
-| 7 | `pastimes` | Things to do while idle, alone (sit and look about, stretch, read, dance, doze sitting up) and in pairs (dance together, share a snack, play catch) |
+| Feature | What you see |
+| ------- | ------------ |
+| `unlocks` | A star by its head when there's something new to choose, the menu above it, and friends' votes |
+| `card` | Right-click, **Personality**: everything chosen so far, and choosing again |
+| `temperament` | Zippy, steady or lazy; chatty, warm-hearted, shy or a loner; silly, dreamy, serious or curious |
+| `quirks` | An animation each for standing, walking, saying hello, celebrating and sleeping |
+| `topics` | Up to three things it likes to talk about, or a word of your own, which come up in chats |
+| `thoughts` | Thought bubbles when it's alone |
+| `smalltalk` | They go over to each other and chat by themselves |
+| `influence` | It picks up topics and habits from friends, and you can take them back |
+| `pastimes` | Dancing, stretching, reading, humming, nodding off; in twos, dancing, snacks and catch |
+
+`features.js` holds the hooks, and `features/kit.js` what the features share: that one stays while any do.
 
 ## Decided for now (easy to change)
 
-- **Only on your screen.** You set any dachi's personality on your own screen, friends' too. Nothing about it is
-  sent: `newsOf` in `renderer/friends.js` must not change.
+- **Friends see it.** What you choose for your dachi goes to your group, encrypted like the rest, as `extras` in
+  `newsOf` (`renderer/friends.js`). Friendships, thoughts and pastimes stay on each screen.
+- **Traits unlock**, one at a time, in a menu above its head. Friends see that menu and vote; the owner picks.
 - Status always wins. A dachi at its laptop, in a meeting, asleep or waiting for you acts as it does today;
   personality shows when it's idle, in chats, and in its choice of animation.
 - Chats stay picture bubbles. A word you typed shows as text (escaped, 20 characters at most).
-- The AI agents get a temperament and quirks, but no "?" bubbles.
+- The AI agents have a personality of their own, with no menu.
 - No AI-written dialogue, no new packages, no server changes.
-- The desktop app first. On the phone page nothing changes.
-- Calm by default: at most one "?" an hour, and never more than one self-started chat or pair pastime at once.
+- The phone page has it all too, except the Personality card (there's no right-click).
+- Calm by default: never more than one self-started chat or pair pastime at once.
 
 ## How to work
 
