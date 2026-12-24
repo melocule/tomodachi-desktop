@@ -69,16 +69,6 @@
 .guy:is(.show-tag, .has-bubble, .thinking-of)[data-pastime]::after {
   display: none;
 }
-.guy[data-pastime='nod'] {
-  & :is(.pupils, .eyelid) { display: none; }
-  & .shut-eye { display: inline; }
-  & .body .pose-head { animation: fun-nod 3s ease-in infinite; }
-}
-@keyframes fun-nod {
-  0%, 100% { transform: none; }
-  70%, 88% { transform: translate(1px, 2.4px) rotate(13deg); }
-  93% { transform: rotate(-4deg); }
-}
 .pastime-prop {
   position: absolute;
   z-index: 2; /* in its hands, in front of it */

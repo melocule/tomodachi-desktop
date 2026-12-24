@@ -2,8 +2,8 @@
 //   music on          it dances and hums (music.js), and may get up from its laptop for it. Two who are both listening
 //                     may dance together.
 //   back from away    it has a good stretch.
-// Reading has a file of its own (reading.js). The rest of them (UNMATCHED) go with nothing we can see you do, so they're off.
-const UNMATCHED = false; // true brings back nodding off on its feet, sharing a snack and playing catch
+// Reading has a file of its own (reading.js), and nodding off while you're afk is in guys.js. Two together may also share a
+// snack or play catch, just for fun.
 const PASTIME_MOST = 2; // at once, on the whole screen
 const PASTIME_CHANCE = 0.3; // each time one gets somewhere
 const MUSIC_CHANCE = 0.8; // with music on
@@ -17,12 +17,11 @@ const SOLO = {
   dance: { when: 'music', ms: 9000, likes: ['silly', 'zippy'] },
   hum: { when: 'music', ms: 8000, likes: ['dreamy', 'warm'] },
   stretch: { when: 'back', ms: 5200, likes: [] },
-  nod: { when: 'unmatched', ms: 9000, likes: ['lazy', 'dreamy'] },
 };
 const PAIRS = {
   party: { when: 'music', ms: 9000, near: 50, far: 120 },
-  snack: { when: 'unmatched', ms: 9000, near: 50, far: 120 },
-  catch: { when: 'unmatched', ms: 8 * CATCH_MS, near: 120, far: 280 },
+  snack: { when: 'fun', ms: 9000, near: 50, far: 120 },
+  catch: { when: 'fun', ms: 8 * CATCH_MS, near: 120, far: 280 },
 };
 const SNACK = '<path d="M12 3.500q2 0 3.200 2l5.300 10.300q1.300 4.200-2.700 4.200H6.200q-4 0-2.700-4.200L8.800 5.500q1.200-2 3.200-2z" fill="#fff"/><path d="M8.500 13.500h7V20h-7z" fill="currentColor"/>';
 
@@ -34,13 +33,13 @@ function pickSolo(traits, when, random = Math.random) {
 }
 // What two this far apart could do together.
 const pairChoices = (apart, when) => Object.keys(PAIRS).filter((name) => PAIRS[name].when === when && apart >= PAIRS[name].near && apart <= PAIRS[name].far);
-const whenFor = (...guys) => (guys.every(listening) ? 'music' : UNMATCHED ? 'unmatched' : null);
+const whenFor = (...guys) => (guys.every(listening) ? 'music' : guys.length > 1 ? 'fun' : null);
 
 const listening = (guy) => Boolean(features.ask('listening', guy));
 
 const freeForFun = (guy) =>
   guy.mode === 'walk' && !guy.paused && !guy.chat && !guy.errand && !guy.hidden && !guy.activity.done && guy.lift === 0 &&
-  !['away', 'meeting', 'incognito', 'thinking', 'distracted'].includes(guy.activity.kind) && !guy.el.matches('.show-tag, .editing, .sad, .glee, [data-busy]'); // busy: another feature has plans for it
+  !['away', 'afk', 'meeting', 'incognito', 'thinking', 'distracted'].includes(guy.activity.kind) && !guy.el.matches('.show-tag, .editing, .sad, .glee, [data-busy]'); // busy: another feature has plans for it
 
 features.add('pastimes', {
   going: [], // { name, guys, until, props, kinds }
@@ -89,7 +88,8 @@ features.add('pastimes', {
   maybeStretch(guy, now) {
     const last = this.last.get(guy) ?? {};
     const { kind } = guy.activity;
-    const back = last.kind === 'away' && kind !== 'away' && !guy.npc ? now : last.back;
+    const there = !['away', 'afk'].includes(kind);
+    const back = ['away', 'afk'].includes(last.kind) && there && !guy.npc ? now : last.back;
     this.last.set(guy, { kind, back });
     if (!back || !freeForFun(guy) || this.going.length >= PASTIME_MOST) return;
     this.last.set(guy, { kind });

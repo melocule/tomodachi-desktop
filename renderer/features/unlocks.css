@@ -115,3 +115,7 @@
 .guy:is(.sleep, .napping, .chatting, .held, .away, .ghost, .has-bubble, .show-tag, .thinking-of) .star-hint {
   display: none;
 }
+/* It has something to tell you first (dreams.js). */
+.guy:has(.dream-told) .star-hint {
+  display: none;
+}

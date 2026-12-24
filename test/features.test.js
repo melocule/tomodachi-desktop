@@ -37,11 +37,13 @@ const { writeNews, STORIES } = require('../renderer/features/news.js');
 const { shadowRound, cupSwaps } = require('../renderer/features/games.js');
 const { bandSpots, BAND_APART } = require('../renderer/features/band.js');
 const { GOODS, buyGood, cleanWorn } = require('../renderer/features/shop.js');
-const { cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger } = require('../renderer/features/link.js');
+const { codeFor, twin, cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger } = require('../renderer/features/link.js');
 const { SETTINGS } = require('../renderer/features/settings.js');
 const { cleanSong } = require('../renderer/features/music.js');
 const { cleanBook } = require('../renderer/features/reading.js');
 const { PLAY, DREAM_PLAY, newPlay, stepPlay } = require('../renderer/features/dreamplay.js');
+const { swing, tether, pullTip } = require('../renderer/features/dangle.js');
+const { soundPids, browsersIn, songInTitle, songOf, tabScript } = require('../browser-music.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
 const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
@@ -175,8 +177,8 @@ test('pastimes suit whoever does them, and how far apart two are', () => {
   let hums = 0;
   for (let i = 0; i < 3000; i++) hums += pickSolo(['dreamy'], 'music') === 'hum';
   assert.ok(hums > 3000 / 2);
-  assert.deepEqual(pairChoices(200, 'unmatched'), ['catch']);
-  assert.ok(pairChoices(80, 'unmatched').includes('snack'));
+  assert.deepEqual(pairChoices(200, 'fun'), ['catch']);
+  assert.ok(pairChoices(80, 'fun').includes('snack'));
   assert.deepEqual(pairChoices(900, 'music'), []);
   // Dancing takes music, and with music on that's all they do.
   for (let i = 0; i < 300; i++) {
@@ -241,8 +243,8 @@ test('the news: at most 3 stories, no kind twice, none on a quiet day, and no ga
   }
   assert.equal(writeNews(everything).length, 3);
   // One chat isn't "talked 1 times".
-  for (let i = 0; i < 50; i++) assert.ok(!writeNews([event('chat', 'A', 'B'), event('nod', 'C')]).some((story) => story.includes('1 times')));
-  const often = [event('chat', 'A', 'B'), event('chat', 'C', 'D'), event('chat', 'C', 'D'), event('nod', 'E')];
+  for (let i = 0; i < 50; i++) assert.ok(!writeNews([event('chat', 'A', 'B'), event('stretch', 'C')]).some((story) => story.includes('1 times')));
+  const often = [event('chat', 'A', 'B'), event('chat', 'C', 'D'), event('chat', 'C', 'D'), event('stretch', 'E')];
   assert.match(writeNews(often, () => 0)[0], /^C and D talked 2 times/);
 });
 
@@ -366,4 +368,52 @@ test('every dream has a game: trying mostly wins it, and doing nothing never doe
     assert.ok(idles < 0.15, `${scene} by itself: ${idles}`);
     assert.ok(mashes < 0.35, `${scene} clicking all the time: ${mashes}`);
   }
+});
+
+test('a phone and a computer by the same name find each other, but not with a third around', async () => {
+  const [phone, computer] = [{ name: 'Melo', phone: true }, { name: ' melo ', phone: false }];
+  assert.ok(twin('Melo', false, [phone, { name: 'Juno', phone: false }]) && twin('Melo', true, [computer]));
+  assert.ok(!twin('Melo', false, [computer]) && !twin('Melo', true, [phone])); // two of a kind are two people
+  assert.ok(!twin('Melo', false, [phone, phone]) && !twin('Melo', false, [phone, computer]) && !twin('', false, [{ name: '', phone: true }]));
+  assert.equal(await codeFor('Melo'), await codeFor(' MELO '));
+  assert.notEqual(await codeFor('Melo'), await codeFor('Mela'));
+  assert.equal(cleanCode(await codeFor('Melo')), await codeFor('Melo'));
+});
+
+test('the ball on a hat follows it, overshoots, and comes to rest where it is sewn on', () => {
+  let s = { at: { x: 0, y: 0 }, speed: { x: 0, y: 0 } };
+  let past = 0;
+  for (let i = 0; i < 500; i++) {
+    s = swing(s.at, s.speed, { x: 10, y: 0 }, 0.008);
+    past = Math.max(past, s.at.x);
+  }
+  assert.ok(past > 11 && past < 18, `${past}`);
+  assert.ok(Math.abs(s.at.x - 10) < 0.05 && Math.abs(s.speed.x) < 0.5);
+  assert.ok(Math.abs(Math.hypot(...Object.values(tether({ x: 30, y: 40 }, 5))) - 5) < 1e-9);
+  assert.equal(pullTip('M1 2C~[4 4] [6 -6]z', { x: 2, y: 1 }), 'M1 2C5.00 4.50 8.00 -5.00z');
+});
+
+test('music in a browser: only what is playing, and only songs', async () => {
+  const pmset = `Listed by owning process:
+   pid 178(coreaudiod): [0x000f1b] 00:00:21 PreventUserIdleSystemSleep named: "com.apple.audio.BuiltInSpeakerDevice.context.preventuseridlesleep"
+\tCreated for PID: 1825.
+   pid 99(caffeinate): [0x01] 00:00:21 PreventUserIdleSystemSleep named: "caffeinate command-line tool"
+\tCreated for PID: 7.`;
+  assert.deepEqual(soundPids(pmset), ['1825']);
+  assert.deepEqual(browsersIn('/Applications/Google Chrome.app/Contents/Frameworks/x/Google Chrome Helper --type=utility'), ['Google Chrome']);
+  assert.deepEqual(browsersIn('/Applications/Slack.app/Contents/MacOS/Slack'), []);
+  const yt = 'https://music.youtube.com/watch?v=abcdefghijk&list=x';
+  assert.deepEqual(songInTitle(yt, '(2) Paper Boats | YouTube Music'), { title: 'Paper Boats', artist: '' });
+  assert.equal(songInTitle(yt, 'YouTube Music'), null);
+  assert.deepEqual(songInTitle('https://open.spotify.com/album/1', 'Paper Boats • The Moon Club'), { title: 'Paper Boats', artist: 'The Moon Club' });
+  assert.equal(songInTitle('https://open.spotify.com/', 'Spotify – Web Player'), null);
+  assert.deepEqual(songInTitle('https://soundcloud.com/a/b', 'Stream Paper Boats by The Moon Club | Listen online'), { title: 'Paper Boats', artist: 'The Moon Club' });
+  assert.equal(songInTitle('nonsense', 'x'), null);
+  const about = (info) => async () => info;
+  assert.deepEqual(await songOf([[yt, 'Paper Boats | YouTube Music']], about({ title: 'Paper Boats', author_name: 'The Moon Club - Topic' })), { title: 'Paper Boats', artist: 'The Moon Club' });
+  assert.deepEqual(await songOf([[yt, 'Paper Boats | YouTube Music']], about({ title: 'The one before', author_name: 'Someone' })), { title: 'Paper Boats', artist: '' });
+  const video = ['https://www.youtube.com/watch?v=abcdefghijk', 'Paper Boats (Official Video) - YouTube'];
+  assert.equal((await songOf([video], about({ title: 'Paper Boats (Official Video)', author_name: 'moonclub' }))).artist, 'moonclub');
+  assert.equal(await songOf([['https://www.youtube.com/watch?v=abcdefghijk', 'my morning routine - YouTube']], about({ title: 'my morning routine', author_name: 'someone' })), null);
+  assert.ok(tabScript('Google Chrome').includes('incognito') && !tabScript('Safari').includes('mode of'));
 });

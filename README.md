@@ -42,15 +42,16 @@ chats bring them on. Your friends see the personality you gave it. Right-click a
 see everything about it, and on your own, to choose again. Or point at your own dachi's body, and then at the heart on its chest.
 
 **Yours does what you do.** Open a book in Apple's Books or Kindle and it stands there reading it, with the real cover. Put
-music on in Spotify or Apple's Music and it dances and hums; two who both have music on may dance together, and three or
-more play a concert (it's silent). Point at one to see the song or the book. Come back after a while away, and it stretches.
+music on, in Spotify, Apple's Music or a browser (YouTube Music, Spotify, SoundCloud...), and it dances and hums; two who both have music on may dance together, and three or
+more play a concert (it's silent). Point at one to see the song or the book. Leave the computer on and walk off,
+and it nods off on its feet; when you come back, it stretches.
 
-**They're company for each other.** They think (you see it in a thought bubble) and go over to each other for a chat. After enough
+**They're company for each other.** They think (you see it in a thought bubble) and go over to each other for a chat, share a snack or play catch. After enough
 chats your dachi may pick up a topic or a habit from a friend; its Personality card says who from, and ✕ takes it back.
 
 **They dream.** While a friend's away, their dachi sleeps, and now and then a cloud comes up over it. Click the cloud
-to look inside, and **join the dream**: each kind has a little game of its own. Do well and wake it up, and it's delighted. Do
-badly and it isn't. Dreams are made up on your computer from what it likes and who it last chatted with there, never
+to look inside, and **join the dream**: each kind has a little game of its own. Do well and wake it up, and it's
+delighted, and closer to your dachi from then on. Do badly and it holds it against you a little. Dreams are made up on your computer from what it likes and who it last chatted with there, never
 from what your friend was doing.
 
 **Give one a snack** from its right-click menu. Everyone has things they love and things they can't stand; its Personality
@@ -59,8 +60,9 @@ card remembers what you've found out. **Hats, glasses and scarves** unlock like 
 **The flower shop** sells hats, cat ears, halos, tiaras, unicorn horns and wings, for flowers. On the phone page every
 flower you plant also puts one in your purse. At a computer your dachi plants one for every 30 minutes you're there, and
 one when you win a game. Buying doesn't pick any flowers from the field. Right-click your own dachi for the shop, or tap
-the flower in the corner of the phone page. Your phone and your computer have a purse each, until you link them:
-right-click your dachi, **Use my phone too**, and scan the QR code. That joins your group and links the two in one go. Friends see
+the flower in the corner of the phone page. Your phone and your computer share one purse if they go by the
+same name in the same group, or if you right-click your dachi, pick **Use my phone too** and scan the QR code. A name is no secret, so
+a friend determined to look in your purse could; with the QR code they can't. Friends see
 what yours wears, not what's in your purse.
 
 **And the rest:** teach yours something it always says (poke it to hear it). **Play a game** with one from its right-click
@@ -94,6 +96,8 @@ If there are no dachi on screen to right-click, a small face in the bottom-left 
 
 From the right-click menu you can:
 
+- **Set your name.** Any of the group choices opens a window with your name at the top: it's what friends see. Until you change it, it's
+  `NAME` from `.env`, or your Mac's username. On a phone, you type it when you join.
 - **Start a group.** You get an invite link, also as a QR code. It's always there under **Invite friends**.
 - **Join one.** Paste a friend's invite link, at any time; nobody else has to be around. Anyone who has the link
   can join and see what the group shares, so send it only to people you want there.
@@ -142,9 +146,10 @@ refreshes them.
   AppleScript for the browser tab's URL and incognito mode (Chrome, Chrome Canary, Arc, Brave, Edge, Safari),
   Electron's `powerMonitor` for idle/locked. Only the app name, site **hostname** and when you
   started are shared, never full URLs.
-- **Music and books**: the title and artist of what's playing in Spotify or Music, and the title, author and a small picture of the
+- **Music and books**: the title and artist of what's playing in Spotify, Music or a music site in your browser, and the title, author and a small picture of the
   cover of the book that's open in Books or Kindle, are shared with your group. On reading websites it's only that you're reading
-  (and the cover, on Kindle's). A cover comes from the book itself or from Apple's or Amazon's website. Switch either off under **Features**
+  (and the cover, on Kindle's). A cover comes from the book itself or from Apple's or Amazon's website. To find music in a browser, it asks macOS what's making sound, then the browser for its
+  tabs on music sites, never incognito ones (Safari doesn't say which are private). For YouTube, it asks YouTube who the video's by. Switch either off under **Features**
   and it isn't even looked at.
 - **Personality**: what you chose for your dachi (words you typed for it, and what it wears, included), what's on its menu now, and your
   votes on friends' are shared with your group, locked like the rest. Who it's friends with isn't, or who it picked

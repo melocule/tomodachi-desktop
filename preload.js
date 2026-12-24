@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld('tomodachi', {
   onGroup: (cb) => ipcRenderer.on('group', (_e, group) => cb(group)),
   openGroup: (action) => ipcRenderer.send('open-group', action), // 'start', 'join', 'invite', 'leave' or 'phone:<code>' (features/link.js)
   onGroupAction: (cb) => ipcRenderer.on('group-action', (_e, action) => cb(action)),
+  setName: (name) => ipcRenderer.invoke('set-name', name), // what friends see; resolves to what it is now
+  onName: (cb) => ipcRenderer.on('name', (_e, name) => cb(name)),
   fitGroup: (height) => ipcRenderer.send('fit-group', height),
   createGroup: () => ipcRenderer.invoke('create-group'),
   leaveGroup: () => ipcRenderer.invoke('leave-group'),

@@ -1,20 +1,21 @@
 // Glue: your own activity (from Electron) + your friends' (from Supabase Presence) → chibis.
 const params = new URLSearchParams(location.search);
+const KEPT = params.get('name') || 'me'; // what's kept on this computer is kept under this, whatever friends call you
 const me = {
   // Keyed by name so a restart replaces your old entry instead of leaving a ghost for ~30s.
-  id: params.get('name') || 'me',
-  name: params.get('name') || 'me',
+  id: KEPT,
+  name: params.get('shown') || KEPT, // what friends see: set in the group window
   color: params.get('color') || '#e8442e',
   activity: { kind: 'idle' },
   typing: false, // pressing keys right now (or within the last second)
 };
 // Saved per name, so a second test copy on the same laptop keeps its own face.
-const FACE_KEY = `face:${me.name}`;
+const FACE_KEY = `face:${KEPT}`;
 me.face = localStorage.getItem(FACE_KEY) || '';
 // The body color you picked; until you do, COLOR from .env or one that goes with your name.
-const COLOR_KEY = `color:${me.name}`;
-const LAST_MIXED_KEY = `mixed:${me.name}`; // the last one you mixed yourself, kept while you wear another
-Object.assign(me, pickedColor(parseHex(localStorage.getItem(COLOR_KEY)) || bodyColor(me.name, me.color)));
+const COLOR_KEY = `color:${KEPT}`;
+const LAST_MIXED_KEY = `mixed:${KEPT}`; // the last one you mixed yourself, kept while you wear another
+Object.assign(me, pickedColor(parseHex(localStorage.getItem(COLOR_KEY)) || bodyColor(KEPT, me.color)));
 let group = null; // { room, me } once you're in one: its channel, and your id there
 const supabaseUrl = params.get('supabaseUrl');
 const supabaseKey = params.get('supabaseKey');
@@ -27,7 +28,7 @@ const corner = document.getElementById('corner');
 const ALL_HIDDEN_KEY = 'hidden:all';
 let allHidden = Boolean(localStorage.getItem(ALL_HIDDEN_KEY));
 // Hiding your own dachi only takes it off your screen; friends still see you. Remembered per name.
-const HIDDEN_KEY = `hidden:${me.name}`;
+const HIDDEN_KEY = `hidden:${KEPT}`;
 let meHidden = Boolean(localStorage.getItem(HIDDEN_KEY));
 let peeking = false; // hidden dachi are looking over the bottom edge, because your mouse is there
 const myColor = () => bodyColor(me.name, me.color, me.custom);
@@ -36,7 +37,7 @@ setUpFriendships({ self: me.id, kept: () => !demo });
 // The optional features (features.js), and what they share with friends.
 features.setUp({
   self: me.id,
-  name: me.name,
+  name: KEPT,
   myId: () => group?.me ?? me.id,
   guys: () => [...guys.values()].filter((guy) => !guy.hidden),
   kept: !demo,
@@ -126,6 +127,11 @@ window.tomodachi?.onEdge((near) => {
   render();
 });
 document.addEventListener('peek-click', showMe);
+window.tomodachi?.onName?.((name) => {
+  me.name = name;
+  publish();
+  render();
+});
 
 // ---------- the right-click menu ----------
 function menuItems(mine) {
@@ -435,6 +441,7 @@ const SCRIPT = [
   { kind: 'app', app: 'Visual Studio Code', label: 'using Visual Studio Code' },
   { kind: 'web', app: 'Chrome', host: 'supabase.com', label: 'on supabase.com' },
   { kind: 'app', app: 'Spotify', label: 'using Spotify' },
+  { kind: 'afk', label: 'afk' },
   { kind: 'away' },
   { kind: 'idle' },
   { kind: 'web', app: 'Chrome', host: 'tiktok.com', label: 'on tiktok.com' },

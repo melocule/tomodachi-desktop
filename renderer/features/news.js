@@ -20,7 +20,6 @@ const STORIES = {
   nightmare: ['{a} had a bad dream about socks. {a} is fine'],
   dance: ['{a} was seen dancing alone. witnesses clapped'],
   read: ['{a} read a whole page. a review is expected'],
-  nod: ['{a} fell asleep standing up, and denies it'],
   hum: ['{a} has had the same song in its head all day'],
   stretch: ['{a} stretched. {a} feels great'],
 };

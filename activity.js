@@ -8,6 +8,7 @@ const path = require('node:path');
 const { powerMonitor } = require('electron');
 const calendar = require('./calendar');
 const { isReader } = require('./books');
+const { browserSong } = require('./browser-music');
 
 const CHROMIUM = [
   'Google Chrome',
@@ -144,7 +145,7 @@ function hostOf(url) {
 
 async function detect() {
   const app = await frontApp();
-  if (powerMonitor.getSystemIdleTime() > (isReader(app) ? READING_AWAY_AFTER_SECONDS : AWAY_AFTER_SECONDS)) return { kind: 'away' };
+  if (powerMonitor.getSystemIdleTime() > (isReader(app) ? READING_AWAY_AFTER_SECONDS : AWAY_AFTER_SECONDS)) return { kind: 'afk', label: 'afk' }; // the computer's still on: main.js knows when it isn't
 
   const meeting = calendar.currentMeeting();
 
@@ -210,7 +211,8 @@ function watchTyping(onChange) {
   };
 }
 
-// The song that's playing, as { title, artist }, or null. Only asks Spotify and Apple's Music, and only while they're open (asking
+// The song that's playing, as { title, artist }, or null: in Spotify or Apple's Music, or else in a browser (browser-music.js).
+// Only asks the two while they're open (asking
 // would open them). The first time for each, macOS asks "allow Tomodachi to control <app>?".
 const PLAYERS = ['Spotify', 'Music'];
 async function nowPlaying() {
@@ -220,7 +222,7 @@ async function nowPlaying() {
     const [title, artist = ''] = (await run('osascript', ['-e', script])).split(/\r?\n/);
     if (title) return { title, artist };
   }
-  return null;
+  return browserSong();
 }
 
 module.exports = { nowPlaying, download, browserTab, detect, frontApp, appIcon, siteIcon, isRunning, watchTyping };

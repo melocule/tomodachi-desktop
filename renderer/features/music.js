@@ -1,4 +1,4 @@
-// What you're listening to in Spotify or Apple's Music. Friends see it when they point at your dachi, and that's when it
+// What you're listening to: in Spotify or Apple's Music, or on a music site in your browser (browser-music.js). Friends see it when they point at your dachi, and that's when it
 // dances (pastimes.js). Turn this off and nothing's asked of either app, and nothing's shared.
 //
 // The phone page can't know what a phone is playing, so it only comes from a computer.

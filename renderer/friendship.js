@@ -12,6 +12,8 @@ const BEST_FRIENDS = 6;
 const COOLING = 28 * DAY; // half of the warmth is gone after this long, but friends stay friends
 const CHAT_WARMTH = 1; // for the first chat you start between them in a day; the next is worth half, then a third...
 const HELLO_WARMTH = 0.1; // one they started themselves
+const DREAM_WARMTH = 1.5; // you were in its dream, and it was a good one
+const DREAM_CHILL = 0.75; // or a bad one
 const WORK_WARMTH = 0.02; // per minute side by side
 const WORK_WARMTH_MOST = 0.3; // a day
 const CURIOUS_AGAIN = 3 * HOUR;
@@ -44,8 +46,8 @@ const curiosityOf = (pair, now) => (pair?.seen ? Math.min(1, Math.max(0, now - p
 function warm(all, a, b, amount, now) {
   const pair = (all.pairs[keyOf(a, b)] ??= { warmth: 0, at: now });
   const day = new Date(now).toDateString();
-  if (pair.day !== day) Object.assign(pair, { day, chats: 0, worked: 0 });
-  pair.warmth = warmthOf(pair, now) + amount(pair);
+  if (pair.day !== day) Object.assign(pair, { day, chats: 0, worked: 0, dreams: 0 });
+  pair.warmth = Math.max(0, warmthOf(pair, now) + amount(pair));
   pair.at = now;
   if (pair.warmth >= FRIENDS) pair.friends = true;
 }
@@ -60,6 +62,15 @@ function chatted(all, a, b, now, { hello = false } = {}) {
   warm(all, a, b, (pair) => (hello ? HELLO_WARMTH : CHAT_WARMTH / ++pair.chats), now);
   sawEachOther(all, a, b, now);
   all.met[keyOf(a, b)] = true; // you introduced them, or they did
+}
+
+// `a` was in a dream of `b`'s, and it was a lovely one, or a horrible one. As with chats, the first in a day counts most.
+// It can't undo a friendship, only take the shine off it.
+function dreamtOf(all, a, b, good, now) {
+  warm(all, a, b, (pair) => {
+    pair.dreams = (pair.dreams ?? 0) + 1;
+    return (good ? DREAM_WARMTH : -DREAM_CHILL) / pair.dreams;
+  }, now);
 }
 
 function workedTogether(all, a, b, minutes, now) {
@@ -248,6 +259,10 @@ function becameOne(from, to) {
   mergePerson(friendships, from, to);
   saveFriendships();
 }
+function noteDream(a, b, good) {
+  dreamtOf(friendships, a.id, b.id, good, Date.now());
+  saveFriendships();
+}
 const levelBetween = (a, b) => bondLevel(warmthOf(friendships.pairs[keyOf(a.id, b.id)], Date.now()));
 function noteChat(a, b, hello) {
   chatted(friendships, a.id, b.id, Date.now(), { hello });
@@ -320,7 +335,7 @@ const mayMeet = (a, b) => [a, b].every((guy) => !guy.npc) || [a, b].some((guy) =
 
 // Free to walk over and say hello, or be said hello to. (Only agents think, and they can spare a moment.)
 const canGreet = (guy) =>
-  canChat(guy) && guy !== held && !guy.paused && ['walk', 'sit', 'think'].includes(guy.mode) && !['away', 'meeting', 'distracted'].includes(guy.activity.kind) &&
+  canChat(guy) && guy !== held && !guy.paused && ['walk', 'sit', 'think'].includes(guy.mode) && !['away', 'afk', 'meeting', 'distracted'].includes(guy.activity.kind) &&
   !guy.el.classList.contains('editing');
 
 // Every few seconds: notice who's new, who's together, and whether it's time for a hello.
@@ -363,7 +378,7 @@ function tendFriendships(tick) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { mergePerson,
+  module.exports = { dreamtOf, mergePerson,
     newFriendships, keyOf, warmthOf, bondLevel, curiosityOf, chatted, workedTogether, sawEachOther, pullTo, pickCompany,
     arrive, joined, haveMet, nextHello, mayMeet, spanOf, seatBeside, clearSeat, groupsOf, HOUR, DAY,
   };

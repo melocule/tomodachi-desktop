@@ -627,6 +627,7 @@ class Guy {
     this.writeTag();
     if (changed || recolored) this.el.querySelector('.screen').innerHTML = screenFor(activity, color); // a meeting shows you too
     if (changed) {
+      this.el.classList.toggle('nodding', activity.kind === 'afk');
       this.el.classList.toggle('incognito', activity.kind === 'incognito');
       this.syncJump();
       this.el.classList.toggle('clickable', Boolean(activity.done || activity.nap));
@@ -848,6 +849,13 @@ class Guy {
       } else if (kind === 'thinking') {
         this.setMode('think'); // stands still, hand on its cheek
         this.nextDecision = now + 5000;
+      } else if (kind === 'afk') {
+        // Nobody's there, but the computer's still on: it stands where it is and nods off (.nodding in style.css).
+        if (this.mode !== 'walk') this.setMode('walk');
+        this.el.classList.remove('walk');
+        this.target = this.x;
+        this.targetDepth = this.depth;
+        this.nextDecision = now + 5000;
       } else if (kind === 'distracted') {
         this.setMode('distracted'); // stands still, looking at its phone
         this.nextDecision = now + 5000;
@@ -944,7 +952,7 @@ class Guy {
       document.documentElement.classList.remove('dragging');
       captureMouse(false);
     }
-    this.el.classList.remove('walk', 'run', 'sit', 'sleep', 'think', 'jump', 'held', 'carrying', 'clickable', 'incognito', 'sad');
+    this.el.classList.remove('walk', 'run', 'sit', 'sleep', 'think', 'jump', 'held', 'carrying', 'clickable', 'incognito', 'nodding', 'sad');
     this.el.classList.add('ghost');
     // Colors are set on the element itself, so the ghost's pale ones have to be too.
     this.el.style.setProperty('--c', '#f4f6ff');

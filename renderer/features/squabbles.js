@@ -41,7 +41,7 @@ features.add('squabbles', {
       return makeUpLines(this.now.thing);
     }
     this.last ??= now - SQUABBLE_GAP / 2; // not the first thing you see
-    const idle = [a, b].every((guy) => !guy.npc && !['meeting', 'incognito', 'distracted', 'away'].includes(guy.activity.kind));
+    const idle = [a, b].every((guy) => !guy.npc && !['meeting', 'incognito', 'distracted', 'away', 'afk'].includes(guy.activity.kind));
     if (this.now || !a.chat?.casual || !idle || now - this.last < SQUABBLE_GAP || Math.random() >= SQUABBLE_CHANCE) return lines;
     this.last = now;
     this.now = { pair: [a, b], thing: OVER[Math.floor(Math.random() * OVER.length)], stage: 'row', since: now };

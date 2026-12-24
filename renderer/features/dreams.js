@@ -216,7 +216,7 @@ features.add('dreams', {
     bubble.stay();
     const { el } = bubble;
     el.firstChild.classList.add(won ? 'won' : 'lost');
-    el.querySelector('p').textContent = won ? `best dream ever! wake ${guy.name} up to hear about it` : `it’s turning into a bad dream. ${s.got} of ${PLAY.goal}`;
+    el.querySelector('p').textContent = won ? `best dream ever! wake ${guy.name} up to hear about it` : `it’s turning into a bad dream. ${s.got} of ${PLAY.goal}. ${guy.name} may hold it against you`;
     const buttons = document.createElement('div');
     buttons.className = 'dream-buttons';
     const button = (text, color, run) => {
@@ -246,11 +246,15 @@ features.add('dreams', {
     this.settle(); // one at a time
     guy.holds.add('dreams');
     guy.setMode('rouse');
-    this.woken = { guy, won, thing: this.thing(dream), until: null, el: null };
+    // You were in its dream, so it thinks of you when it wakes, and how you did changes how close it is to your dachi.
+    const me = features.me();
+    const you = me && me !== guy ? me : null;
+    if (you) noteDream(you, guy, won);
+    this.woken = { guy, won, you, thing: this.thing(dream), until: null, el: null };
     features.tell('happened', won ? 'dream' : 'nightmare', [guy]);
   },
   react(now) {
-    const { guy, won, thing, until } = this.woken;
+    const { guy, won, you, thing, until } = this.woken;
     if (until === null) {
       if (guy.mode === 'rouse') return;
       if (guy.mode !== 'walk' || !guy.el.isConnected) return this.settle();
@@ -259,6 +263,12 @@ features.add('dreams', {
       const el = document.createElement('div');
       el.className = 'say dream-told';
       el.innerHTML = won ? `${thing}${chatPicture('heart')}` : `${svgIcon(DREAM_BAD.sky)}${chatPicture('tired')}`;
+      if (you) {
+        const head = headSvg();
+        head.style.setProperty('--c', you.color);
+        el.prepend(head);
+        guy.el.classList.toggle('left', you.x < guy.x); // and looks at you
+      }
       guy.el.append(el);
       this.woken.el = el;
     } else if (now >= until || guy.mode !== 'walk' || guy.hidden || !guy.el.isConnected) this.settle();
