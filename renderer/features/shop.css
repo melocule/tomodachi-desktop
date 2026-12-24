@@ -1,0 +1,118 @@
+/* The flower shop (shop.js). */
+.shop-flower {
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+.shop-bubble h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.shop-purse {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 9px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+.shop-goods {
+  display: grid;
+  grid-template-columns: repeat(5, 74px);
+  gap: 7px;
+  max-height: min(400px, 58vh);
+  padding: 2px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.shop-goods button {
+  display: grid;
+  justify-items: center;
+  padding: 17px 0 4px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 12px;
+  overflow: hidden;
+}
+.shop-goods button:hover { background: #fff3c4; }
+.shop-goods button.owned { background: #e9f8df; }
+.shop-goods button[aria-pressed='true'] { background: var(--green); }
+.shop-goods button.dear > * { opacity: 0.45; }
+.shop-goods button > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+}
+.shop-goods .preview { zoom: 0.86; }
+.shop-sprout {
+  position: absolute;
+  width: 20px;
+  height: 34px;
+  margin-left: -10px;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: shop-sprout 7s ease-in-out forwards;
+}
+.shop-sprout svg {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+}
+.shop-sprout i {
+  position: absolute;
+  left: 8px;
+  bottom: 0;
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: #5fb06a;
+  outline: 1.5px solid var(--line, #363333);
+}
+@keyframes shop-sprout {
+  0% { scale: 0; }
+  8% { scale: 1.15; }
+  12%, 84% { scale: 1; translate: 0 0; rotate: 0deg; }
+  40% { rotate: 6deg; }
+  62% { rotate: -5deg; }
+  92% { translate: -22px -26px; scale: 0.7; }
+  100% { translate: -34px -20px; scale: 0; }
+}
+/* On the phone page, across from the exit button. */
+#shop-button {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: calc(env(safe-area-inset-left) + 12px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  margin: 0;
+  padding: 5px 13px 6px 9px;
+  background: var(--paper);
+  font-size: 16px;
+}
+#shop-button svg { width: 20px; height: 20px; }
+@media (max-width: 460px) {
+  .shop-goods { grid-template-columns: repeat(4, 74px); }
+}
+/* Small buttons that other features put at the bottom. */
+.shop-footer {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.shop-footer button {
+  width: auto;
+  margin: 8px 0 0;
+  padding: 4px 14px;
+  background: #fff;
+  font-size: 12px;
+}

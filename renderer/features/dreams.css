@@ -1,0 +1,188 @@
+/* The cloud over a sleeper (dreams.js), clear of its snore bubble. */
+.dream-cloud {
+  position: absolute;
+  z-index: 2;
+  left: -14px;
+  bottom: 60px;
+  display: grid;
+  padding: 5px 9px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #e9e2ff;
+  box-shadow: none;
+  pointer-events: auto;
+  animation: say-pop 0.4s ease-out, dream-float 3.4s 0.4s ease-in-out infinite;
+}
+.guy.left .dream-cloud {
+  left: 46px;
+}
+.dream-cloud::before,
+.dream-cloud::after {
+  content: '';
+  position: absolute;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: inherit;
+}
+.dream-cloud::before {
+  left: 4px;
+  bottom: -9px;
+  width: 5px;
+  height: 5px;
+}
+.dream-cloud::after {
+  left: -2px;
+  bottom: -15px;
+  width: 2px;
+  height: 2px;
+}
+.dream-cloud svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.guy:not(.sleep) .dream-cloud,
+.guy.has-bubble .dream-cloud {
+  display: none;
+}
+/* Pointing at the cloud isn't asking who it is. */
+.guy:has(.dream-cloud:hover) .tag {
+  opacity: 0;
+}
+@keyframes dream-float {
+  50% { translate: 0 -3px; }
+}
+
+/* Looking inside: a small stage. */
+.dream {
+  position: relative;
+  width: 280px;
+  height: 150px;
+  overflow: hidden;
+  border: 2.5px solid var(--line);
+  border-radius: 16px;
+}
+.dream-thing {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+}
+.dream-thing svg {
+  width: 100%;
+  height: 100%;
+}
+.dream-actor.guy.preview {
+  position: absolute;
+  left: calc(110px + var(--i) * -62px);
+  bottom: 8px;
+}
+.dream-sky {
+  background: radial-gradient(circle at 20% 90%, #fff 0 34px, transparent 35px), radial-gradient(circle at 34% 98%, #fff 0 30px, transparent 31px), radial-gradient(circle at 80% 96%, #fff 0 40px, transparent 41px), #a9d8ff;
+}
+.dream-sky .dream-thing {
+  left: calc(var(--i) * 46px);
+  top: 10px;
+  animation: dream-past 5s calc(var(--i) * -1.3s) linear infinite;
+}
+.dream-sky .dream-thing:nth-child(3n) { top: 54px; }
+.dream-sky .dream-thing:nth-child(3n + 1) { top: 96px; }
+@keyframes dream-past {
+  from { transform: translateX(300px); }
+  to { transform: translateX(-340px); }
+}
+.dream-sky .dream-actor.guy.preview {
+  rotate: 62deg;
+  bottom: 48px;
+  left: calc(150px + var(--i) * -84px);
+  animation: dream-fly 2.6s calc(var(--i) * -0.9s) ease-in-out infinite;
+}
+@keyframes dream-fly {
+  50% { translate: 10px -22px; }
+}
+.dream-rain {
+  background: linear-gradient(#c9ccff 78%, #b6e3c4 78%);
+}
+.dream-rain .dream-thing {
+  left: calc(6px + var(--i) * 39px);
+  top: -34px;
+  animation: dream-fall 2.4s calc(var(--i) * -0.77s) linear infinite;
+}
+@keyframes dream-fall {
+  to { transform: translateY(200px) rotate(200deg); }
+}
+.dream-rain .dream-actor.guy.preview {
+  animation: dream-hop 0.8s calc(var(--i) * -0.4s) ease-out infinite;
+}
+@keyframes dream-hop {
+  45% { translate: 0 -14px; }
+}
+.dream-parade {
+  background: linear-gradient(#fff3b8 74%, #f6c7a7 74%);
+}
+.dream-parade .dream-thing {
+  left: calc(10px + var(--i) * 40px);
+  top: 10px;
+  animation: dream-wave 1.2s calc(var(--i) * -0.2s) ease-in-out infinite;
+}
+@keyframes dream-wave {
+  50% { transform: translateY(12px) rotate(12deg); }
+}
+.dream-parade .dream-actor.guy.preview {
+  left: calc(140px + var(--i) * -62px);
+  animation: dream-march 6s linear infinite;
+}
+@keyframes dream-march {
+  from { translate: -190px 0; }
+  to { translate: 190px 0; }
+}
+.dream-sea {
+  background: linear-gradient(#8fd3ff, #5aa9e6);
+}
+.dream-sea .dream-thing {
+  left: calc(10px + var(--i) * 38px);
+  bottom: -34px;
+  animation: dream-rise 4.6s calc(var(--i) * -1.1s) linear infinite;
+}
+@keyframes dream-rise {
+  50% { transform: translate(8px, -100px); }
+  to { transform: translate(0, -200px); }
+}
+.dream-sea .dream-actor.guy.preview {
+  bottom: 26px;
+  animation: dream-swim 3.6s calc(var(--i) * -1.4s) ease-in-out infinite;
+}
+@keyframes dream-swim {
+  0%, 100% { translate: -8px 6px; rotate: -10deg; }
+  50% { translate: 12px -12px; rotate: 10deg; }
+}
+.dream-moon {
+  background: radial-gradient(circle at 12% 20%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 78% 14%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 60% 34%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 34% 40%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 92% 46%, #fff 0 1.5px, transparent 2px), #4b4470;
+}
+.dream-ground {
+  position: absolute;
+  left: -20px;
+  right: -20px;
+  bottom: -150px;
+  height: 180px;
+  border: 2.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--yellow);
+}
+.dream-moon .dream-thing {
+  left: calc(20px + var(--i) * 100px);
+  top: calc(12px + var(--i) * 10px);
+  color: var(--line);
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);
+  animation: dream-wave 4s calc(var(--i) * -1.3s) ease-in-out infinite;
+}
+.dream-moon .dream-actor.guy.preview {
+  left: calc(142px + var(--i) * -62px);
+  bottom: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dream * { animation-play-state: paused !important; }
+}

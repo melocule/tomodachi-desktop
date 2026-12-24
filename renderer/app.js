@@ -33,6 +33,21 @@ let peeking = false; // hidden dachi are looking over the bottom edge, because y
 const myColor = () => bodyColor(me.name, me.color, me.custom);
 const guys = new Map(); // id -> Guy
 setUpFriendships({ self: me.id, kept: () => !demo });
+// The optional features (features.js), and what they share with friends.
+features.setUp({
+  self: me.id,
+  name: me.name,
+  myId: () => group?.me ?? me.id,
+  guys: () => [...guys.values()].filter((guy) => !guy.hidden),
+  kept: !demo,
+  changed: () => {
+    me.extras = features.news();
+    publish();
+    render();
+  },
+  takeKeys: (on) => window.tomodachi?.takeKeys(on),
+});
+me.extras = features.news();
 let friends = new Map(); // id -> { name, color, activity }
 const bots = new Map();
 const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
@@ -138,7 +153,7 @@ function menuItems(mine) {
 }
 document.addEventListener('dachi-menu', ({ detail: { id, x, y } }) => {
   const color = getComputedStyle(guys.get(id).el).getPropertyValue('--c');
-  openMenu({ x, y, color, items: menuItems(id === me.id) });
+  openMenu({ x, y, color, items: features.change('menu', menuItems(id === me.id), guys.get(id)) });
 });
 
 // With no dachi on screen there's nothing to right-click, so a small button in the corner stands in.
@@ -437,6 +452,13 @@ if (demo) {
   // Friends on the phone page: one who's there, and one who has left it.
   bots.set('bot-Kai', { name: 'Kai', activity: { kind: 'phone', label: 'focused' }, since: Date.now() - 12 * 60_000 });
   bots.set('bot-Nori', { name: 'Nori', activity: { kind: 'distracted', label: 'distracted' }, since: Date.now() - 8 * 60_000 });
+  // They have personalities too, if those features are on.
+  const pretendExtras = () => {
+    [...bots.values()].filter((bot) => !bot.npc).forEach((bot, i) => (bot.extras = features.pretend(bot.extras, i)));
+    render();
+  };
+  pretendExtras();
+  setInterval(pretendExtras, 4000);
   // Pretend typing: bursts of a few seconds, with pauses in between.
   const fakeTyping = (person) => {
     const flip = () => {
@@ -503,6 +525,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   for (const guy of guys.values()) guy.tick(now, dt);
+  features.tick(now);
   requestAnimationFrame(frame);
 }
 render();

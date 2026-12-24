@@ -1,0 +1,31 @@
+/* A thought: like something said (.say), but a cloud with little puffs instead of a point. */
+.say.thought {
+  bottom: 86px;
+  border-radius: 999px;
+  padding: 5px 10px;
+  animation: say-pop 0.3s ease-out;
+}
+.say.thought::before,
+.say.thought::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  transform: none;
+}
+.say.thought::before {
+  bottom: -9px;
+  width: 5px;
+  height: 5px;
+}
+.say.thought::after {
+  bottom: -15px;
+  left: calc(50% - 5px);
+  width: 2px;
+  height: 2px;
+}
+.guy.thinking-of .tag {
+  opacity: 0;
+}

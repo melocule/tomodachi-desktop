@@ -1,0 +1,91 @@
+/* Quick games (games.js). */
+.game-bubble {
+  width: 250px;
+  text-align: center;
+}
+.game-bubble > button {
+  margin-top: 8px;
+  padding: 4px 18px;
+}
+.game-stage {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: 150px;
+}
+.game-shadow svg {
+  width: 62px;
+  height: 62px;
+  filter: brightness(0) opacity(0.8);
+  transition: filter 0.3s;
+}
+.game-shadow.shown svg {
+  filter: none;
+}
+.game-choices {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.game-choices button {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  padding: 0;
+  border-radius: 16px;
+  background: #fff;
+}
+.game-choices button:hover { background: #fff3c4; }
+.game-choices button.right { background: var(--green); }
+.game-choices button.wrong { background: var(--red); }
+.game-choices svg {
+  width: 32px;
+  height: 32px;
+}
+.game-cups {
+  position: relative;
+  width: 210px;
+  height: 100px;
+}
+.game-cup {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 60px;
+  height: 66px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  translate: calc(var(--spot) * 75px) 0;
+  transition: translate var(--speed) ease-in-out;
+}
+.game-cup:disabled {
+  opacity: 1;
+}
+.game-cup .cup {
+  position: absolute;
+  inset: 0;
+  width: 60px;
+  height: 66px;
+  transition: translate 0.35s ease-out;
+}
+.game-cup.up .cup {
+  translate: 0 -30px;
+}
+.game-cup > span {
+  position: absolute;
+  left: 15px;
+  bottom: 2px;
+}
+.game-cup > span svg {
+  width: 30px;
+  height: 30px;
+}
+.game-cup > span {
+  visibility: hidden; /* no peeking through a cup on the move */
+}
+.game-cup.up > span {
+  visibility: visible;
+}

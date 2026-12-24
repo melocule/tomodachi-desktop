@@ -1,0 +1,196 @@
+/* How each one does things (quirks.js). Mostly these move the whole drawing, or a part about its own joint,
+   so the outline stays in one piece. svg.body turns about its feet. */
+.guy:is([data-stand], [data-walk], [data-greet], [data-joy], [data-sleep]) svg.body {
+  transform-origin: 50% 94%;
+}
+.guy:is([data-stand], [data-greet], [data-joy]) .body :is(.pose-head, .pose-arm, .pose-arm-back) {
+  transform-box: view-box;
+}
+.guy:is([data-stand], [data-greet], [data-joy]) .body .pose-head { transform-origin: 25px 39px; }
+.guy:is([data-stand], [data-greet], [data-joy]) .body .pose-arm { transform-origin: 32.51px 43.01px; }
+.guy:is([data-stand], [data-greet], [data-joy]) .body .pose-arm-back { transform-origin: 19.22px 43.67px; }
+
+/* ---------- standing: only when it's doing nothing else ---------- */
+.guy[data-stand='sway']:not(.walk, .sit, .sleep, .napping, .think, .distracted, .jump, .held, .wave, .sad, .glee, .away, .ghost, [data-pastime]) svg.body {
+  animation: quirk-sway 3.2s ease-in-out infinite;
+}
+@keyframes quirk-sway {
+  0%, 100% { rotate: -4deg; }
+  50% { rotate: 4deg; }
+}
+.guy[data-stand='bounce']:not(.walk, .sit, .sleep, .napping, .think, .distracted, .jump, .held, .wave, .sad, .glee, .away, .ghost, [data-pastime]) svg.body {
+  animation: quirk-bounce 2.2s ease-in-out infinite;
+}
+@keyframes quirk-bounce {
+  0%, 12%, 24%, 36%, 100% { translate: 0 0; }
+  6%, 18%, 30% { translate: 0 -3.5px; }
+}
+.guy[data-stand='slouch']:not(.walk, .sit, .sleep, .napping, .think, .distracted, .jump, .held, .wave, .sad, .glee, .away, .ghost, [data-pastime]) .body {
+  & .pose-head { transform: translate(1px, 2.2px) rotate(9deg); }
+  & .pose-arm { transform: rotate(56deg); }
+  & .pose-arm-back { transform: rotate(-54deg); }
+}
+.guy[data-stand='proud']:not(.walk, .sit, .sleep, .napping, .think, .distracted, .jump, .held, .wave, .sad, .glee, .away, .ghost, [data-pastime]) .body {
+  rotate: -4deg;
+  & .pose-head { transform: rotate(-7deg); }
+  & .pose-arm { transform: rotate(34deg); }
+  & .pose-arm-back { transform: rotate(-34deg); }
+}
+.guy[data-stand='look']:not(.walk, .sit, .sleep, .napping, .think, .distracted, .jump, .held, .wave, .sad, .glee, .away, .ghost, [data-pastime]) .body .face {
+  animation: quirk-look 5s ease-in-out infinite;
+}
+@keyframes quirk-look {
+  0%, 20%, 100% { transform: translateX(1px); }
+  30%, 50% { transform: translateX(-6px); }
+  60%, 80% { transform: translate(3px, -2px); }
+}
+
+/* ---------- walking: on top of the usual bob ---------- */
+.guy.walk[data-walk]:not(.run) svg.body {
+  animation: bob calc(var(--stride) / 2) ease-in-out infinite alternate, var(--quirk-walk, none) calc(var(--stride) * var(--quirk-beat, 1)) ease-in-out infinite;
+}
+.guy[data-walk='waddle'] { --quirk-walk: quirk-waddle; }
+@keyframes quirk-waddle {
+  0%, 100% { rotate: -7deg; }
+  50% { rotate: 7deg; }
+}
+.guy[data-walk='skip'] { --quirk-walk: quirk-skip; }
+@keyframes quirk-skip {
+  0%, 100% { translate: 0 0; }
+  45% { translate: 0 -9px; }
+}
+.guy.walk[data-walk='march']:not(.run) {
+  --arm-swing: 26deg;
+  --reach: 1.8px;
+  & .torso { animation-name: torso-run; }
+  & svg.body { rotate: -4deg; }
+}
+.guy.walk[data-walk='tiptoe']:not(.run) {
+  --arm-swing: 9deg;
+  --quirk-walk: quirk-tiptoe;
+  --quirk-beat: 0.5;
+  & svg.body { rotate: 7deg; }
+}
+@keyframes quirk-tiptoe {
+  50% { translate: 0 -2.5px; }
+}
+
+/* ---------- saying hello (.wave lasts 1.4s) ---------- */
+.guy.wave[data-greet='bow'] {
+  & svg.body { animation: quirk-bow 1.4s ease-in-out; }
+  & .arm { animation: none; }
+  & .body .pose-arm { translate: none; rotate: none; transform: rotate(48deg); }
+  & .body .pose-arm-back { transform: rotate(-46deg); }
+}
+@keyframes quirk-bow {
+  0%, 100% { rotate: 0deg; }
+  35%, 65% { rotate: 17deg; }
+}
+.guy.wave[data-greet='both'] {
+  & .body .pose-arm-back { transform: translate(-3.5px, -1px) rotate(45deg); }
+  & .arm-back {
+    transform-origin: 17.5px 43px;
+    animation: wave-hi 0.2s ease-in-out infinite alternate-reverse;
+  }
+}
+.guy.wave[data-greet='hop'] svg.body {
+  animation: quirk-hello-hop 0.47s ease-out infinite;
+}
+@keyframes quirk-hello-hop {
+  45% { translate: 0 -10px; }
+}
+.guy.wave[data-greet='small'] {
+  & .body .pose-head { transform: rotate(8deg); }
+  & .body .pose-arm { translate: 1px 0; rotate: -14deg; }
+  & .arm { animation-duration: 0.4s; }
+  & .pupils { transform: translate(-1.5px, 1.2px); }
+}
+
+/* ---------- happy (.glee hops it twice, 0.7s each) ---------- */
+.guy.glee[data-joy='spin'] svg.body {
+  transform-origin: 50% 94%;
+  animation: quirk-spin 0.7s ease-in-out infinite;
+}
+@keyframes quirk-spin {
+  0% { scale: 1 1; }
+  50% { scale: -1 1; }
+  100% { scale: 1 1; }
+}
+.guy.glee[data-joy='flap'] {
+  & .body .pose-arm { animation: quirk-flap 0.18s ease-in-out infinite alternate; }
+  & .body .pose-arm-back { animation: quirk-flap 0.18s ease-in-out infinite alternate-reverse; }
+}
+@keyframes quirk-flap {
+  from { transform: rotate(-32deg); }
+  to { transform: rotate(32deg); }
+}
+.guy.glee[data-joy='wiggle'] svg.body {
+  animation: quirk-wiggle 0.24s ease-in-out infinite;
+}
+@keyframes quirk-wiggle {
+  0%, 100% { rotate: -8deg; }
+  50% { rotate: 8deg; }
+}
+.guy.glee[data-joy='leap'] svg.body {
+  animation: quirk-leap 0.7s infinite;
+}
+@keyframes quirk-leap {
+  0%, 25%, 78%, 100% { translate: 0 0; }
+  52% { translate: 0 -16px; }
+}
+
+/* ---------- asleep: about where it lies ---------- */
+.guy.sleep[data-sleep='snore'] {
+  & .snore { r: 9px; }
+  & svg.body { animation: quirk-snore 4.2s ease-in-out infinite; }
+}
+@keyframes quirk-snore {
+  0%, 20%, 86%, 100% { translate: 0 0; }
+  26%, 34%, 42% { translate: 0.8px 0; }
+  30%, 38%, 46% { translate: -0.8px 0; }
+}
+.guy.sleep[data-sleep='twitch'] svg.body {
+  animation: quirk-twitch 5s linear infinite;
+}
+@keyframes quirk-twitch {
+  0%, 70%, 82%, 100% { translate: 0 0; }
+  72%, 78% { translate: 2px -1.5px; }
+  75%, 80% { translate: -1.5px 0; }
+}
+.guy.sleep[data-sleep='rock'] svg.body {
+  animation: quirk-rock 4.2s ease-in-out infinite;
+}
+@keyframes quirk-rock {
+  0%, 100% { rotate: -2.5deg; }
+  50% { rotate: 2.5deg; }
+}
+.guy.sleep[data-sleep='dream']::after {
+  content: '✦  ✦';
+  position: absolute;
+  left: 0;
+  bottom: 36px;
+  color: var(--yellow, #ffd93b);
+  -webkit-text-stroke: 0.8px var(--line);
+  font-size: 13px;
+  animation: quirk-dream 4.2s ease-in-out infinite;
+}
+@keyframes quirk-dream {
+  0% { translate: 0 6px; opacity: 0; }
+  40%, 60% { opacity: 1; }
+  100% { translate: 0 -10px; opacity: 0; }
+}
+
+/* In a menu they keep at it, so you can see what you'd get. */
+.guy.preview.glee {
+  animation: hop 0.7s infinite;
+}
+.guy.preview.wave[data-greet='bow'] svg.body {
+  animation-iteration-count: infinite;
+}
+.guy.preview.sleep .rig {
+  left: 9px;
+  bottom: -14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guy:not(.preview):is([data-stand], [data-sleep]):not(.walk) svg.body { animation: none; }
+}

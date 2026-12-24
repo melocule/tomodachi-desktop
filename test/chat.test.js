@@ -149,6 +149,7 @@ function standIn(kind, mode, x) {
 function actOut(a, b, each = () => {}) {
   const seen = { said: 0, noted: 0 };
   Object.assign(globalThis, {
+    features: require('../renderer/features.js').features,
     crowd: new Set([a, b]), SPEED: 34, levelBetween: () => 0, noteChat: () => seen.noted++,
     stepToward: (guy, spot) => ({ ...spot, arrived: true }), fleeTo: (x, from, far) => x + Math.sign(x - from) * far,
   });

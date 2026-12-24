@@ -15,7 +15,7 @@ const ICONS = {
 
 let closeMenu = () => {};
 
-// items: { label, icon, color, run } for a choice (color: a smartie from ui.css), { note, on } for a status line, or null for a divider.
+// items: { label, icon, color, run } for a choice (color: a smartie from ui.css; tile: small, in a row with the others), { note, on } for a status line, or null for a divider.
 function openMenu({ x, y, color, items }) {
   closeMenu();
   // Covers the whole screen, so a click anywhere else closes the menu.
@@ -39,14 +39,17 @@ function openMenu({ x, y, color, items }) {
     } else {
       const button = document.createElement('button');
       button.setAttribute('role', 'menuitem');
-      button.className = item.color;
+      button.className = item.tile ? `${item.color} tile` : item.color;
       button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[item.icon]}</svg>`;
       button.append(item.label);
       button.addEventListener('click', (e) => {
         item.run(); // first, so closing sees what's left under the pointer
         closeMenu(e);
       });
-      list.append(button);
+      if (item.tile) {
+        if (!list.lastElementChild?.matches('.menu-tiles')) list.append(Object.assign(document.createElement('div'), { className: 'menu-tiles' }));
+        list.lastElementChild.append(button);
+      } else list.append(button);
     }
   }
   layer.append(menu);
