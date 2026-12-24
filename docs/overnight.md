@@ -48,4 +48,18 @@ Before building anything, from the list or a new idea, it has to be a yes to all
 
 - `dreams`, `snacks`, `outfits`. Tastes in snacks come from the name, so they're the same on every screen with nothing
   sent. Snacks and dreams aren't told to friends; outfits are, like the other choices. The right-click menu now has 2
-  things from features. **Next: `catchphrases`.**
+  things from features.
+- `catchphrases`, `squabbles`, `news`, `games`, `band`, and a new one, `holidays` (festive hats: seen at a glance, asks
+  for nothing). Only catchphrases are told to friends. The menu now has its 3 things.
+
+Left out for now: `props`, which would stand in front of someone's work all day and need a fourth thing in the menu; and
+`photo`, which needs a new permission to save files or see the screen.
+
+## Where it stands (1 AM, December 24)
+
+Stopped adding at 18 features. The menu has its 3 things, and the ideas left are weaker than what's there. Checked: every
+switch off by itself and all of them; the same work for the computer with everything on as with it off (19% of one core
+here, both ways); five minutes untouched with no errors; the outline check, run in Chromium on every old pose and the new
+animations. Later runs: only fix bugs, or what the user asks for.
+
+Still to try on a Mac: typing your own word, and clicks passing through around the bubbles.

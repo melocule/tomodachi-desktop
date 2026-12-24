@@ -52,6 +52,12 @@ from what your friend was doing.
 **Give one a snack** from its right-click menu. Everyone has things they love and things they can't stand; its Personality
 card remembers what you've found out. **Hats, glasses and scarves** unlock like its other traits, and friends see them.
 
+**And the rest:** teach yours something it always says (poke it to hear it). **Play a game** with one from its right-click
+menu: win, and your dachi's next trait is a little closer. A few times a day three or four of them play a concert (it's
+silent). Once in a long while two fall out over a rice ball, sulk, and make up; drop one by the other to help. The next
+day, a paper by your dachi's head has the news of what they all got up to on your screen. On a few days a year, everyone
+without a hat gets a festive one.
+
 Each of these is a file of its own in `renderer/features/`, with a switch in [`on.js`](renderer/features/on.js).
 
 **Right-click any dachi** for the menu:
@@ -116,7 +122,7 @@ refreshes them.
   AppleScript for the browser tab's URL and incognito mode (Chrome, Chrome Canary, Arc, Brave, Edge, Safari),
   Electron's `powerMonitor` for idle/locked. Only the app name, site **hostname** and when you
   started are shared, never full URLs.
-- **Personality**: what you chose for your dachi (words you typed for it included), what's on its menu now, and your
+- **Personality**: what you chose for your dachi (words you typed for it, and what it wears, included), what's on its menu now, and your
   votes on friends' are shared with your group, locked like the rest. Who it's friends with isn't, or who it picked
   something up from.
 - **Supabase Realtime Presence** is the "server": every friend group is one Realtime channel

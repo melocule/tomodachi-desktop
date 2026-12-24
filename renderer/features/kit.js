@@ -54,7 +54,7 @@ function dachiPicture(color, { classes = '', data = {} } = {}) {
 }
 
 // ---------- a bubble above a dachi ----------
-const BUBBLE_GAP = 10; // px between the bubble and its head
+const BUBBLE_GAP = 24; // px between the bubble and its head: room for a hat
 const BUBBLE_EDGE = 8; // px kept clear at the screen's edges
 const BUBBLE_LEAVE = 1800; // ms you can be off it before it closes
 const BUBBLE_UNTOUCHED = 12_000; // and if you never went to it at all

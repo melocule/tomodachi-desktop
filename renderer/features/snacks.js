@@ -114,6 +114,7 @@ features.add('snacks', {
       this.tried[guy.name] = [...new Set([...(this.tried[guy.name] ?? []), id])];
       features.save('snacks', this.tried);
       features.tell('fed', guy);
+      if (taste === 'love' || taste === 'yuck') features.tell('happened', taste, [guy], SNACKS[id].label);
     }, SNACK_EAT);
   },
   // The strong feelings you've found out about.

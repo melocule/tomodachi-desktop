@@ -51,7 +51,7 @@ features.add('outfits', {
     if (draw('specs') || draw('hat')) head.append(group(draw('specs') + draw('hat'), 'outfit'));
   },
   dress(guy) {
-    const picks = outfits.of(guy);
+    const picks = features.change('outfitsOf', outfits.of(guy), guy); // holidays.js, say
     for (const { slot } of OUTFITS) {
       if (picks[slot]) guy.el.dataset[slot] = picks[slot];
       else delete guy.el.dataset[slot];

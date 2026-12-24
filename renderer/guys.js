@@ -358,6 +358,7 @@ class Guy {
     this.restartSteps();
     this.setMode('run');
     this.cycle = 0;
+    features.tell('poked', this);
   }
 
   // Start the next steps afresh, so its body and legs stay in step (see torso-run in style.css).

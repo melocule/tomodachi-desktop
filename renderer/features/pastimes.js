@@ -1,7 +1,7 @@
 // Things to do with nothing to do. Having walked somewhere, one may dance, stretch, read, hum or nod off on
 // its feet; two standing near each other may dance together, share a snack or play catch.
 const PASTIME_MOST = 2; // at once, on the whole screen
-const PASTIME_CHANCE = 0.4; // each time one gets somewhere
+const PASTIME_CHANCE = 0.3; // each time one gets somewhere
 const PAIR_LOOK = 6000; // ms between chances for two
 const PAIR_CHANCE = 0.3;
 const PAIR_GAP = 90_000; // from one pair's to the next
@@ -32,7 +32,7 @@ const pairChoices = (apart) => Object.keys(PAIRS).filter((name) => apart >= PAIR
 
 const freeForFun = (guy) =>
   guy.mode === 'walk' && !guy.paused && !guy.chat && !guy.errand && !guy.hidden && !guy.activity.done && guy.lift === 0 &&
-  !['away', 'meeting', 'incognito', 'thinking', 'distracted'].includes(guy.activity.kind) && !guy.el.matches('.show-tag, .editing, .sad, .glee');
+  !['away', 'meeting', 'incognito', 'thinking', 'distracted'].includes(guy.activity.kind) && !guy.el.matches('.show-tag, .editing, .sad, .glee, [data-busy]'); // busy: another feature has plans for it
 
 features.add('pastimes', {
   going: [], // { name, guys, until, props, kinds }
@@ -102,6 +102,7 @@ features.add('pastimes', {
       fun.throws = 0;
     }
     this.going.push(fun);
+    features.tell('happened', name === 'snack' ? 'share' : name, guys);
   },
   end(fun, now) {
     this.going = this.going.filter((other) => other !== fun);

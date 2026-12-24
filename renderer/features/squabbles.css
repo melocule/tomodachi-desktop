@@ -1,0 +1,26 @@
+/* A little scribble over one that's sulking (squabbles.js). */
+.sulk {
+  position: absolute;
+  left: 19px;
+  bottom: 72px;
+  width: 22px;
+  color: #363333;
+  pointer-events: none;
+  animation: sulk 1.4s steps(2) infinite;
+}
+.sulk svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 1px var(--paper, #fffdf6)) drop-shadow(0 0 1px var(--paper, #fffdf6));
+}
+@keyframes sulk {
+  50% { rotate: 14deg; translate: 1px 0; }
+}
+.guy:is(.show-tag, .saying, .thinking-of, .held, .sleep, .napping, .away, .ghost, .has-bubble) .sulk {
+  display: none;
+}

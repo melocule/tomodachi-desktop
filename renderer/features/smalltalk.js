@@ -21,13 +21,14 @@ features.add('smalltalk', {
     if (now < this.next) return;
     this.next = now + TALK_LOOK;
     if (guys.some((guy) => guy.errand || guy.chat)) return;
-    const free = guys.filter((guy) => canGreet(guy) && guy.activity.kind !== 'thinking' && !guy.goodbye && !guy.el.matches('.show-tag'));
+    const free = guys.filter((guy) => canGreet(guy) && guy.activity.kind !== 'thinking' && !guy.goodbye && !guy.el.matches('.show-tag, [data-busy]'));
     // At its laptop, it's less up for it.
     const keen = (guy) => (guy.mode === 'sit' ? 0.35 : 1) / features.change('alone', 1, guy);
     const pairs = [];
     for (const from of free) {
       for (const to of free) {
         if (from === to || !mayMeet(from, to)) continue;
+        if (features.ask('apart', from, to)) continue; // not on speaking terms: squabbles.js
         const pull = Math.max(TALK_LEAST, pullTo(friendships, from.id, { id: to.id, npc: to.npc }, Date.now()));
         pairs.push({ from, to, pull: (pull * keen(from) * Math.min(1, keen(to))) / 2 });
       }

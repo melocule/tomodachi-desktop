@@ -8,7 +8,9 @@
 //   tick(now, guys)      four times a second
 //   dressed(el)          a little picture of a dachi was made (kit.js): dress that too
 //   chatted(a, b)        two finished a chat
-//   fed(guy)             it was given a snack
+//   fed(guy), won(guy)   it was given a snack; you beat it at a game
+//   poked(guy)           you clicked its body, and it's running off
+//   happened(what, guys) something for the news: see news.js
 //   arrived(guy, now)    it got where it was walking; true if there's something to do here
 //   leaving(guy, now)    it's being walked off the phone's screen: let go of it
 //   menu(items, guy)     the right-click menu, to add to

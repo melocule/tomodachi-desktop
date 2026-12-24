@@ -31,7 +31,14 @@ const { pickSolo, pairChoices, SOLO } = require('../renderer/features/pastimes.j
 const { dreamUp, tellDream, DREAMS } = require('../renderer/features/dreams.js');
 const { SNACKS, tasteOf, trayFor } = require('../renderer/features/snacks.js');
 const { OUTFITS } = require('../renderer/features/outfits.js');
-const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS];
+const { PHRASES } = require('../renderer/features/catchphrases.js');
+const { squabbleLines, makeUpLines, OVER } = require('../renderer/features/squabbles.js');
+const { writeNews, STORIES } = require('../renderer/features/news.js');
+const { shadowRound, cupSwaps } = require('../renderer/features/games.js');
+const { bandSpots, BAND_APART } = require('../renderer/features/band.js');
+const { hatFor } = require('../renderer/features/holidays.js');
+const { CHAT_ICONS } = require('../renderer/chat.js');
+const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
 
 test('every feature has a switch, a file and its lines in the page, and nothing else names one', () => {
   const page = fs.readFileSync(path.join(__dirname, '../renderer/index.html'), 'utf8');
@@ -199,4 +206,55 @@ test('the tray always has something new to try, while there is anything', () => 
   const all = Object.keys(SNACKS);
   for (let i = 0; i < 50; i++) assert.ok(trayFor(all.slice(1)).includes(all[0]));
   assert.equal(new Set(trayFor(all)).size, 4);
+});
+
+test('a squabble always ends in making up, and is only over what can be drawn', () => {
+  for (const thing of OVER) {
+    assert.ok(CHAT_ICONS[thing]);
+    assert.ok(squabbleLines(thing).length > 2);
+    assert.ok(makeUpLines(thing).at(-1).glee);
+  }
+});
+
+test('the news: at most 3 stories, no kind twice, none on a quiet day, and no gaps in them', () => {
+  const event = (what, ...who) => ({ what, who, ...(['love', 'yuck'].includes(what) && { thing: 'cake' }) });
+  assert.deepEqual(writeNews([]), []);
+  assert.deepEqual(writeNews([event('dance', 'Mika')]), []);
+  const everything = Object.keys(STORIES).map((what) => event(what, 'Mika', 'Juno', 'Kai'));
+  for (let i = 0; i < 100; i++) {
+    for (const story of writeNews(everything)) assert.doesNotMatch(story, /[{}]|undefined|someone/);
+  }
+  assert.equal(writeNews(everything).length, 3);
+  // One chat isn't "talked 1 times".
+  for (let i = 0; i < 50; i++) assert.ok(!writeNews([event('chat', 'A', 'B'), event('nod', 'C')]).some((story) => story.includes('1 times')));
+  const often = [event('chat', 'A', 'B'), event('chat', 'C', 'D'), event('chat', 'C', 'D'), event('nod', 'E')];
+  assert.match(writeNews(often, () => 0)[0], /^C and D talked 2 times/);
+});
+
+test('games can be won: the answer is always there, and every swap is seen', () => {
+  const used = [];
+  for (let i = 0; i < 12; i++) {
+    const { answer, choices } = shadowRound(used);
+    assert.ok(choices.includes(answer) && new Set(choices).size === 3);
+    assert.ok(!used.includes(answer) && CHAT_ICONS[answer]);
+    used.push(answer);
+  }
+  const swaps = cupSwaps(50);
+  assert.equal(swaps.length, 50);
+  for (const [i, swap] of swaps.entries()) assert.notEqual(swap, swaps[i - 1]);
+});
+
+test('the band stands side by side, on the screen, wherever they were', () => {
+  for (const xs of [[0, 10, 20], [1200, 1210, 1220, 1230], [0, 600, 1300]]) {
+    const spots = bandSpots(xs, 1300);
+    assert.ok(spots[0] >= 0 && spots.at(-1) <= 1300 - 60);
+    for (let i = 1; i < spots.length; i++) assert.equal(spots[i] - spots[i - 1], BAND_APART);
+  }
+});
+
+test('festive hats only on the day', () => {
+  assert.equal(hatFor(new Date(2026, 11, 24)), 'santa');
+  assert.equal(hatFor(new Date(2026, 11, 26)), null);
+  assert.equal(hatFor(new Date(2027, 0, 1)), 'party');
+  assert.equal(hatFor(new Date(2027, 5, 5)), null);
 });

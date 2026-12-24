@@ -13,6 +13,12 @@ const FEATURES_ON = {
   dreams: true, // asleep, it dreams, and you can look inside
   snacks: true, // right-click, "give a snack"
   outfits: true, // hats, glasses and things around the neck
+  catchphrases: true, // something it always says
+  squabbles: true, // they fall out over something silly, and make up
+  news: true, // once a day, a tiny newsflash of what they got up to
+  games: true, // right-click, "play a game"
+  band: true, // now and then, three or more play a concert
+  holidays: true, // festive hats on a few days a year
 };
 
 if (typeof module !== 'undefined') module.exports = { FEATURES_ON };
