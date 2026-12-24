@@ -469,26 +469,29 @@ body {
 
 /* ---------- laptop ---------- */
 .laptop {
-  /* Behind the chibi, floating so the keyboard sits right under the front arm. */
+  /* Behind the chibi, floating so the keyboard is right under the front hand. This is the lid's box: the hinge is
+     along its bottom edge, and the base comes out of it toward the dachi. */
   position: absolute;
   z-index: 0;
-  left: var(--laptop-x, 36px);
-  bottom: var(--laptop-y, 22.5px);
-  width: 46px;
+  left: 35px;
+  bottom: 23.5px;
+  width: 42px;
+  height: 30px;
   display: none;
 }
 .guy.sit .laptop {
   display: block;
 }
 .lid {
-  width: 42px;
-  height: 30px;
-  margin: 0 auto;
+  position: absolute;
+  inset: 0;
   background: #2b2d36;
   border-radius: 4px 4px 1px 1px;
   padding: 3px;
   box-sizing: border-box;
-  transform: skewX(-4deg);
+  /* Seen from a little above, turned halfway to the dachi, and leaning back. LAPTOP's base (guys.js) is drawn to match. */
+  transform-origin: 50% 100%;
+  transform: perspective(260px) rotateX(-7deg) rotateY(-42deg) rotateX(8deg);
 }
 .screen {
   width: 100%;
@@ -506,13 +509,26 @@ body {
   transform: scaleX(-1);
 }
 .base {
-  /* It faces the dachi, so the keyboard comes out toward them, and only peeks out 1.5px on the far side
-     (the leaning lid's bottom corner is at 43px). */
-  width: 50.5px;
-  margin-left: -6px;
-  height: 4px;
-  background: #9ea3b0;
-  border-radius: 0 0 3px 3px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.base path {
+  fill: var(--part);
+  stroke: var(--part); /* rounds the corners */
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.deck-side {
+  --part: #7f8492;
+}
+.deck {
+  --part: #a9aebb;
+}
+.keys {
+  --part: #5c606e;
 }
 .screen img {
   width: 20px;
@@ -1101,9 +1117,9 @@ html.dragging body {
 }
 .guy.carrying .laptop {
   display: block;
-  left: 50.6px; /* puts that corner in the hand, at 44.6px: the center of the typing arm's rounded tip */
-  bottom: 27.5px;
-  transform-origin: -6px 100%; /* the keyboard's near corner */
+  left: 58.1px; /* puts that corner in the hand, at 44.6px: the center of the typing arm's rounded tip */
+  bottom: 28.3px;
+  transform-origin: -13.5px 30.8px; /* the keyboard's near corner */
   transform: rotate(68deg);
   transition: none;
 }
