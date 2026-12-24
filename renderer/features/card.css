@@ -44,7 +44,7 @@ button.card-row:hover {
 .card-picture .preview {
   zoom: 0.5;
 }
-.card-picture .preview.sleep .rig {
+.card-picture .guy.preview.sleep .rig {
   left: 26px;
   bottom: 8px;
 }
