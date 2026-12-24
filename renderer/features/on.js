@@ -22,6 +22,8 @@ const FEATURES_ON = {
   shop: true, // the flower shop: hats, ears and wings, paid for in flowers
   link: true, // your phone and computer can share a purse, with a code
   settings: true, // right-click, "features": turn any of these off, just for you
+  music: true, // hover over one to see the song it's listening to; they only dance to music
+  reading: true, // it reads when you do, with your book's own cover
 };
 
 if (typeof module !== 'undefined') module.exports = { FEATURES_ON };

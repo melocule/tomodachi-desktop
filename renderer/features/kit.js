@@ -68,23 +68,37 @@ function bubbleSpot(head, size, screen) {
   };
 }
 
+let mouseAt = [-1, -1];
+if (typeof document !== 'undefined') document.addEventListener('pointermove', (e) => (mouseAt = [e.clientX, e.clientY]), true);
 let openedBubble = null; // one at a time: { guy, el, draw, busy, close }
 const upright = (guy) => !['held', 'fall', 'run', 'sleep', 'doze', 'rouse'].includes(guy.mode) && !AWAY_MODES.has(guy.mode) && !guy.hidden && !guy.chat;
 
 // Its dachi stands still while it's open. draw(el) fills it, and again on refresh(). may(guy): whether it can be
-// open for that one just now.
-function openBubble(guy, className, draw, { may = upright } = {}) {
+// open for that one just now. A click anywhere else closes it, and so does Escape. quiet: it opened by itself, because the
+// mouse was there; clicks elsewhere are left alone until you've gone to it.
+function openBubble(guy, className, draw, { may = upright, quiet = false } = {}) {
   openedBubble?.close();
   if (!may(guy) || !guy.el.isConnected) return null;
   const el = document.createElement('div');
   el.className = `feature-bubble ${className}`;
   document.body.append(el);
+  // Behind it, over the whole screen, as with the menu (menu.js).
+  const layer = document.createElement('div');
+  layer.className = 'bubble-layer';
+  layer.addEventListener('pointerdown', () => bubble.close());
+  layer.addEventListener('contextmenu', (e) => e.preventDefault());
+  const guard = () => {
+    if (layer.isConnected || openedBubble !== bubble) return;
+    el.before(layer);
+    holdMouse(true);
+  };
+  const stop = closeOnEscape(() => bubble.close());
   guy.holds.add('bubble');
   guy.el.classList.add('has-bubble');
   let closing = 0;
   const closeIn = (ms) => {
     clearTimeout(closing);
-    closing = setTimeout(() => (bubble.busy && Date.now() - bubble.typedAt < BUBBLE_TYPING ? closeIn(ms) : bubble.close()), ms);
+    closing = setTimeout(() => (bubble.playing || (bubble.busy && Date.now() - bubble.typedAt < BUBBLE_TYPING) ? closeIn(ms) : bubble.close()), ms);
   };
   const pressed = (e) => {
     if (!el.contains(e.target) && !guy.el.contains(e.target)) bubble.close();
@@ -100,6 +114,9 @@ function openBubble(guy, className, draw, { may = upright } = {}) {
     el,
     busy: false, // typing in it
     typedAt: 0,
+    playing: false, // a game's on in it: it stays
+    place, // after changing what's in it
+    stay: () => closeIn(BUBBLE_UNTOUCHED),
     refresh() {
       if (bubble.busy) return;
       draw(el, bubble);
@@ -112,16 +129,21 @@ function openBubble(guy, className, draw, { may = upright } = {}) {
       clearInterval(check);
       document.removeEventListener('pointerdown', pressed);
       if (bubble.busy) features.world.takeKeys(false);
-      const over = el.matches(':hover');
+      stop();
+      const caught = layer.isConnected || el.matches(':hover');
+      layer.remove();
       el.remove();
+      if (caught) holdMouse(false);
       guy.holds.delete('bubble');
       bubble.closed?.();
       guy.el.classList.remove('has-bubble');
-      if (over) captureMouse(false); // clicks go to what's behind again
+      // Clicks go to what's behind again, unless that's something of ours.
+      if (caught) captureMouse(Boolean(document.elementFromPoint(...mouseAt)?.closest('.guy, #corner')));
     },
   };
   el.addEventListener('mouseenter', () => {
     captureMouse(true);
+    guard();
     clearTimeout(closing);
   });
   el.addEventListener('mouseleave', () => {
@@ -130,6 +152,7 @@ function openBubble(guy, className, draw, { may = upright } = {}) {
   });
   document.addEventListener('pointerdown', pressed);
   openedBubble = bubble;
+  if (!quiet) guard();
   bubble.refresh();
   closeIn(BUBBLE_UNTOUCHED);
   return bubble;
@@ -155,7 +178,6 @@ function typeBox(bubble, { hint, most }, use) {
     features.world.takeKeys(false);
   });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') input.blur();
     const action = { v: 'paste', c: 'copy', x: 'cut', a: 'selectAll' }[e.key.toLowerCase()];
     if (!e.metaKey || !action || !window.tomodachi) return;
     e.preventDefault();

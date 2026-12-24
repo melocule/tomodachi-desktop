@@ -3,7 +3,7 @@
 // that would cost you your 30 minutes toward a flower, so there it waits until the next time you open it.)
 const SETTINGS = [
   ['its personality', { unlocks: 'new traits and votes', card: 'personality card', temperament: 'temperament', quirks: 'its own animations', topics: 'favorite topics', catchphrases: 'catchphrases', influence: 'friends rub off' }],
-  ['by themselves', { thoughts: 'thoughts', smalltalk: 'small talk', pastimes: 'pastimes', dreams: 'dreams', squabbles: 'squabbles', band: 'the band', news: 'the dachi news' }],
+  ['by themselves', { thoughts: 'thoughts', smalltalk: 'small talk', pastimes: 'pastimes', music: 'share your music', reading: 'share your book', dreams: 'dreams', squabbles: 'squabbles', band: 'the band', news: 'the dachi news' }],
   ['to do', { snacks: 'snacks', games: 'games', outfits: 'outfits', shop: 'flower shop', link: 'shared purse', holidays: 'festive hats' }],
 ];
 

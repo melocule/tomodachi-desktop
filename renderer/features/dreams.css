@@ -186,3 +186,87 @@
 @media (prefers-reduced-motion: reduce) {
   .dream * { animation-play-state: paused !important; }
 }
+
+/* ---------- joining in (dreamplay.js) ---------- */
+.dream-bubble > button { display: block; margin: 8px auto 0; }
+.dream-buttons { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.dream.dream-play {
+  width: 320px; /* PLAY in dreamplay.js */
+  height: 180px;
+  box-sizing: content-box;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.dream-player,
+.dream-bit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.dream-player .guy.preview {
+  position: absolute;
+  left: -30px;
+  top: -42px;
+  scale: 0.72;
+}
+.dream-player.safe { opacity: 0.55; }
+.dream-player.got .guy.preview { animation: dream-got 0.3s ease-out; }
+.dream-player.hurt .guy.preview { animation: dream-hurt 0.4s linear; }
+@keyframes dream-got { 40% { scale: 0.86; } }
+@keyframes dream-hurt { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
+.dream-sky .dream-player .guy.preview { rotate: calc(62deg + var(--lean, 0deg)); }
+.dream-sea .dream-player .guy.preview { rotate: 18deg; }
+.dream-bit svg {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+}
+.dream-moon .dream-bit:not(.bad) {
+  color: var(--line);
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);
+}
+.dream-play .dream-ground { bottom: 0; height: 22px; border-radius: 0; } /* flat, for running on */
+.dream-ring {
+  position: absolute;
+  top: 62px;
+  width: 44px;
+  height: 44px;
+  margin: -24.5px;
+  border: 2.5px dashed var(--line);
+  border-radius: 50%;
+  background: #fff9;
+}
+.dream-ring.beat { scale: 1.16; background: #fff; }
+.dream-score,
+.dream-hearts {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  padding: 1px 9px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.dream-score { left: 6px; }
+.dream-hearts { right: 6px; display: flex; gap: 2px; min-height: 16px; align-items: center; }
+.dream-hearts svg { width: 13px; height: 13px; }
+.dream-time {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--yellow);
+  transform-origin: left;
+}
+.dream-play.lost { filter: saturate(0.35) brightness(0.8); }
+.dream-play.won .dream-player .guy.preview { animation: dream-hop 0.6s ease-out infinite; }
+.dream-told svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

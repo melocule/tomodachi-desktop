@@ -1,8 +1,10 @@
 // One purse for your phone and your computer. One shows a code, and you type it into the other's flower shop. From then on,
 // whenever both are in the group at the same time, they tell each other what they've earned, spent and bought.
 //
+// Easier still: "use my phone too" in the right-click menu shows a picture to scan, which joins the group and links in one go.
+//
 // There's no server that knows they're both you, so it goes through the group, locked with a key made from the code:
-// friends' apps get a box they can't open, and can't tell what it's for. Each device keeps what it last heard, so the other
+// friends' apps get a box they can't open. They do get to know that the two are one person (`person`), to show one dachi. Each device keeps what it last heard, so the other
 // one's flowers are there to spend while it's off. If you spend the same ones on both before they've met again, the purse
 // is just empty until you've earned it back.
 const CODE_LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789'; // none that look alike
@@ -37,6 +39,12 @@ async function linkKey(code) {
   const base = await crypto.subtle.importKey('raw', text.encode(code), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: text.encode('tomodachi purse'), iterations: 300_000 }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
+// As slow to work back to the code as the key is.
+async function personTag(code) {
+  const text = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', text.encode(code), 'PBKDF2', false, ['deriveBits']);
+  return toText(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: text.encode('tomodachi person'), iterations: 300_000 }, base, 128)));
+}
 async function lockLedger(key, ledger) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const locked = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(ledger)));
@@ -56,6 +64,7 @@ features.add('link', {
   mine: { code: '', id: '', other: null }, // other: the last we heard from the other device
   key: null, // from the code: { code, made: a promise of the key }
   box: undefined, // our side, locked
+  tag: '', // the same on both devices, and says nothing about the code
   said: '', // what's in it
   tried: new Map(), // friend -> the last box of theirs we tried
   looked: 0,
@@ -72,6 +81,9 @@ features.add('link', {
   share() {
     return this.mine.code && this.box ? { box: this.box } : undefined;
   },
+  person() {
+    return this.mine.code && this.tag ? this.tag : undefined;
+  },
   purse(n) {
     return n + (this.mine.other?.purse ?? 0);
   },
@@ -80,14 +92,14 @@ features.add('link', {
     if (this.key?.code !== this.mine.code) this.key = { code: this.mine.code, made: linkKey(this.mine.code) };
     return this.key.made;
   },
-  tick(now, guys) {
+  tick(now) {
     if (!this.mine.code || now - this.looked < LINK_LOOK || !features.get('shop')) return;
     this.looked = now;
     this.tell();
-    for (const guy of guys) {
-      const box = guy.extras?.link?.box;
-      if (guy.npc || guy.id === features.world.self || typeof box !== 'string' || this.tried.get(guy.id) === box) continue;
-      this.tried.set(guy.id, box);
+    for (const [id, { extras }] of features.world.everyone()) {
+      const box = extras?.link?.box;
+      if (typeof box !== 'string' || this.tried.get(id) === box) continue;
+      this.tried.set(id, box);
       this.hear(box);
     }
   },
@@ -98,8 +110,10 @@ features.add('link', {
     if (said === this.said) return;
     this.said = said;
     const box = await lockLedger(await this.getKey(), { ...ledger, id, at: Date.now() });
+    const tag = await personTag(code);
     if (this.said !== said) return; // it changed meanwhile
     this.box = box;
+    this.tag = tag;
     features.world.changed();
   },
   async hear(box) {
@@ -117,6 +131,7 @@ features.add('link', {
     if (code === this.mine.code) return;
     Object.assign(this.mine, { code, other: null });
     this.box = undefined;
+    this.tag = '';
     this.said = '';
     this.tried.clear();
     this.keep();
@@ -124,11 +139,34 @@ features.add('link', {
     features.get('shop')?.addButton();
   },
 
+  // A picture to scan with your own phone. It has the invite and the code in it, so the group window draws it: this page
+  // never gets to see the invite (main.js).
+  showPicture() {
+    if (!this.mine.code) this.use(newCode());
+    window.tomodachi.openGroup(`phone:${this.mine.code}`);
+  },
+  canShow: () => Boolean(window.tomodachi && features.world.myId() !== features.world.self),
+  menu(items, asked) {
+    const me = features.me();
+    if (!this.canShow() || !me || (asked && asked !== me) || this.mine.other) return items;
+    ICONS.phone = '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>';
+    const at = items.findIndex((item) => item?.icon === 'group');
+    return items.toSpliced(at + 1, 0, { label: 'Use my phone too', icon: 'phone', color: 'blue', run: () => this.showPicture() });
+  },
+  // From a link: a code, if it is one.
+  link(text) {
+    const code = cleanCode(text);
+    if (code) this.use(code);
+  },
   shopFooter(me) {
     const button = document.createElement('button');
     const there = features.world.planted ? 'computer' : 'phone';
     button.textContent = this.mine.other ? `linked with your ${there}` : `share flowers with your ${there}`;
-    button.addEventListener('click', () => this.open(me));
+    button.addEventListener('click', () => {
+      if (!this.canShow() || this.mine.other) return this.open(me);
+      openedBubble?.close();
+      this.showPicture();
+    });
     return button;
   },
   open(me) {
@@ -168,4 +206,4 @@ features.add('link', {
   },
 });
 
-if (typeof module !== 'undefined') module.exports = { cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger };
+if (typeof module !== 'undefined') module.exports = { personTag, cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger };

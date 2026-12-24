@@ -48,7 +48,7 @@
         min-width: 0;
         padding: 8px 12px;
       }
-      #qr svg {
+      .qr svg {
         display: block;
         width: 200px;
         height: 200px;
@@ -81,9 +81,18 @@
       </form>
     </section>
 
+    <section id="mine" hidden>
+      <h1>Use your phone too</h1>
+      <div id="my-qr" class="qr"></div>
+      <p>
+        Scan this with <b>your own</b> phone's camera. It joins your group as you: one dachi, and one purse of flowers.
+      </p>
+      <p>Don't send it to friends: they'd turn up as you. To invite them, use the group's invite link.</p>
+    </section>
+
     <section id="in" hidden>
       <h1>Your group</h1>
-      <div id="qr"></div>
+      <div id="qr" class="qr"></div>
       <button id="copy-link" class="blue">Copy invite link</button>
       <p>
         Friends can join at any time: on a phone, by scanning this or opening the link; in the desktop app, by pasting

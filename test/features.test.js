@@ -27,7 +27,7 @@ const { TOPIC_SLOTS, topicLines } = require('../renderer/features/topics.js');
 const { thoughtAbout } = require('../renderer/features/thoughts.js');
 const { pickTalk } = require('../renderer/features/smalltalk.js');
 const { rubOff } = require('../renderer/features/influence.js');
-const { pickSolo, pairChoices, SOLO } = require('../renderer/features/pastimes.js');
+const { pickSolo, pairChoices } = require('../renderer/features/pastimes.js');
 const { dreamUp, tellDream, DREAMS } = require('../renderer/features/dreams.js');
 const { SNACKS, tasteOf, trayFor } = require('../renderer/features/snacks.js');
 const { OUTFITS } = require('../renderer/features/outfits.js');
@@ -39,6 +39,9 @@ const { bandSpots, BAND_APART } = require('../renderer/features/band.js');
 const { GOODS, buyGood, cleanWorn } = require('../renderer/features/shop.js');
 const { cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger } = require('../renderer/features/link.js');
 const { SETTINGS } = require('../renderer/features/settings.js');
+const { cleanSong } = require('../renderer/features/music.js');
+const { cleanBook } = require('../renderer/features/reading.js');
+const { PLAY, DREAM_PLAY, newPlay, stepPlay } = require('../renderer/features/dreamplay.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
 const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
@@ -169,12 +172,21 @@ test('friends rub off only after a few chats, never twice the same, and never wh
 });
 
 test('pastimes suit whoever does them, and how far apart two are', () => {
-  let reads = 0;
-  for (let i = 0; i < 3000; i++) reads += pickSolo(['serious']) === 'read';
-  assert.ok(reads > 3000 / Object.keys(SOLO).length);
-  assert.deepEqual(pairChoices(200), ['catch']);
-  assert.ok(pairChoices(80).includes('snack'));
-  assert.deepEqual(pairChoices(900), []);
+  let hums = 0;
+  for (let i = 0; i < 3000; i++) hums += pickSolo(['dreamy'], 'music') === 'hum';
+  assert.ok(hums > 3000 / 2);
+  assert.deepEqual(pairChoices(200, 'unmatched'), ['catch']);
+  assert.ok(pairChoices(80, 'unmatched').includes('snack'));
+  assert.deepEqual(pairChoices(900, 'music'), []);
+  // Dancing takes music, and with music on that's all they do.
+  for (let i = 0; i < 300; i++) {
+    assert.ok(['dance', 'hum'].includes(pickSolo(['serious'], 'music')));
+    assert.equal(pickSolo(['silly', 'dreamy'], 'back'), 'stretch');
+  }
+  assert.deepEqual(pairChoices(80, 'music'), ['party']);
+  // With nothing to go with, they do nothing.
+  assert.equal(pickSolo(['silly'], null), undefined);
+  assert.deepEqual(pairChoices(80, null), []);
 });
 
 test('no two slots share a name or a place in line', () => {
@@ -309,4 +321,49 @@ test("only the other device's news counts, and only what's new", () => {
 test('every feature but the switches themselves has a switch in the app', () => {
   const listed = SETTINGS.flatMap(([, names]) => Object.keys(names)).sort();
   assert.deepEqual(listed, Object.keys(FEATURES_ON).filter((name) => name !== 'settings').sort());
+});
+
+test('songs: only short plain text, and nothing without a title', () => {
+  assert.deepEqual(cleanSong({ title: ' A  song ', artist: 'Someone', more: 1 }), { title: 'A song', artist: 'Someone' });
+  assert.deepEqual(cleanSong({ title: 'A song' }), { title: 'A song', artist: '' });
+  assert.ok(cleanSong({ title: 'x'.repeat(500), artist: 'y'.repeat(500) }).title.length <= 60);
+  for (const bad of [null, 7, 'song', {}, { title: '' }, { title: 7 }, { title: {}, artist: 'x' }]) assert.equal(cleanSong(bad), null);
+});
+
+test('books: a short title, and only a picture that came along', () => {
+  const cover = 'data:image/jpeg;base64,AAAA';
+  assert.deepEqual(cleanBook({ title: ' East  of Eden ', cover }), { title: 'East of Eden', author: '', cover });
+  for (const bad of ['https://example.com/a.jpg', 'data:image/svg+xml;base64,AAAA', `${cover}") , url("x`, 'data:image/jpeg;base64,' + 'A'.repeat(20_000), 7]) assert.equal(cleanBook({ cover: bad }).cover, '');
+  assert.deepEqual(cleanBook({}), { title: '', author: '', cover: '' }); // reading something, we don't know what
+  for (const bad of [null, undefined, 7, 'x', []]) assert.equal(cleanBook(bad), null);
+});
+
+// Somebody who tries: goes for the nearest good thing, and keeps clear of the bad ones when it's easy.
+const player = {
+  sky: (s) => {
+    const next = s.things.filter((t) => t.x > s.x - 10).sort((a, b) => a.x - b.x)[0];
+    const to = !next ? 80 : next.bad && Math.abs(next.y - s.y) < 45 ? (next.y > 90 ? next.y - 55 : next.y + 55) : next.bad ? 80 : next.y;
+    return { tap: s.y > to + 8 && s.vy > -40 };
+  },
+  rain: (s) => ({ x: s.things.filter((t) => !t.bad && t.y < s.y).sort((a, b) => b.y - a.y)[0]?.x ?? s.x }),
+  parade: (s) => ({ tap: s.things.some((t) => !t.bad && Math.abs(t.x - 84) < 8) }),
+  sea: (s) => s.things.filter((t) => !t.bad && t.y > 20).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0] ?? s,
+  moon: (s) => ({ tap: s.things.some((t) => (t.bad ? t.x - s.x > 15 && t.x - s.x < 55 : t.x - s.x > 45 && t.x - s.x < 80)) }),
+};
+test('every dream has a game: trying mostly wins it, and doing nothing never does', () => {
+  assert.deepEqual(Object.keys(DREAM_PLAY).sort(), Object.keys(DREAMS).sort());
+  const run = (scene, play) => {
+    const s = newPlay(scene);
+    for (let i = 0; i < 4000 && !s.over; i++) stepPlay(s, { tap: false, x: s.x, y: s.y, ...play(s) }, 16);
+    assert.ok(s.over && s.time <= PLAY.ms + 16, scene);
+    return s.over === 'won';
+  };
+  const rate = (scene, play) => Array.from({ length: 60 }, () => run(scene, play)).filter(Boolean).length / 60;
+  for (const scene of Object.keys(DREAM_PLAY)) {
+    const [tries, idles, mashes] = [rate(scene, player[scene]), rate(scene, () => ({})), rate(scene, () => ({ tap: true }))];
+    if (process.env.RATES) console.log(scene, { tries, idles, mashes });
+    assert.ok(tries > 0.6, `${scene}: ${tries}`);
+    assert.ok(idles < 0.15, `${scene} by itself: ${idles}`);
+    assert.ok(mashes < 0.35, `${scene} clicking all the time: ${mashes}`);
+  }
 });

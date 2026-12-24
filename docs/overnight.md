@@ -68,3 +68,8 @@ Added since, because the user asked: `shop`, paid for in flowers. That's a fourt
 
 Added December 24, before friends try it: `settings` (switches in the app, for one person), `link` (one purse for phone and
 computer), hints on the first stars, and the menu's extras as a row of small buttons.
+
+Added December 24, afternoon, all asked for: one dachi per person across phone and computer; a break or ditching; `music` and
+`reading`, and with them the rule that **a dachi only does what its person is doing**. Pastimes that nothing on a computer goes with
+(nodding off standing, sharing a snack, catch) are off: `UNMATCHED` in `pastimes.js`. Games inside dreams (`dreamplay.js`). The heart
+on your own dachi's chest. Faces turn around the head like a ball (`--yaw`, `--pitch`). Everything closes on a click outside or Escape.

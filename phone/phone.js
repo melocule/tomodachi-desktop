@@ -37,6 +37,8 @@ function readLink() {
   if (url.startsWith('https://') && key) save('phone:server', { url, key });
   const invited = readInvite(location.href);
   if (invited && url.startsWith('https://')) save('phone:invited', invited.secret);
+  // From "use my phone too" on your own laptop: who you are, and the code that makes the two one person (link.js).
+  if (invited && link.get('p')) save('phone:mine', { code: link.get('p'), name: (link.get('n') || '').trim().slice(0, 20) });
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 }
 readLink();
@@ -44,7 +46,10 @@ readLink();
 const savedGroup = load('phone:group');
 let group = isGroup(savedGroup) ? savedGroup : null;
 const me = { name: load('phone:name') || '', activity: { kind: 'phone', label: 'focused' }, since: Date.now() };
-let friends = new Map();
+let friends = new Map(); // everyone else in the group, your own laptop too
+let people = new Map(); // one for each person, you too: what's on screen (renderer/people.js)
+let known = demo ? {} : window.loadPeople(); // whose phone is whose
+let away = null; // you've said you're on a 'break', or 'gone' for now
 const savedFlowers = load('phone:flowers');
 let flowers = !demo && isFlowers(savedFlowers) ? savedFlowers : newFlowers(Date.now()); // yours, in any group
 let garden = (!demo && load('phone:garden')) || {}; // what this phone last heard of friends' flowers
@@ -61,13 +66,46 @@ features.setUp({
   guys: () => [...guys.values()],
   kept: !demo,
   planted: () => flowers.grown,
+  everyone: () => [...friends],
+  follows: () => Boolean(laptopLook()),
   changed: () => {
-    me.extras = features.news();
-    guys.get('me')?.update(me);
+    dressMe();
+    render();
     shareNews();
   },
 });
-me.extras = features.news();
+// You have one dachi, so on your phone it looks the way your laptop has it, also when that's off. What you do here (your
+// votes, your purse) is still yours. If the laptop hasn't been around for days, the phone goes its own way again.
+const LOOK_MS = 3 * 24 * 60 * 60_000;
+const HERE_TOO = ['unlocks', 'shop', 'link'];
+let look = (!demo && load('phone:look')) || null; // { at, color, face, extras }
+function laptopLook() {
+  return look && Date.now() - look.at < LOOK_MS ? look : null;
+}
+function dressMe() {
+  const like = laptopLook();
+  const own = features.news() ?? {};
+  me.person = features.ask('person');
+  me.extras = own;
+  me.face = like?.face ?? '';
+  me.custom = demo ? '#c3b1f7' : like?.color; // lavender in the demo, unlike the pretend friends, so you can tell which flowers are yours
+  if (!like) return;
+  me.extras = window.cleanExtras({ ...like.extras });
+  me.extras = { ...me.extras, unlocks: own.unlocks, shop: own.shop ?? like.extras?.shop, link: own.link };
+  for (const name of HERE_TOO) if (me.extras[name] === undefined) delete me.extras[name];
+}
+// Your laptop's in the group: look like it does. True if that's news.
+function lookLike(laptop) {
+  if (!laptop) return false;
+  const { unlocks, link, ...extras } = window.stillExtras(laptop.extras ?? {}); // not the song it's playing
+  const next = { color: window.bodyColor(laptop.name, laptop.color, laptop.custom), face: laptop.face ?? '', extras };
+  const { at, ...before } = look ?? {};
+  const news = JSON.stringify(before) !== JSON.stringify(next);
+  look = { at: Date.now(), ...next };
+  if (!demo) save('phone:look', look);
+  return news;
+}
+dressMe();
 let connected = false;
 
 function show(section) {
@@ -108,14 +146,24 @@ function renderAlone() {
 
 function render() {
   if ($('room').hidden) return;
-  const everyone = new Map([['me', me], ...friends]);
+  const mine = { ...me, phone: true };
+  const one = window.onePerPerson([['me', mine], ...friends], known, 'me');
+  window.learnPeople(known, one.known, guys, !demo);
+  ({ people, known } = one);
+  const everyone = new Map(people);
+  if (away === 'gone') everyone.delete('me');
+  if (lookLike(one.laptop)) {
+    dressMe();
+    shareNews();
+  }
   for (const [id, person] of everyone) {
     if (!guys.has(id)) guys.set(id, newGuy(id));
     guys.get(id).update(person);
   }
   for (const [id, guy] of guys) {
     if (everyone.has(id)) continue;
-    guy.ghost();
+    if (one.owner.has(id) && one.owner.get(id) !== id) guy.remove(); // it's somebody's other device: they just became one
+    else guy.ghost();
     guys.delete(id);
   }
   drawGarden();
@@ -157,13 +205,13 @@ document.fonts.load('700 122px Fredoka', '0:').then(() => (mown = null)); // mow
 // ---------- flowers ----------
 // While you're here, note it, so the 24 hours until you lose a flower count from when you leave.
 function tendGarden() {
-  if ($('room').hidden || document.hidden) return;
+  if ($('room').hidden || document.hidden || away) return;
   flowers = visit(flowers, Date.now());
   if (!demo) save('phone:flowers', flowers);
 }
 
 function growFlowers() {
-  if ($('room').hidden || earned(Date.now() - focusedSince) <= grownSince) return;
+  if ($('room').hidden || away || earned(Date.now() - focusedSince) <= grownSince) return;
   grownSince++;
   flowers = grow(flowers);
   features.tell('planted');
@@ -290,17 +338,18 @@ function newClient() {
   return window.supabase.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-// Locking takes a moment, and the phone may pause the page the instant it's hidden. So all three are
+// Locking takes a moment, and the phone may pause the page the instant it's hidden. So all of them are
 // locked ahead of time, and leaving the page only has to send one.
 async function lockBoxes(keys) {
-  const lock = (activity, since) =>
-    seal(keys.key, keys.me, { name: me.name, activity, since, face: '', typing: false, phone: true, flowers, ...(me.extras && { extras: me.extras }) });
-  const [here, distracted, bye] = await Promise.all([
+  const lock = (activity, since, more) =>
+    seal(keys.key, keys.me, { ...more, name: me.name, activity, since, custom: me.custom, face: me.face || '', typing: false, phone: true, flowers, ...(me.extras && { extras: me.extras }), ...(me.person && { person: me.person }) });
+  const [here, distracted, bye, ditched] = await Promise.all([
     lock({ kind: 'phone', label: 'focused' }, me.since),
     lock({ kind: 'distracted', label: 'distracted' }), // from when? friends go by when they hear it
     lock({ kind: 'bye' }),
+    lock({ kind: 'bye' }, undefined, { ditched: true }),
   ]);
-  return { here, distracted, bye };
+  return { here, distracted, bye, ditched };
 }
 
 // You grew a flower, or came back to the page: tell friends.
@@ -346,7 +395,7 @@ async function connect() {
 }
 
 function tellFriends() {
-  if (connected) channel.track({ box: document.hidden ? boxes.distracted : boxes.here });
+  if (connected) channel.track({ box: document.hidden || away ? boxes.distracted : boxes.here });
 }
 
 function disconnect() {
@@ -359,7 +408,7 @@ function disconnect() {
 
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if ($('room').hidden) return;
+  if ($('room').hidden || away) return; // you've said so already
   startFocus();
   tendGarden();
   if (!document.hidden) {
@@ -388,7 +437,7 @@ setInterval(() => {
 // only allow it right after a tap, or take it back later, so every tap asks again if it's off.
 let wakeLock = null;
 async function keepAwake() {
-  if (wakeLock || document.hidden || $('room').hidden) return;
+  if (wakeLock || document.hidden || $('room').hidden || away) return;
   try {
     const held = await navigator.wakeLock.request('screen');
     if (wakeLock || $('room').hidden) return void held.release(); // asked twice, or left meanwhile
@@ -407,12 +456,14 @@ const say = (text) => ($('message').textContent = text);
 
 function enterRoom() {
   endWalk();
+  closeGoing();
   show('room');
   say('');
   history.replaceState(demo ? { demo: true } : { group }, ''); // for the Back button (see below)
   startFocus();
   me.since = Date.now();
-  me.custom = demo ? '#c3b1f7' : undefined; // lavender, unlike the pretend friends, so you can tell which flowers are yours
+  me.activity = { kind: 'phone', label: 'focused' };
+  dressMe();
   tendGarden();
   render();
   keepAwake();
@@ -437,6 +488,10 @@ $('join').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = $('name').value.trim();
   if (!name) return say('Friends need a name to see.');
+  joinAs(name);
+});
+// Into the group you're invited to, or a new one.
+function joinAs(name) {
   me.name = name;
   save('phone:name', name);
   const secret = load('phone:invited');
@@ -448,7 +503,18 @@ $('join').addEventListener('submit', (e) => {
   save('phone:invited', null);
   enterRoom();
   if (!secret) openInvite(); // a group of one isn't much of a group
-});
+}
+// Sent here by your own laptop: become one with it. True if there was nothing left to ask.
+function joinMine() {
+  const mine = load('phone:mine');
+  if (!mine || demo) return false;
+  save('phone:mine', null);
+  features.get('link')?.link(String(mine.code));
+  if (!load('phone:name') && mine.name) save('phone:name', mine.name);
+  if (group || !load('phone:invited') || !mine.name) return false; // another group? then ask first
+  joinAs(mine.name);
+  return true;
+}
 $('stay').addEventListener('click', () => {
   save('phone:invited', null);
   enterRoom();
@@ -494,11 +560,12 @@ $('share').addEventListener('click', async () => {
 // Say goodbye, so friends see your dachi go rather than look distracted. The server passes news on in
 // batches, a few seconds apart, and hanging up too soon would cancel it, so stay on the line a bit.
 let parting = null; // the connection saying it
-async function sayGoodbye() {
+// ditching: for now, not from the group.
+async function sayGoodbye({ ditching = false } = {}) {
   let mine = client;
   parting = mine;
   if (connected) {
-    channel.track({ box: boxes.bye });
+    channel.track({ box: ditching ? boxes.ditched : boxes.bye });
     client = null; // so that disconnect() leaves this one be
   } else {
     // Not connected (you left just after coming back, say): connect only for this.
@@ -506,8 +573,8 @@ async function sayGoodbye() {
     mine = newClient();
     parting = mine;
     const keys = await keysOf(left, MEMBER);
-    const box = await seal(keys.key, keys.me, { name: me.name, activity: { kind: 'bye' }, face: '', typing: false, phone: true });
-    if (group?.secret === left.secret) return mine.realtime.disconnect(); // already back in it
+    const box = await seal(keys.key, keys.me, { name: me.name, activity: { kind: 'bye' }, face: '', typing: false, phone: true, ditched: ditching });
+    if (client && group?.secret === left.secret) return mine.realtime.disconnect(); // already back in it
     const room = mine.channel(`tomodachi:${keys.room}`, { config: { presence: { key: keys.me } } });
     await new Promise((resolve) => {
       room.subscribe((status) => status === 'SUBSCRIBED' && resolve(room.track({ box })));
@@ -517,38 +584,97 @@ async function sayGoodbye() {
   setTimeout(() => mine.realtime.disconnect(), BYE_MS);
 }
 
-// Easy to tap by accident, and friends see you go, so it takes two taps.
-// The first swaps the button's picture for "Really leave?".
-let leaving = null;
-function askToLeave(asking) {
-  const button = $('leave');
-  button.classList.toggle('asking', asking);
-  button.classList.toggle('red', asking);
-  button.querySelector('svg').toggleAttribute('hidden', asking);
-  button.querySelector('span').hidden = !asking;
-  button.setAttribute('aria-label', asking ? 'Really leave?' : 'Leave group');
-}
+// ---------- heading off ----------
+// The exit button asks which it is: a break (your dachi waits, distracted) or ditching (it goes, and comes back when
+// you do). So does closing the page, where the browser lets us: see beforeunload below.
+let leaving = null; // tapped once: leaving the group for good takes two
 function resetLeave() {
   clearTimeout(leaving);
   leaving = null;
-  askToLeave(false);
+  $('leave-group').textContent = 'Leave the group';
+  $('leave-group').classList.remove('asking');
 }
-$('leave').addEventListener('click', () => {
+function closeGoing() {
+  away = null;
+  resetLeave();
+  $('going').close();
+}
+function askGoing() {
+  if ($('room').hidden || away || $('going').open) return;
+  resetLeave();
+  $('invite-card').close();
+  $('going-ask').hidden = false;
+  $('going-away').hidden = true;
+  $('going').showModal();
+}
+function goAway(how) {
+  if (away) return;
+  away = how;
+  startFocus();
+  wakeLock?.release();
+  $('going-ask').hidden = true;
+  $('going-away').hidden = false;
+  if (!$('going').open) $('going').showModal();
+  $('im-back').focus();
+  const note = (text) => ($('away-note').textContent = text);
+  if (how === 'break') {
+    $('away-title').textContent = 'On a break';
+    note('Your dachi waits here, distracted. You can close this page.');
+    me.activity = { kind: 'distracted', label: 'distracted' };
+    me.since = Date.now();
+    if (!demo) tellFriends();
+  } else {
+    $('away-title').textContent = 'See you!';
+    note('Letting your friends know…'); // hanging up too soon would cancel it
+    setTimeout(() => away === 'gone' && note('Your dachi has gone. You can close this page.'), demo ? 0 : BYE_MS);
+    if (!demo) {
+      sayGoodbye({ ditching: true });
+      disconnect();
+    }
+  }
+  render();
+}
+function comeOnBack() {
+  if (away === 'gone') parting?.realtime.disconnect(); // never mind the goodbye
+  enterRoom();
+}
+$('leave').addEventListener('click', askGoing);
+$('take-break').addEventListener('click', () => goAway('break'));
+$('ditch').addEventListener('click', () => goAway('gone'));
+$('never-mind').addEventListener('click', closeGoing);
+$('im-back').addEventListener('click', comeOnBack);
+$('going').addEventListener('cancel', (e) => {
+  e.preventDefault(); // Esc: whatever takes you back to the room
+  if (away) comeOnBack();
+  else closeGoing();
+});
+$('leave-group').addEventListener('click', () => {
   if (demo) return leaveDemo();
   if (!leaving) {
-    askToLeave(true);
+    $('leave-group').textContent = 'Really leave the group?';
+    $('leave-group').classList.add('asking');
     leaving = setTimeout(resetLeave, 4000);
     return;
   }
   leaveGroup();
+});
+// Browsers don't let a page put its own question in the way of closing it, only their "Leave site?". So that comes first, and
+// if you stay, ours. If you leave, you're distracted, as ever. (iPhones don't even ask that.)
+let reloading = false; // it's us
+window.addEventListener('beforeunload', (e) => {
+  if (demo || reloading || away || $('room').hidden) return;
+  e.preventDefault();
+  e.returnValue = '';
+  setTimeout(askGoing, 300); // only comes to it if you stay
 });
 
 // Leaving is a step forward in the browser's history, so its Back button undoes it. The step before keeps the
 // group's secret (only in this tab) and what friends had growing. going: already there, by the Forward button.
 let left = null; // { secret, friends, garden } as you last saw them
 function leaveGroup({ going = false } = {}) {
-  resetLeave();
-  sayGoodbye();
+  const said = away === 'gone'; // you'd gone already
+  closeGoing();
+  if (!said) sayGoodbye();
   disconnect();
   if (!going) {
     history.replaceState({ group, garden }, '');
@@ -565,6 +691,7 @@ function leaveGroup({ going = false } = {}) {
 
 let leftDemo = null;
 function leaveDemo({ going = false } = {}) {
+  closeGoing();
   if (group) return location.assign(location.pathname); // back to your real friends
   if (!going) history.pushState({ alone: true }, '', location.pathname);
   leftDemo = { friends, garden, flowers };
@@ -577,17 +704,21 @@ function leaveDemo({ going = false } = {}) {
   walkOff();
 }
 
+const reload = () => {
+  reloading = true;
+  location.reload();
+};
 window.addEventListener('popstate', ({ state }) => {
   const inRoom = !$('room').hidden;
   if (state?.demo) {
     if (demo) return;
-    if (!leftDemo || group) return location.reload(); // the address is the demo's again
+    if (!leftDemo || group) return reload(); // the address is the demo's again
     demo = true;
     ({ friends, garden, flowers } = leftDemo);
     comeBack();
   } else if (isGroup(state?.group)) {
     if (inRoom && group?.secret === state.group.secret) return;
-    if (demo) return location.reload();
+    if (demo) return reload();
     if (group?.secret !== state.group.secret) {
       if (group) sayGoodbye(); // you'd started or joined another meanwhile
       else parting?.realtime.disconnect(); // never mind the goodbye
@@ -608,7 +739,6 @@ window.addEventListener('popstate', ({ state }) => {
 });
 
 function comeBack() {
-  resetLeave();
   $('invite-card').close();
   const card = guys.size === 1 && openCard(); // by itself
   enterRoom();
@@ -720,12 +850,15 @@ if (demo) {
 } else if (!load('phone:server')) {
   show('no-link');
   renderAlone();
+} else if (joinMine()) {
+  // straight in, as you
 } else if (mustJoin()) showJoin();
 else enterRoom();
 
 // Opening a new link while the page is already up only changes the part after the #.
 window.addEventListener('hashchange', () => {
   readLink();
+  if (joinMine()) return;
   if (demo || !load('phone:server') || !mustJoin()) return;
   $('invite-card').close();
   disconnect();

@@ -65,8 +65,10 @@ function openMenu({ x, y, color, items }) {
   menu.style.transformOrigin = `${x - left}px ${y - top}px`; // it pops out of the spot you clicked
 
   holdMouse(true);
+  const stop = closeOnEscape(() => closeMenu());
   closeMenu = (e) => {
     closeMenu = () => {};
+    stop();
     layer.remove();
     holdMouse(false);
     // Hand clicks back to whatever's behind the overlay, unless the pointer is on something of ours.

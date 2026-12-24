@@ -43,7 +43,7 @@ function eyeSvg(side) {
   const [y0, y1, peak] = [-0.4 + tilt, -0.4 - tilt, -6.4];
   const lid = (dy) => `${-half} ${y0 + dy} Q0 ${peak + dy} ${half} ${y1 + dy}`;
   return `
-    <g class="eye-${side}"><g class="pose-eye">
+    <g class="eye-${side}"><g class="turn-eye"><g class="pose-eye">
       <clipPath id="under-lid-${side}-__N__">
         <path d="M-8 12 L-8 ${y0 - 0.95} L${lid(-0.95)} L8 ${y1 - 0.95} L8 12 Z"/>
       </clipPath>
@@ -51,7 +51,7 @@ function eyeSvg(side) {
       <path class="eyelid" d="M${lid(0)}"/>
       <path class="shut-eye" d="M${-half + 1} -0.4 L${half - 1} -0.4"/>
       <path class="x-eye" d="M-2.6 -2.6 L2.6 2.6 M2.6 -2.6 L-2.6 2.6"/>
-    </g></g>`;
+    </g></g></g>`;
 }
 
 function applyFace(root) {
@@ -59,6 +59,7 @@ function applyFace(root) {
   for (const [side, dx] of [['l', -half], ['r', half]]) {
     for (const eye of root.querySelectorAll(`.eye-${side}`)) {
       eye.setAttribute('transform', `translate(${25 + dx} ${EYE_Y})`);
+      eye.style.setProperty('--side', dx); // for .turn-eye in style.css
     }
   }
   const rx = (EYELID_WIDTH * faceSettings.pupil) / 200;
@@ -269,6 +270,21 @@ function toGround(e, el) {
   const zoom = Number.parseFloat(getComputedStyle(el.parentElement).zoom) || 1;
   return { x: e.clientX / zoom, up: (window.innerHeight - e.clientY) / zoom - GROUND };
 }
+// Whatever's open closes with Escape, the last one first. Returns how to stop waiting for it.
+const closers = [];
+function closeOnEscape(close) {
+  closers.push(close);
+  window.tomodachi?.watchEscape?.(true);
+  return () => {
+    const at = closers.indexOf(close);
+    if (at < 0) return;
+    closers.splice(at, 1);
+    if (!closers.length) window.tomodachi?.watchEscape?.(false);
+  };
+}
+const escape = () => closers.at(-1)?.();
+window.tomodachi?.onEscape?.(escape);
+document.addEventListener('keydown', (e) => e.key === 'Escape' && escape()); // in a browser, or while typing in the overlay
 const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting', 'phone']);
 
 let guyCount = 0;
@@ -607,6 +623,7 @@ class Guy {
     this.activity = activity;
     this.name = name;
     this.since = since; // when it started this, if known
+    this.extras = extras;
     this.writeTag();
     if (changed || recolored) this.el.querySelector('.screen').innerHTML = screenFor(activity, color); // a meeting shows you too
     if (changed) {
@@ -615,7 +632,6 @@ class Guy {
       this.el.classList.toggle('clickable', Boolean(activity.done || activity.nap));
       this.nextDecision = 0; // react right away
     }
-    this.extras = extras;
     features.tell('dress', this);
   }
 
@@ -903,7 +919,7 @@ class Guy {
   writeTag() {
     const { kind, label } = this.activity;
     const time = howLong(this.since, Date.now()); // friends.js
-    const parts = [label || (kind === 'away' ? 'away' : 'wandering around'), time];
+    const parts = [label || (kind === 'away' ? 'away' : 'wandering around'), time, features.ask('tag', this)];
     if (this.el.classList.contains('mine') && !this.face) parts.push('hover over your face 📸');
     this.el.querySelector('.tag').innerHTML = [`<b>${escapeHtml(this.name)}</b>`, ...parts.filter(Boolean).map(escapeHtml)].join(' · ');
   }

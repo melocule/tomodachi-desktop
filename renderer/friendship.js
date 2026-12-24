@@ -224,6 +224,30 @@ function joinedRoom() {
   joined(friendships, friendshipSelf, Date.now());
   saveFriendships();
 }
+// Two ids turn out to be the same person: `from` is no more, and `to` has their friends. Where both knew someone, the
+// warmer of the two counts.
+function mergePerson(all, from, to) {
+  for (const book of [all.pairs, all.met]) {
+    for (const [key, value] of Object.entries(book)) {
+      const pair = JSON.parse(key);
+      if (!pair.includes(from)) continue;
+      delete book[key];
+      const other = pair.find((id) => id !== from);
+      if (other === to || other === undefined) continue;
+      const kept = keyOf(to, other);
+      if (!book[kept] || value.warmth > book[kept].warmth) book[kept] = value;
+    }
+  }
+  for (const book of [all.people, all.company]) {
+    if (!(from in book)) continue;
+    book[to] ??= book[from];
+    delete book[from];
+  }
+}
+function becameOne(from, to) {
+  mergePerson(friendships, from, to);
+  saveFriendships();
+}
 const levelBetween = (a, b) => bondLevel(warmthOf(friendships.pairs[keyOf(a.id, b.id)], Date.now()));
 function noteChat(a, b, hello) {
   chatted(friendships, a.id, b.id, Date.now(), { hello });
@@ -339,7 +363,7 @@ function tendFriendships(tick) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = {
+  module.exports = { mergePerson,
     newFriendships, keyOf, warmthOf, bondLevel, curiosityOf, chatted, workedTogether, sawEachOther, pullTo, pickCompany,
     arrive, joined, haveMet, nextHello, mayMeet, spanOf, seatBeside, clearSeat, groupsOf, HOUR, DAY,
   };

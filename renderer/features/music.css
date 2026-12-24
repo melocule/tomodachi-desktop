@@ -1,0 +1,14 @@
+/* At its laptop with music on, it nods along (music.js). */
+.guy[data-music].sit:not(.show-tag) .body .face {
+  animation: music-nod 1.1s ease-in-out infinite;
+}
+@keyframes music-nod {
+  0%, 100% { --pitch: 0deg; }
+  50% { --pitch: 7deg; }
+}
+/* A long title shouldn't run off the screen. */
+.guy[data-music] .tag {
+  max-width: min(420px, 90vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

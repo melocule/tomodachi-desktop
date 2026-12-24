@@ -84,6 +84,8 @@ features.add('unlocks', {
     if (!offer && !Object.keys(votes).length) return undefined;
     return { ...(offer && { offer: { id: offer.id, slot: offer.slot, options: offer.options } }), votes };
   },
+  // Traits are chosen on the laptop; you can vote from either.
+  both: (laptop, phone) => ({ ...(laptop?.offer && { offer: laptop.offer }), votes: { ...phone?.votes, ...laptop?.votes } }),
   // Demo friends: the first has something to vote on, and the second votes on yours.
   pretend(before, i) {
     const me = features.me();
@@ -112,7 +114,8 @@ features.add('unlocks', {
 
   tick(now, guys) {
     const me = features.me();
-    if (me) {
+    if (features.world.follows()) this.mine.offer = null; // your laptop's the one that grows
+    else if (me) {
       // Growing, while it's up.
       const awake = me.activity.kind !== 'away';
       if (awake && this.since !== null) this.mine.points += (Math.min(now - this.since, 5000) / 60_000) * GROW_MINUTE;
@@ -125,6 +128,8 @@ features.add('unlocks', {
         const slots = this.allSlots();
         this.setOffer(nextOffer(slots, (slot) => this.chosen(me, slot)));
       }
+    }
+    if (me) {
       // Votes on a menu that's gone are done with.
       for (const guy of guys) {
         const vote = this.mine.votes[guy.id];
