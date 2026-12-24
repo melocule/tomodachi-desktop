@@ -18,7 +18,8 @@ const sitePreview = (() => {
   const typed = (turn, x, y, w, fill, h = 1) => box(x, y, w, h, fill, h / 2, `class="typed-${turn}"`);
   const ink = (d, color, width = 1, more = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
   const shape = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
-  const at = (x, y, size, ...parts) => `<g transform="translate(${x} ${y}) scale(${size})">${parts.join('')}</g>`;
+  // A logo, never mirrored (so there's no need for a mark inside it).
+  const at = (x, y, size, ...parts) => `<g class="logo-of" transform="translate(${x} ${y}) scale(${size})">${mark(...parts)}</g>`;
 
   // A video, flashing through the rainbow like a phone does on somebody's face in the dark.
   const video = (x, y, w, h, round = 0) => box(x, y, w, h, '#ffc4c9', round, 'class="flashing"');
@@ -98,7 +99,7 @@ const sitePreview = (() => {
     docker: [[1, 1.4], [2.1, 1.4], [2.1, 0.3], [3.2, 1.4]].map(([x, y]) => box(x - 0.6, y, 0.9, 0.9, '#2496ed', 0.1)).join('') + shape('M0 2.5h4q.2-.7.9-.8Q5.2 2.4 4.6 2.9 3.8 5 1.9 5 .2 4.9 0 2.5z', '#2496ed'),
     leetcode: ink('M3.2.5L1 2.7q-.5.5 0 1l.8.8q.6.5 1.2 0l.8-.8', '#33363b', 0.7) + ink('M2.3 2.9h2.3', '#ffa116', 0.7),
   };
-  const letter = (text, back, fill = '#fff') => box(0, 0, 5, 5, back, 0.8) + mark(word(text, text === 'W' ? 0.45 : 1, 4, 4.2, fill));
+  const letter = (text, back, fill = '#fff') => box(0, 0, 5, 5, back, 0.8) + word(text, text === 'W' ? 0.45 : 1, 4, 4.2, fill);
 
   // ---------- kinds of screens ----------
   const editor = (logo, { back = '#1f2430', side = '#171b24', bar = '#2f80ed', text = '#7f8aa3', colors = ['#c792ea', '#82aaff', '#c3e88d', '#ffcb6b'], agent = false } = {}) => {
@@ -531,7 +532,7 @@ const sitePreview = (() => {
     ...all(() => editor(LOGO.snowflake, { back: '#10202b', side: '#0c1820', bar: '#29b5e8', agent: true }), 'Cortex Code'),
     ...same('outlook.com', 'Microsoft Outlook', 'Outlook'),
     ...all(() => inbox(LOGO.mail, '#2b9df4'), 'Mail', 'Spark', 'Superhuman'),
-    ...all(() => calendar(box(0, 0, 5, 5, '#f3f5f8', 0.9) + box(0, 0, 5, 1.7, '#f0384a', 0.8) + mark(word('1', 1.6, 4.5, 3, '#33363b'))), 'Calendar'),
+    ...all(() => calendar(box(0, 0, 5, 5, '#f3f5f8', 0.9) + box(0, 0, 5, 1.7, '#f0384a', 0.8) + word('1', 1.6, 4.5, 3, '#33363b')), 'Calendar'),
     ...same('calendar.google.com', 'Notion Calendar', 'Fantastical'),
     ...all(() => spreadsheet(letter('X', '#0b5c33'), '#1d8f52'), 'Microsoft Excel'),
     ...all(() => spreadsheet(letter('N', '#1a8f43'), '#30c060'), 'Numbers'),
