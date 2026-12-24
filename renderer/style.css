@@ -507,10 +507,11 @@ body {
   border-radius: 4px 4px 1px 1px;
   padding: 3px;
   box-sizing: border-box;
-  /* Seen from a little above, and turned halfway to the dachi. Without perspective (orthographic), since the dachi
-     are drawn flat too: parallel edges stay parallel. LAPTOP's base (guys.js) is drawn to match. */
+  /* Seen from a little above, turned halfway to the dachi, and leaning back to face its eyes. Without
+     perspective (orthographic), since the dachi are drawn flat too: parallel edges stay parallel. LAPTOP's base
+     (guys.js) is drawn to match. */
   transform-origin: 50% 100%;
-  transform: rotateX(-7deg) rotateY(-45deg);
+  transform: rotateX(-7deg) rotateY(-45deg) rotateX(20deg);
 }
 .screen {
   width: 100%;
