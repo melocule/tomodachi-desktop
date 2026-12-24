@@ -134,7 +134,8 @@ refreshes them.
   started are shared, never full URLs.
 - **Personality**: what you chose for your dachi (words you typed for it, and what it wears, included), what's on its menu now, and your
   votes on friends' are shared with your group, locked like the rest. Who it's friends with isn't, or who it picked
-  something up from.
+  something up from. If you link your phone and computer, what's in
+  your purse goes through the group too, locked with your code: friends' apps get it, but can't open it.
 - **Supabase Realtime Presence** is the "server": every friend group is one Realtime channel
   (`tomodachi:<room id>`). Each app `track()`s its own encrypted state; everyone gets the merged list on every
   change.
