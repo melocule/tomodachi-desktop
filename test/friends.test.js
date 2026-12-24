@@ -129,3 +129,93 @@ test('friends hear nothing about where your dachi is, or who it is with, AI agen
   assert.deepEqual(Object.keys(newsOf(me)).sort(), ['activity', 'color', 'custom', 'face', 'name', 'saysBye', 'since', 'typing']);
   assert.ok(!JSON.stringify(newsOf(me)).includes('claude'));
 });
+
+// ---------- one dachi per person (people.js) ----------
+const { onePerPerson } = require('../renderer/people.js');
+const { mergePerson } = require('../renderer/friendship.js');
+const laptop = (activity, more) => ({ name: 'Mika', phone: false, activity, since: 1, ...more });
+const phone = (kind, more) => ({ name: 'mika ', phone: true, activity: { kind, label: kind }, since: 2, ...more });
+const coding = { kind: 'app', label: 'using Code' };
+const AWAY = { kind: 'away', label: 'asleep' };
+const shown = (everyone, known = {}, self = 'me') => onePerPerson(everyone, known, self).people;
+
+test('someone on both their phone and laptop is one dachi, doing what the laptop says', () => {
+  for (const kind of ['phone', 'distracted']) {
+    const people = shown([['L', laptop(coding)], ['P', phone(kind)]]);
+    assert.deepEqual([...people.keys()], ['L']);
+    assert.deepEqual(people.get('L').activity, coding);
+  }
+});
+
+test('with nobody at the laptop, it is what the phone says', () => {
+  for (const at of [laptop(AWAY), laptop(coding, { dropped: true })]) {
+    assert.equal(shown([['L', at], ['P', phone('phone')]]).get('L').activity.kind, 'phone');
+    const left = shown([['L', at], ['P', phone('distracted')]]).get('L');
+    assert.equal(left.activity.kind, 'distracted');
+    assert.equal(left.since, 2);
+    assert.ok(!left.dropped);
+  }
+  assert.equal(shown([['L', laptop(AWAY)]]).get('L').activity.kind, 'away');
+});
+
+test('it stays the same dachi when the laptop quits and only the phone is left', () => {
+  const { known } = onePerPerson([['L', laptop(coding)], ['P', phone('phone')]], {}, 'me');
+  assert.deepEqual(known, { P: 'L' });
+  assert.deepEqual([...shown([['P', phone('phone')]], known).keys()], ['L']);
+});
+
+test('linked counts for more than names', () => {
+  const people = shown([['L', laptop(coding, { person: 'a' })], ['P', phone('phone', { name: 'melo', person: 'a' })]]);
+  assert.deepEqual([...people.keys()], ['L']);
+  // The same name, but each linked to something else: two people.
+  assert.equal(shown([['L', laptop(coding, { person: 'a' })], ['P', phone('phone', { person: 'b' })]]).size, 2);
+  // We thought they were one, and they aren't after all.
+  const { people: two, known } = onePerPerson([['L', laptop(coding, { person: 'a' })], ['P', phone('phone', { person: 'b' })]], { P: 'L' }, 'me');
+  assert.equal(two.size, 2);
+  assert.deepEqual(known, {});
+});
+
+test('two laptops, two phones and people without a name are never mixed up', () => {
+  assert.equal(shown([['L', laptop(coding)], ['M', laptop(coding)]]).size, 2);
+  assert.equal(shown([['P', phone('phone')], ['Q', phone('phone')]]).size, 2);
+  assert.equal(shown([['L', laptop(coding, { name: '' })], ['P', phone('phone', { name: ' ' })]]).size, 2);
+});
+
+test('your own other device is you, on either', () => {
+  const onLaptop = onePerPerson([['me', laptop(coding)], ['P', phone('phone')], ['F', phone('phone', { name: 'Juno' })]], {}, 'me');
+  assert.deepEqual([...onLaptop.people.keys()].sort(), ['F', 'me']);
+  const onPhone = onePerPerson([['me', phone('phone')], ['L', laptop(coding)]], {}, 'me');
+  assert.deepEqual([...onPhone.people.keys()], ['me']);
+  assert.deepEqual(onPhone.people.get('me').activity, coding);
+  assert.equal(onPhone.laptop.name, 'Mika');
+});
+
+test('becoming one keeps the friends of both, and the warmer of two friendships', () => {
+  const key = (a, b) => JSON.stringify([a, b].sort());
+  const all = {
+    pairs: { [key('P', 'x')]: { warmth: 9 }, [key('L', 'x')]: { warmth: 2 }, [key('P', 'y')]: { warmth: 1 }, [key('P', 'L')]: { warmth: 5 } },
+    met: { [key('P', 'x')]: true }, people: { P: 4, L: 7 }, company: { P: 3 },
+  };
+  mergePerson(all, 'P', 'L');
+  assert.deepEqual(all.pairs, { [key('L', 'x')]: { warmth: 9 }, [key('L', 'y')]: { warmth: 1 } });
+  assert.deepEqual(all.met, { [key('L', 'x')]: true });
+  assert.deepEqual([all.people, all.company], [{ L: 7 }, { L: 3 }]);
+});
+
+test('ditched on the phone: gone, even with a laptop left locked, until they are back at either', () => {
+  const at = (activity, since) => ({ name: 'mika', saysBye: true, activity, since });
+  const bye = { ...onPhone, activity: { kind: 'bye' }, ditched: true };
+  let friends = mergeFriends(new Map(), [['L', at({ kind: 'away' }, 1 * MIN)], ['P', onPhone]], 2 * MIN);
+  const see = () => onePerPerson([...friends], {}, 'me').people.get('L')?.activity.kind;
+  assert.equal(see(), 'phone');
+  friends = mergeFriends(friends, [['L', at({ kind: 'away' }, 1 * MIN)], ['P', bye]], 3 * MIN);
+  assert.equal(see(), undefined);
+  friends = ageFriends(mergeFriends(friends, [['L', at({ kind: 'away' }, 1 * MIN)]], 4 * MIN), 5 * MIN); // the phone hung up
+  assert.equal(see(), undefined);
+  friends = mergeFriends(friends, [['L', at(coding, 6 * MIN)]], 6 * MIN);
+  assert.equal(see(), 'app');
+  friends = mergeFriends(friends, [['L', at({ kind: 'away' }, 9 * MIN)]], 9 * MIN); // and has gone to bed since
+  assert.equal(see(), 'away');
+  assert.equal(mergeFriends(friends, [['P', onPhone]], 10 * MIN).get('P').activity.kind, 'phone');
+  assert.ok(!onePerPerson([...mergeFriends(new Map(), [['P', bye]], 0)], {}, 'me').people.size);
+});

@@ -1,0 +1,7 @@
+/* Their steps keep up with how fast they go (pace in temperament.js). */
+.guy.walk[data-energy='zippy']:not(.run) {
+  --stride: 0.36s;
+}
+.guy.walk[data-energy='lazy']:not(.run) {
+  --stride: 0.7s;
+}

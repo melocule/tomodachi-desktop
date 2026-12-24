@@ -8,16 +8,20 @@ const say = (text) => ($('message').textContent = text);
 
 // ---------- which half of the window to show ----------
 let link = '';
+function drawQr(where, text) {
+  const qr = window.qrcode(0, 'L'); // as small as the link allows, for easy scanning off a screen
+  qr.addData(text);
+  qr.make();
+  $(where).innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+}
 async function show(group) {
+  $('mine').hidden = true;
   $('none').hidden = Boolean(group);
   $('in').hidden = !group;
   api.fitGroup(group ? 555 : 372);
   if (!group) return $('link').focus();
   link = await api.inviteLink();
-  const qr = window.qrcode(0, 'L'); // as small as the link allows, for easy scanning off a screen
-  qr.addData(link);
-  qr.make();
-  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+  drawQr('qr', link);
   $('copy-link').textContent = 'Copy invite link';
 }
 
@@ -59,9 +63,20 @@ function resetLeave() {
   $('leave').textContent = 'Leave group';
 }
 
+// For your own phone: the invite, with your name and the code that links the two (features/link.js) after it.
+const MY_PHONE = /^phone:([a-z2-9]{8})$/;
+async function showMine(code) {
+  $('none').hidden = $('in').hidden = true;
+  $('mine').hidden = false;
+  api.fitGroup(500);
+  drawQr('my-qr', `${await api.inviteLink()}&${new URLSearchParams({ p: code, n: (params.get('name') || '').slice(0, 20) })}`);
+}
+
 // Do what was picked from the right-click menu.
 async function act(action) {
   const group = await api.getGroup();
+  const code = MY_PHONE.exec(action)?.[1];
+  if (code && group) return showMine(code);
   await show(group);
   if (action === 'start' && !group) $('create').click();
   if (action === 'leave' && group && !leaving) $('leave').click(); // asks you to confirm

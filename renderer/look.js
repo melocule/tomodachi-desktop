@@ -36,7 +36,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
   let closing = 0;
   let mouse = ''; // where it last was on the screen
 
-  const canEdit = () => !held && !AWAY_MODES.has(guy.mode) && !['held', 'fall', 'run', 'doze', 'rouse'].includes(guy.mode) && el.isConnected;
+  const canEdit = () => !held && !guy.holds.has('bubble') && !AWAY_MODES.has(guy.mode) && !['held', 'fall', 'run', 'doze', 'rouse'].includes(guy.mode) && el.isConnected;
   const partAt = (target) => (target.closest?.('.face-hit') ? 'face' : target.closest?.('.body .fill') ? 'body' : null);
 
   // The dotted lines: around what the bubble is for, or else what the mouse is on.
@@ -98,7 +98,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
       captureMouse(Boolean(held));
       hover(null);
     });
-    open = { kind, bubble, x: guy.x, check: setInterval(() => (!canEdit() || Math.abs(guy.x - open.x) > 2) && close(), 100) };
+    open = { kind, bubble, x: guy.x, stop: closeOnEscape(close), check: setInterval(() => (!canEdit() || Math.abs(guy.x - open.x) > 2) && close(), 100) };
     document.body.append(bubble);
     if (kind === 'face') showCamera(open);
     else showColors(open);
@@ -125,7 +125,8 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
     clearTimeout(closing);
     opening = 0;
     if (!open) return;
-    const { bubble, stream, check, busy } = open;
+    const { bubble, stream, check, busy, stop } = open;
+    stop();
     if (busy === 'typing') takeKeys(false);
     const overBubble = bubble.matches(':hover');
     open = null;

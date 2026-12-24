@@ -1,10 +1,11 @@
 const path = require('node:path');
 const fs = require('node:fs');
-const { app, BrowserWindow, screen, ipcMain, powerMonitor, systemPreferences } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, powerMonitor, systemPreferences, globalShortcut } = require('electron');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
-const { detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
+const { nowPlaying, download, browserTab, detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
 const calendar = require('./calendar');
+const { nowReading } = require('./books');
 const groups = require('./group');
 const { sessionsState, readSessions, seenMemory } = require('./agent-state');
 const { edgeWatcher } = require('./edge');
@@ -72,7 +73,7 @@ function setUpGroup(win) {
   // `action` is what you picked from the menu; the window gets straight on with it.
   ipcMain.on('open-group', (_e, action) => {
     if (groupWin && !groupWin.isDestroyed()) {
-      groupWin.webContents.send('group-action', action);
+      groupWin.webContents.send('group-action', String(action));
       app.focus({ steal: true });
       return groupWin.focus();
     }
@@ -85,7 +86,7 @@ function setUpGroup(win) {
       webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false },
     });
     groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), {
-      query: { ready: server().supabaseUrl && server().supabaseKey ? '1' : '', action: String(action) },
+      query: { name: myName(), ready: server().supabaseUrl && server().supabaseKey ? '1' : '', action: String(action) },
     });
     app.focus({ steal: true }); // so you can type in it right away
   });
@@ -181,6 +182,12 @@ app.whenReady().then(() => {
     if (on) win.focus();
     else win.blur();
   });
+  // Escape closes whatever's open. The overlay doesn't have the keyboard (the app you're using does), so it's asked for
+  // from macOS, and only while there's something to close.
+  ipcMain.on('watch-escape', (_e, on) => {
+    if (!on) globalShortcut.unregister('Escape');
+    else if (!globalShortcut.isRegistered('Escape')) globalShortcut.register('Escape', () => !win.isDestroyed() && win.webContents.send('escape'));
+  });
   // ⌘V and friends normally go through the menu bar, which belongs to the app you're using.
   const EDITS = ['paste', 'copy', 'cut', 'selectAll'];
   ipcMain.on('edit-text', (_e, action) => {
@@ -228,6 +235,20 @@ app.whenReady().then(() => {
     return siteIcons.get(host);
   };
 
+  // The book you're reading, for features/reading.js. As with the song: only while that's switched on.
+  let book = null; // as last told, or null if the page isn't listening
+  ipcMain.on('watch-reading', (_e, on) => {
+    book = on ? '' : null;
+  });
+  const bookTick = async (activity) => {
+    if (book === null) return;
+    const reading = await nowReading(activity, { download, tabUrl: async (name) => (await browserTab(name))?.url });
+    const json = JSON.stringify(reading);
+    if (book === null || json === book || win.isDestroyed()) return;
+    book = json;
+    win.webContents.send('reading', reading);
+  };
+
   let last = '';
   const tick = async () => {
     const activity = locked || suspended ? { kind: 'away' } : await detect();
@@ -239,6 +260,7 @@ app.whenReady().then(() => {
       last = json;
       win.webContents.send('activity', activity);
     }
+    await bookTick(activity);
   };
   const seen = seenMemory(path.join(app.getPath('userData'), 'agents-seen.json'));
   const watch = new Map(AGENTS.map((a) => [a.id, { last: '', wasFront: null, wasRunning: null }]));
@@ -267,6 +289,22 @@ app.whenReady().then(() => {
     }
   };
 
+  // The song you have on, for features/music.js. Nothing's asked of any player unless that's switched on.
+  let song = null; // as last told, or null if the page isn't listening
+  ipcMain.on('watch-music', (_e, on) => {
+    song = on ? '' : null;
+    if (on) musicTick();
+  });
+  const musicTick = async () => {
+    if (song === null) return;
+    const playing = await nowPlaying();
+    const json = JSON.stringify(playing);
+    if (song === null || json === song || win.isDestroyed()) return;
+    song = json;
+    win.webContents.send('music', playing);
+  };
+  setInterval(musicTick, 5000);
+
   // Copy the page's warnings and errors into tomodachi.log, where they're otherwise invisible.
   win.webContents.on('did-fail-load', (_e, code, desc) => console.error('[page] failed to load:', code, desc));
   win.webContents.on('render-process-gone', (_e, d) => console.error('[page] crashed:', JSON.stringify(d)));
@@ -284,6 +322,7 @@ app.whenReady().then(() => {
   app.on('will-quit', stopTyping);
 
   win.webContents.on('did-finish-load', () => {
+    globalShortcut.unregister('Escape'); // a new page has nothing open
     win.webContents.send('typing', typing);
     last = '';
     for (const w of watch.values()) Object.assign(w, { last: '', wasFront: null, wasRunning: null });

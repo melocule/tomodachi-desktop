@@ -1,0 +1,41 @@
+/* Things to wear (outfits.js). Clicks go through to the head. */
+.body .outfit,
+.body .outfit * {
+  pointer-events: none;
+}
+/* Hopping for you, they go down with the head: crouch in style.css. */
+.guy.jump:not(.held) .body .outfit {
+  animation: crouch 0.9s infinite;
+}
+.guy.ghost .outfit {
+  display: none;
+}
+.guy.away .outfit-neck {
+  display: none; /* it hangs from a ledge by its arms: there's no neck to see */
+}
+/* Wings, behind everything. One is folded away at the laptop: it would be over the screen. */
+.outfit .wing {
+  transform-box: view-box;
+  transform-origin: 31px 43px;
+  animation: wing-flap 2.8s ease-in-out infinite;
+}
+.guy.walk .outfit .wing {
+  animation-duration: 0.7s;
+}
+@keyframes wing-flap {
+  0%, 100% { scale: 1 1; }
+  50% { scale: 0.86 1.03; }
+}
+.guy:is(.sit, .carrying) .wing-r,
+.guy.away .outfit-wings {
+  display: none;
+}
+.outfit .floaty {
+  animation: floaty 2.4s ease-in-out infinite;
+}
+@keyframes floaty {
+  50% { transform: translateY(-1.8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .outfit :is(.wing, .floaty) { animation: none !important; }
+}

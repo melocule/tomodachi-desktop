@@ -1,0 +1,49 @@
+/* The paper by your dachi's head (news.js), on the other side from the star. */
+.news-paper {
+  position: absolute;
+  z-index: 2;
+  left: -6px;
+  bottom: 56px;
+  display: grid;
+  padding: 2px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: none;
+  pointer-events: auto;
+}
+.news-paper svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.guy:is(.sleep, .napping, .chatting, .held, .away, .ghost, .has-bubble) .news-paper {
+  display: none;
+}
+.news-bubble {
+  width: 260px;
+}
+.news-bubble h2 {
+  margin-bottom: 6px;
+  font-size: 18px;
+}
+.news-bubble hr {
+  margin: 0 4px;
+  border: 0;
+  border-top: 2.5px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  height: 2px;
+}
+.news-bubble p {
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+}
+.news-bubble p + p {
+  padding-top: 8px;
+  border-top: 2px dotted #36333340;
+}

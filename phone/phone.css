@@ -62,9 +62,9 @@ button {
   margin: 0 0 12px;
 }
 button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
-/* Just a faint picture, until a tap makes it ask in words, in red. */
-#leave { min-width: 44px; }
-#leave:not(.asking) {
+/* Just a faint picture. */
+#leave {
+  min-width: 44px;
   padding: 0;
   background: none;
   border-color: transparent;
@@ -145,7 +145,7 @@ html:not(.following) main:has(#room[hidden]) ~ #garden { display: none; }
   pointer-events: none;
 }
 
-#invite-card {
+dialog.card {
   box-sizing: border-box;
   width: min(340px, calc(100vw - 32px));
   padding: 20px;
@@ -158,9 +158,21 @@ html:not(.following) main:has(#room[hidden]) ~ #garden { display: none; }
   text-align: center;
   pointer-events: auto;
 }
-#invite-card::backdrop { background: rgba(54, 51, 51, 0.25); }
+dialog.card::backdrop { background: rgba(54, 51, 51, 0.25); }
 #qr svg { display: block; width: 190px; height: 190px; margin: 4px auto 12px; }
-#invite-card > :last-child { margin-bottom: 0; }
+dialog.card > :last-child,
+#going > div > :last-child { margin-bottom: 0; }
+#going small { display: block; font-size: 13px; font-weight: 400; }
+#going .faint {
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  font-size: 15px;
+  opacity: 0.6;
+}
+#going .faint.asking { opacity: 1; color: #c23b32; }
 
 /* The dachi wander the whole screen. */
 #ground {
@@ -173,3 +185,7 @@ html:not(.following) main:has(#room[hidden]) ~ #garden { display: none; }
    under the rest of it. touch-action: none stops a drag on the head from scrolling the page. */
 .guy .body .fill * { pointer-events: none; }
 .guy .face-hit { pointer-events: auto; touch-action: none; }
+/* The features' bubble goes over every dachi (they're layered by how near they are: guys.js), and the star
+   by a head can be tapped. */
+:is(.feature-bubble, .bubble-layer) { z-index: 200000; }
+.guy .unlock-star { touch-action: manipulation; }

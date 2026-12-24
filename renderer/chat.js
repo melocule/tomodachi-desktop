@@ -174,6 +174,8 @@ const CHAT_ICONS = {
 function chatPicture(picture) {
   const drawn = (name) => `<svg viewBox="0 0 24 24">${CHAT_ICONS[name]}</svg>`;
   if (typeof picture === 'string') return drawn(picture);
+  const extra = features.ask('picture', picture);
+  if (extra) return extra;
   // An app or site: its real icon, or a drawn one. Never its name.
   const known = safeImage(picture.icon) || (picture.kind === 'web' ? SITE_ICONS[picture.host] : APP_ICONS[picture.app]);
   return known ? logoFor(picture) : drawn(picture.kind === 'web' ? 'globe' : 'laptop');
@@ -196,9 +198,11 @@ function chatAfterDrop(dropped, everyone) {
 }
 
 class Chat {
-  // hello: they started it themselves, to meet. both: they walked up to each other.
-  constructor(a, b, spot, { hello = false, both = false } = {}) {
+  // hello: they started it themselves, to meet. casual: themselves too, but they know each other.
+  // both: they walked up to each other.
+  constructor(a, b, spot, { hello = false, casual = false, both = false } = {}) {
     this.hello = hello;
+    this.casual = casual;
     this.pair = [a, b];
     this.spot = { x: spot, depth: b.depth };
     this.asleep = b.mode === 'sleep'; // then it only waves: nobody answers, and nothing is said
@@ -212,7 +216,8 @@ class Chat {
       b.setMode('chat');
       b.el.classList.toggle('left', spot < b.x);
     }
-    const lines = this.asleep ? [] : hello ? helloScript(a, b) : chatScript(a, b, { level: levelBetween(a, b), hour: new Date().getHours() });
+    const script = this.asleep ? [] : hello ? helloScript(a, b) : chatScript(a, b, { level: levelBetween(a, b), hour: new Date().getHours() });
+    const lines = script.length && !hello ? features.change('lines', script, a, b) : script;
     const steps = [{ at: 0, run: () => this.wave(a) }];
     const reply = both ? 0 : CHAT_REPLY;
     if (!this.asleep) steps.push({ at: reply, run: () => this.wave(b) });
@@ -270,8 +275,13 @@ class Chat {
     }
   }
 
+  note() {
+    noteChat(...this.pair, this.hello || this.casual);
+    features.tell('chatted', ...this.pair);
+  }
+
   finish() {
-    if (!this.asleep) noteChat(...this.pair, this.hello);
+    if (!this.asleep) this.note();
     this.done = true;
   }
 

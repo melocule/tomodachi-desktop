@@ -1,0 +1,48 @@
+/* Snacks (snacks.js): the tray, and eating one. */
+.snack-tray > div {
+  display: flex;
+  gap: 8px;
+}
+.snack-tray button {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  padding: 0;
+  border-radius: 16px;
+  background: #fff;
+}
+.snack-tray button:hover {
+  background: #fff3c4;
+}
+.snack-tray svg {
+  width: 32px;
+  height: 32px;
+}
+.snack-food {
+  position: absolute;
+  z-index: 3;
+  left: 33px;
+  bottom: 24px;
+  width: 19px;
+  pointer-events: none;
+  animation: snack-eat 2.6s ease-in-out forwards;
+}
+.snack-food svg {
+  display: block;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes snack-eat {
+  0% { translate: 5px -34px; scale: 0; }
+  12%, 20% { translate: 0 0; scale: 1; }
+  32%, 40% { translate: -4px -7px; scale: 1; }
+  44%, 56% { translate: 0 0; scale: 0.8; }
+  64%, 72% { translate: -4px -7px; scale: 0.8; }
+  76%, 84% { translate: 0 0; scale: 0.5; }
+  94% { translate: -5px -8px; scale: 0.5; }
+  100% { translate: -5px -8px; scale: 0; }
+}

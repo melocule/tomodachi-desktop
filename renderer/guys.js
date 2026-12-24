@@ -43,7 +43,7 @@ function eyeSvg(side) {
   const [y0, y1, peak] = [-0.4 + tilt, -0.4 - tilt, -6.4];
   const lid = (dy) => `${-half} ${y0 + dy} Q0 ${peak + dy} ${half} ${y1 + dy}`;
   return `
-    <g class="eye-${side}"><g class="pose-eye">
+    <g class="eye-${side}"><g class="turn-eye"><g class="pose-eye">
       <clipPath id="under-lid-${side}-__N__">
         <path d="M-8 12 L-8 ${y0 - 0.95} L${lid(-0.95)} L8 ${y1 - 0.95} L8 12 Z"/>
       </clipPath>
@@ -51,7 +51,7 @@ function eyeSvg(side) {
       <path class="eyelid" d="M${lid(0)}"/>
       <path class="shut-eye" d="M${-half + 1} -0.4 L${half - 1} -0.4"/>
       <path class="x-eye" d="M-2.6 -2.6 L2.6 2.6 M2.6 -2.6 L-2.6 2.6"/>
-    </g></g>`;
+    </g></g></g>`;
 }
 
 function applyFace(root) {
@@ -59,6 +59,7 @@ function applyFace(root) {
   for (const [side, dx] of [['l', -half], ['r', half]]) {
     for (const eye of root.querySelectorAll(`.eye-${side}`)) {
       eye.setAttribute('transform', `translate(${25 + dx} ${EYE_Y})`);
+      eye.style.setProperty('--side', dx); // for .turn-eye in style.css
     }
   }
   const rx = (EYELID_WIDTH * faceSettings.pupil) / 200;
@@ -269,6 +270,21 @@ function toGround(e, el) {
   const zoom = Number.parseFloat(getComputedStyle(el.parentElement).zoom) || 1;
   return { x: e.clientX / zoom, up: (window.innerHeight - e.clientY) / zoom - GROUND };
 }
+// Whatever's open closes with Escape, the last one first. Returns how to stop waiting for it.
+const closers = [];
+function closeOnEscape(close) {
+  closers.push(close);
+  window.tomodachi?.watchEscape?.(true);
+  return () => {
+    const at = closers.indexOf(close);
+    if (at < 0) return;
+    closers.splice(at, 1);
+    if (!closers.length) window.tomodachi?.watchEscape?.(false);
+  };
+}
+const escape = () => closers.at(-1)?.();
+window.tomodachi?.onEscape?.(escape);
+document.addEventListener('keydown', (e) => e.key === 'Escape' && escape()); // in a browser, or while typing in the overlay
 const USES_LAPTOP = new Set(['app', 'web', 'incognito', 'meeting', 'phone']);
 
 let guyCount = 0;
@@ -300,6 +316,8 @@ class Guy {
     this.errand = null; // { to, both }: who it's walking over to, to say hello
     this.bed = null; // { x, left }: where it's walking to, to sleep
     this.nextDecision = 0;
+    this.holds = new Set(); // features that want it to stay where it is, by name (features.js)
+    this.extras = undefined; // what its owner's features shared
     this.activity = { kind: 'idle' };
     this.name = '';
     this.since = undefined;
@@ -356,6 +374,7 @@ class Guy {
     this.restartSteps();
     this.setMode('run');
     this.cycle = 0;
+    features.tell('poked', this);
   }
 
   // Start the next steps afresh, so its body and legs stay in step (see torso-run in style.css).
@@ -570,7 +589,17 @@ class Guy {
     this.nextDecision = now + 1500; // stand there a moment before wandering off
   }
 
-  update({ name, color: requested, custom, activity, face, npc, typing, logo, since }) {
+  // Each lets go of it by itself, so one that's done doesn't set it off in the middle of another's.
+  get paused() {
+    return this.holds.size > 0;
+  }
+
+  // How fast it walks, px per second.
+  get pace() {
+    return SPEED * features.change('pace', 1, this);
+  }
+
+  update({ name, color: requested, custom, activity, face, npc, typing, logo, since, extras }) {
     this.el.classList.toggle('typing', Boolean(typing));
     this.npc = Boolean(npc);
     const badge = LOGOS[logo] || '';
@@ -594,6 +623,7 @@ class Guy {
     this.activity = activity;
     this.name = name;
     this.since = since; // when it started this, if known
+    this.extras = extras;
     this.writeTag();
     if (changed || recolored) this.el.querySelector('.screen').innerHTML = screenFor(activity, color); // a meeting shows you too
     if (changed) {
@@ -602,6 +632,7 @@ class Guy {
       this.el.classList.toggle('clickable', Boolean(activity.done || activity.nap));
       this.nextDecision = 0; // react right away
     }
+    features.tell('dress', this);
   }
 
   setMode(mode) {
@@ -617,6 +648,7 @@ class Guy {
     this.el.classList.toggle('sleep', mode === 'sleep');
     this.el.classList.toggle('think', mode === 'think');
     this.el.classList.toggle('distracted', mode === 'distracted');
+    this.el.classList.toggle('napping', Boolean(NAPS[mode])); // lying down or getting up
     this.el.classList.toggle('held', mode === 'held' || mode === 'fall');
     this.el.classList.toggle('away', AWAY_MODES.has(mode));
     for (const m of AWAY_MODES) this.el.classList.toggle(m, mode === m);
@@ -641,7 +673,7 @@ class Guy {
       this.target = bed.x;
       this.targetDepth = this.depth;
       this.setMode('walk');
-      this.nextDecision = now + (away / SPEED) * 1000 + 300; // then look again: someone may have beaten it there
+      this.nextDecision = now + (away / this.pace) * 1000 + 300; // then look again: someone may have beaten it there
       return;
     }
     this.x = bed.x;
@@ -700,7 +732,7 @@ class Guy {
   // Walk over to say hello. Whoever it's meeting carries on until it's nearly there, or comes too.
   // Returns false if that's off: they're busy now, so another time.
   tickErrand(now, dt) {
-    const { to, both } = this.errand;
+    const { to, both, casual } = this.errand; // casual: they know each other, it's just for a chat
     if (!crowd.has(to) || !canGreet(this) || !canGreet(to)) {
       this.errand = null;
       this.nextDecision = now;
@@ -710,12 +742,12 @@ class Guy {
     this.seat = null;
     if (Math.hypot(to.x - this.x, to.depth - this.depth) < HELLO_NEAR) {
       this.errand = to.errand = null;
-      new Chat(this, to, chatSpot(this, placeOf(to), this.bounds()), { hello: true, both });
+      new Chat(this, to, chatSpot(this, placeOf(to), this.bounds()), { hello: !casual, casual, both });
       return true;
     }
     this.el.classList.toggle('walk', !this.el.classList.contains('show-tag')); // its tag is showing: hold still
     if (this.el.classList.contains('show-tag')) return true;
-    ({ x: this.x, depth: this.depth } = stepToward(this, to, SPEED * dt));
+    ({ x: this.x, depth: this.depth } = stepToward(this, to, this.pace * dt));
     if (Math.abs(to.x - this.x) >= 2) this.el.classList.toggle('left', to.x < this.x);
     return true;
   }
@@ -729,7 +761,7 @@ class Guy {
     this.target = seat.x;
     this.targetDepth = seat.depth;
     this.setMode('walk');
-    this.nextDecision = now + (Math.hypot(seat.x - this.x, seat.depth - this.depth) / SPEED) * 1000 + stay;
+    this.nextDecision = now + (Math.hypot(seat.x - this.x, seat.depth - this.depth) / this.pace) * 1000 + stay;
     // One who's just standing about waits for them.
     if (!USES_LAPTOP.has(seat.friend.activity.kind)) seat.friend.nextDecision = Math.max(seat.friend.nextDecision, this.nextDecision);
     return true;
@@ -802,6 +834,11 @@ class Guy {
       this.place();
       return;
     }
+    if (this.paused) {
+      this.el.classList.remove('walk');
+      this.place();
+      return;
+    }
     const kind = this.activity.kind;
     if (now >= this.nextDecision) {
       this.bed = null;
@@ -833,7 +870,7 @@ class Guy {
         this.pickTarget(now);
         this.setMode('walk');
         // Hanging around after a chat, it shuffles about more.
-        this.nextDecision = now + (this.goodbye ? 3000 + Math.random() * 3500 : 6000 + Math.random() * 8000);
+        this.nextDecision = now + (this.goodbye ? 3000 + Math.random() * 3500 : (6000 + Math.random() * 8000) * features.change('rest', 1, this));
       }
       this.arrived = true;
     }
@@ -847,7 +884,8 @@ class Guy {
       } else if (Math.hypot(dx, there.depth - this.depth) < 2) {
         this.el.classList.remove('sad');
         if (this.seat && this.el.classList.contains('walk')) this.el.classList.toggle('left', this.seat.left);
-        if (USES_LAPTOP.has(kind)) this.sitDown();
+        if (this.el.classList.contains('walk') && features.ask('arrived', this, now)) this.el.classList.remove('walk');
+        else if (USES_LAPTOP.has(kind)) this.sitDown();
         else {
           this.el.classList.remove('walk'); // stand still until the next decision
           const friend = this.lingering(now)?.friend;
@@ -855,7 +893,7 @@ class Guy {
         }
       } else {
         this.el.classList.add('walk');
-        ({ x: this.x, depth: this.depth } = stepToward(this, there, SPEED * (this.el.classList.contains('sad') ? SAD_PACE : 1) * dt));
+        ({ x: this.x, depth: this.depth } = stepToward(this, there, this.pace * (this.el.classList.contains('sad') ? SAD_PACE : 1) * dt));
         // Walking (nearly) straight up or down the screen, it keeps facing the way it was.
         if (Math.abs(dx) >= 2) this.el.classList.toggle('left', dx < 0);
       }
@@ -881,7 +919,7 @@ class Guy {
   writeTag() {
     const { kind, label } = this.activity;
     const time = howLong(this.since, Date.now()); // friends.js
-    const parts = [label || (kind === 'away' ? 'away' : 'wandering around'), time];
+    const parts = [label || (kind === 'away' ? 'away' : 'wandering around'), time, features.ask('tag', this)];
     if (this.el.classList.contains('mine') && !this.face) parts.push('hover over your face 📸');
     this.el.querySelector('.tag').innerHTML = [`<b>${escapeHtml(this.name)}</b>`, ...parts.filter(Boolean).map(escapeHtml)].join(' · ');
   }
@@ -899,6 +937,7 @@ class Guy {
   // Leaving (their app quit): a pale ghost with X eyes floats up and fades, then it's gone.
   ghost() {
     crowd.delete(this);
+    this.holds.clear();
     if (NAPS[this.mode]) clearNap(this.el);
     if (held === this) {
       held = null;

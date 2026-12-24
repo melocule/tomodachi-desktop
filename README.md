@@ -34,7 +34,48 @@ new. This is only on your screen, and never sent to anyone.
 them as to anyone; an agent that's thinking makes a little more time for a friend. Your friends can't see your agents,
 so they don't see any of this either.
 
+**Your dachi grows a personality.** Every so often a ⭐ shows up by its head: there's something new to choose. Click
+it and a menu opens right above it: what it's like, how it stands, walks, says hello, celebrates and sleeps, and what
+it likes to talk about (or type your own). **Friends see the star and the menu too, and can vote.** Their faces show up
+under what they voted for, and you decide. The first comes after a minute, and then they get rarer; time awake and
+chats bring them on. Your friends see the personality you gave it. Right-click any dachi and pick **Personality** to
+see everything about it, and on your own, to choose again. Or point at your own dachi's body, and then at the heart on its chest.
+
+**Yours does what you do.** Open a book in Apple's Books or Kindle and it stands there reading it, with the real cover. Put
+music on in Spotify or Apple's Music and it dances and hums; two who both have music on may dance together, and three or
+more play a concert (it's silent). Point at one to see the song or the book. Come back after a while away, and it stretches.
+
+**They're company for each other.** They think (you see it in a thought bubble) and go over to each other for a chat. After enough
+chats your dachi may pick up a topic or a habit from a friend; its Personality card says who from, and ✕ takes it back.
+
+**They dream.** While a friend's away, their dachi sleeps, and now and then a cloud comes up over it. Click the cloud
+to look inside, and **join the dream**: each kind has a little game of its own. Do well and wake it up, and it's delighted. Do
+badly and it isn't. Dreams are made up on your computer from what it likes and who it last chatted with there, never
+from what your friend was doing.
+
+**Give one a snack** from its right-click menu. Everyone has things they love and things they can't stand; its Personality
+card remembers what you've found out. **Hats, glasses and scarves** unlock like its other traits, and friends see them.
+
+**The flower shop** sells hats, cat ears, halos, tiaras, unicorn horns and wings, for flowers. On the phone page every
+flower you plant also puts one in your purse. At a computer your dachi plants one for every 30 minutes you're there, and
+one when you win a game. Buying doesn't pick any flowers from the field. Right-click your own dachi for the shop, or tap
+the flower in the corner of the phone page. Your phone and your computer have a purse each, until you link them:
+right-click your dachi, **Use my phone too**, and scan the QR code. That joins your group and links the two in one go. Friends see
+what yours wears, not what's in your purse.
+
+**And the rest:** teach yours something it always says (poke it to hear it). **Play a game** with one from its right-click
+menu: win, and your dachi's next trait is a little closer. Once in a long while two fall out over a rice ball, sulk, and make up; drop one by the other to help. The next
+day, a paper by your dachi's head has the news of what they all got up to on your screen. On a few days a year, everyone
+without a hat gets a festive one.
+
+**Don't like one of these?** Right-click your dachi, **Features**, and switch it off, just for you. (On the phone page it's at
+the bottom of the shop.)
+
+Each of these is a file of its own in `renderer/features/`, with a switch for everyone in [`on.js`](renderer/features/on.js).
+
 **Right-click any dachi** for the menu:
+
+- **Personality** shows what it's like. **Snack** and **Game** are next to it, and on your own dachi, **Shop** and **Features**.
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on
   anyone else's menu, brings it back.
@@ -44,6 +85,8 @@ so they don't see any of this either.
 
 **To bring hidden dachi back**, move your mouse to the bottom edge of the screen. They peek over it; click one, or
 pull it up by the head, and they all hoist themselves up, your own dachi included. Move away without clicking and they duck back down.
+
+Anything that's open closes when you click somewhere else, or press Escape.
 
 If there are no dachi on screen to right-click, a small face in the bottom-left corner opens the same menu.
 
@@ -71,9 +114,14 @@ also start a group of its own and invite others, desktops included. They see eve
 whose it is), and you see theirs. A web page can't tell what else someone does on their phone, only whether it's
 showing, so that's all it shares. While it is, they're **focused**: their dachi sits at a laptop showing an empty Mac
 desktop. Once they leave the page or lock the phone, it stands looking at its phone, **distracted**. It takes about 3 seconds to show. The page keeps the screen on so the
-phone doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours; the
-exit button on the page (**Leave group**) makes it go at once. On your own
+phone doesn't lock by itself. When the phone cuts the connection, the dachi stays, distracted, for up to 3 hours. The
+exit button asks: **taking a break** leaves it there, distracted, and **ditching** makes it go until you're back. Closing the tab asks
+too, where the browser lets a page do that (iPhones don't). On your own
 screen, your dachi walks off by itself, and you go with it. The browser's Back button brings you back to the group.
+
+**On your phone and your computer at once, you're one dachi.** It does what your computer says while you're at it, and otherwise
+what your phone says. Yours are told apart from friends' by the QR code above or, until you've scanned it, by your name: a phone
+and a computer with the same name count as one person.
 
 The time of day is mowed into the page's field, like the clock on a lock screen. The field starts out bare. Every
 30 minutes you stay on the page without leaving grows you a flower in your dachi's body color, and every
@@ -94,6 +142,14 @@ refreshes them.
   AppleScript for the browser tab's URL and incognito mode (Chrome, Chrome Canary, Arc, Brave, Edge, Safari),
   Electron's `powerMonitor` for idle/locked. Only the app name, site **hostname** and when you
   started are shared, never full URLs.
+- **Music and books**: the title and artist of what's playing in Spotify or Music, and the title, author and a small picture of the
+  cover of the book that's open in Books or Kindle, are shared with your group. On reading websites it's only that you're reading
+  (and the cover, on Kindle's). A cover comes from the book itself or from Apple's or Amazon's website. Switch either off under **Features**
+  and it isn't even looked at.
+- **Personality**: what you chose for your dachi (words you typed for it, and what it wears, included), what's on its menu now, and your
+  votes on friends' are shared with your group, locked like the rest. Who it's friends with isn't, or who it picked
+  something up from. If you link your phone and computer, what's in
+  your purse goes through the group too, locked with your code: friends' apps get it, but can't open it. They can also tell that your phone and computer are the same person's.
 - **Supabase Realtime Presence** is the "server": every friend group is one Realtime channel
   (`tomodachi:<room id>`). Each app `track()`s its own encrypted state; everyone gets the merged list on every
   change.
@@ -121,7 +177,8 @@ browser permissions; logs go to `tomodachi.log`. `npm run stop` quits every copy
 the terminal with live logs, but then macOS charges camera access to your terminal app instead.
 
 The first time you're in a browser, macOS asks whether Electron may control that browser, and the first
-selfie asks for the camera: click OK / Allow both times.
+selfie asks for the camera: click OK / Allow both times. It asks once more for your music app, and for your books ("data from
+other apps").
 
 ### Try it without Supabase
 

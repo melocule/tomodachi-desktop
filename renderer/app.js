@@ -33,13 +33,35 @@ let peeking = false; // hidden dachi are looking over the bottom edge, because y
 const myColor = () => bodyColor(me.name, me.color, me.custom);
 const guys = new Map(); // id -> Guy
 setUpFriendships({ self: me.id, kept: () => !demo });
-let friends = new Map(); // id -> { name, color, activity }
+// The optional features (features.js), and what they share with friends.
+features.setUp({
+  self: me.id,
+  name: me.name,
+  myId: () => group?.me ?? me.id,
+  guys: () => [...guys.values()].filter((guy) => !guy.hidden),
+  kept: !demo,
+  everyone: () => [...friends],
+  changed: () => {
+    me.extras = features.news();
+    me.person = features.ask('person');
+    publish();
+    render();
+  },
+  takeKeys: (on) => window.tomodachi?.takeKeys(on),
+});
+me.extras = features.news();
+let friends = new Map(); // id -> { name, color, activity }: everyone else in the group, your own phone too
+let people = new Map(); // id -> the same, one for each person, you too (people.js). This is what's on screen
+let known = demo ? {} : loadPeople(); // whose phone is whose
 const bots = new Map();
 const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
 
 function render() {
   if (!allHidden && !meHidden) peeking = false;
-  const everyone = new Map([[me.id, me], ...friends, ...bots]);
+  const one = onePerPerson([[me.id, me], ...friends], known, me.id);
+  learnPeople(known, one.known, guys, !demo);
+  ({ people, known } = one);
+  const everyone = new Map([...people, ...bots]);
   for (const [id, person] of everyone) {
     const isNew = !guys.has(id);
     if (isNew) {
@@ -65,7 +87,8 @@ function render() {
     if (!everyone.has(id)) {
       // Left (quit their app): float away as a ghost, unless it should just quietly not be there.
       // (Nor should a ghost rise out of nowhere from one you can't see.)
-      if (vanishQuietly.delete(id) || guy.gone) guy.remove();
+      // Nor if it's still here, as someone's other device: they just became one.
+      if (vanishQuietly.delete(id) || guy.gone || (one.owner.has(id) && one.owner.get(id) !== id)) guy.remove();
       else guy.ghost();
       guys.delete(id);
     }
@@ -109,7 +132,7 @@ function menuItems(mine) {
   const choice = (label, icon, color, run) => ({ label, icon, color, run });
   const items = [];
   if (group) {
-    const note = connected ? `${[...friends.values()].filter((f) => f.activity.kind !== 'distracted' && !f.dropped).length + 1} online` : channel ? 'Connecting…' : 'Offline';
+    const note = connected ? `${[...people].filter(([id, f]) => id !== me.id && f.activity.kind !== 'distracted' && !f.dropped).length + 1} online` : channel ? 'Connecting…' : 'Offline';
     items.push({ note, on: connected });
   }
   if (mine) items.push(choice('Hide my dachi', 'hide', 'violet', () => setMeHidden(true)));
@@ -138,7 +161,7 @@ function menuItems(mine) {
 }
 document.addEventListener('dachi-menu', ({ detail: { id, x, y } }) => {
   const color = getComputedStyle(guys.get(id).el).getPropertyValue('--c');
-  openMenu({ x, y, color, items: menuItems(id === me.id) });
+  openMenu({ x, y, color, items: features.change('menu', menuItems(id === me.id), guys.get(id)) });
 });
 
 // With no dachi on screen there's nothing to right-click, so a small button in the corner stands in.
@@ -437,6 +460,13 @@ if (demo) {
   // Friends on the phone page: one who's there, and one who has left it.
   bots.set('bot-Kai', { name: 'Kai', activity: { kind: 'phone', label: 'focused' }, since: Date.now() - 12 * 60_000 });
   bots.set('bot-Nori', { name: 'Nori', activity: { kind: 'distracted', label: 'distracted' }, since: Date.now() - 8 * 60_000 });
+  // They have personalities too, if those features are on.
+  const pretendExtras = () => {
+    [...bots.values()].filter((bot) => !bot.npc).forEach((bot, i) => (bot.extras = features.pretend(bot.extras, i)));
+    render();
+  };
+  pretendExtras();
+  setInterval(pretendExtras, 4000);
   // Pretend typing: bursts of a few seconds, with pauses in between.
   const fakeTyping = (person) => {
     const flip = () => {
@@ -503,6 +533,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   for (const guy of guys.values()) guy.tick(now, dt);
+  features.tick(now);
   requestAnimationFrame(frame);
 }
 render();

@@ -1,0 +1,132 @@
+/* Things they do with nothing to do (pastimes.js). As in quirks.css, whole-body moves or a part about its joint. */
+.guy[data-pastime] {
+  & svg.body { transform-origin: 50% 94%; }
+  & .body :is(.pose-head, .pose-arm, .pose-arm-back) { transform-box: view-box; }
+  & .body .pose-head { transform-origin: 25px 39px; }
+  & .body .pose-arm { transform-origin: 32.51px 43.01px; }
+  & .body .pose-arm-back { transform-origin: 19.22px 43.67px; }
+}
+.guy:is([data-pastime='dance'], [data-pastime='party']) {
+  & svg.body { animation: fun-dance 0.9s ease-in-out infinite; }
+  & .body .pose-arm { animation: fun-arm 0.9s ease-in-out infinite; }
+  & .body .pose-arm-back { animation: fun-arm-back 0.9s ease-in-out infinite; }
+}
+@keyframes fun-dance {
+  0%, 100% { rotate: -8deg; translate: -1px 0; }
+  25%, 75% { translate: 0 -4px; }
+  50% { rotate: 8deg; translate: 1px 0; }
+}
+@keyframes fun-arm {
+  0%, 100% { transform: rotate(35deg); }
+  50% { transform: rotate(-38deg); }
+}
+@keyframes fun-arm-back {
+  0%, 100% { transform: rotate(38deg); }
+  50% { transform: rotate(-35deg); }
+}
+.guy[data-pastime='stretch'] {
+  & svg.body { animation: fun-stretch 2.6s ease-in-out infinite; }
+  & .body .pose-arm { animation: fun-reach 2.6s ease-in-out infinite; }
+  & .body .pose-arm-back { animation: fun-reach-back 2.6s ease-in-out infinite; }
+}
+@keyframes fun-stretch {
+  0%, 100% { scale: 1 1; rotate: 0deg; }
+  30% { scale: 0.96 1.07; rotate: 0deg; }
+  60%, 75% { scale: 1 1; rotate: 13deg; }
+}
+@keyframes fun-reach {
+  0%, 100% { transform: rotate(0deg); }
+  30%, 75% { transform: translate(3.5px, -1px) rotate(-45deg); }
+}
+@keyframes fun-reach-back {
+  0%, 100% { transform: rotate(0deg); }
+  30%, 75% { transform: translate(-3.5px, -1px) rotate(45deg); }
+}
+.guy[data-pastime='hum'] svg.body {
+  animation: fun-hum 2.4s ease-in-out infinite;
+}
+@keyframes fun-hum {
+  0%, 100% { rotate: -4deg; }
+  50% { rotate: 4deg; }
+}
+.guy:is([data-pastime='hum'], [data-pastime='dance'], [data-pastime='party'])::after {
+  content: '♪  ♫';
+  position: absolute;
+  left: 12px;
+  bottom: 72px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--line);
+  -webkit-text-stroke: 3px var(--paper, #fffdf6);
+  paint-order: stroke fill;
+  animation: fun-notes 2.4s ease-in-out infinite;
+}
+@keyframes fun-notes {
+  0% { translate: 0 6px; opacity: 0; }
+  30%, 65% { opacity: 1; }
+  100% { translate: 5px -9px; opacity: 0; }
+}
+.guy:is(.show-tag, .has-bubble, .thinking-of)[data-pastime]::after {
+  display: none;
+}
+.guy[data-pastime='nod'] {
+  & :is(.pupils, .eyelid) { display: none; }
+  & .shut-eye { display: inline; }
+  & .body .pose-head { animation: fun-nod 3s ease-in infinite; }
+}
+@keyframes fun-nod {
+  0%, 100% { transform: none; }
+  70%, 88% { transform: translate(1px, 2.4px) rotate(13deg); }
+  93% { transform: rotate(-4deg); }
+}
+.pastime-prop {
+  position: absolute;
+  z-index: 2; /* in its hands, in front of it */
+  pointer-events: none;
+}
+.pastime-prop svg {
+  display: block;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.guy[data-pastime='snack'] .body .pose-arm,
+.pastime-snack {
+  animation: fun-bite 1.8s ease-in-out infinite;
+}
+.guy[data-pastime='snack'] .body .pose-arm {
+  animation-name: fun-bite-arm;
+}
+.pastime-snack {
+  left: 43px;
+  bottom: 19px;
+  width: 17px;
+}
+@keyframes fun-bite {
+  0%, 45%, 100% { translate: 0 0; }
+  60%, 80% { translate: -3px -10px; }
+}
+@keyframes fun-bite-arm {
+  0%, 45%, 100% { transform: rotate(0deg); }
+  60%, 80% { transform: rotate(-26deg); }
+}
+.pastime-ball {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: 0 0 0 -7px;
+  box-sizing: border-box;
+  border: 2.5px solid #363333;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--orange) 30%, var(--yellow) 30% 70%, var(--blue) 70%);
+  pointer-events: none;
+}
+.guy[data-pastime='catch'].throwing .body .pose-arm {
+  animation: fun-throw 0.45s ease-out;
+}
+@keyframes fun-throw {
+  0% { transform: rotate(25deg); }
+  45% { transform: rotate(-40deg); }
+}
