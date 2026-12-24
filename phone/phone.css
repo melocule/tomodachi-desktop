@@ -187,5 +187,5 @@ dialog.card > :last-child,
 .guy .face-hit { pointer-events: auto; touch-action: none; }
 /* The features' bubble goes over every dachi (they're layered by how near they are: guys.js), and the star
    by a head can be tapped. */
-.feature-bubble { z-index: 200000; }
+:is(.feature-bubble, .bubble-layer) { z-index: 200000; }
 .guy .unlock-star { touch-action: manipulation; }

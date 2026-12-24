@@ -121,7 +121,8 @@ features.add('dreams', {
     const { how, goal, ring } = DREAM_PLAY[dream.scene];
     const s = newPlay(dream.scene);
     el.innerHTML = `<div class="dream dream-play dream-${dream.scene}"><span class="dream-score"></span><span class="dream-hearts"></span><i class="dream-time"></i></div><p></p>`;
-    el.querySelector('p').textContent = `${how}. ${goal} ${PLAY.goal} before ${guy.name} wakes up`;
+    const doIt = features.world.planted ? how.replace('click', 'tap').replace('your mouse', 'your finger').replace('move the mouse', 'slide your finger') : how; // on the phone page
+    el.querySelector('p').textContent = `${doIt}. ${goal} ${PLAY.goal} before ${guy.name} wakes up`;
     const stage = el.firstChild;
     if (dream.scene === 'moon') stage.insertAdjacentHTML('afterbegin', '<span class="dream-ground"></span>');
     if (ring) stage.insertAdjacentHTML('afterbegin', `<span class="dream-ring" style="left:${RING}px"></span>`);
