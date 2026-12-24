@@ -10,6 +10,9 @@ const FEATURES_ON = {
   smalltalk: true, // they walk up to each other and chat by themselves
   influence: true, // it picks up topics and quirks from friends
   pastimes: true, // dancing, reading, playing catch...
+  dreams: true, // asleep, it dreams, and you can look inside
+  snacks: true, // right-click, "give a snack"
+  outfits: true, // hats, glasses and things around the neck
 };
 
 if (typeof module !== 'undefined') module.exports = { FEATURES_ON };

@@ -6,7 +6,9 @@
 //   of(guy)              its side of a dachi, read from what that friend shared (never trust its shape)
 //   dress(guy)           a dachi's news just came in: put it on
 //   tick(now, guys)      four times a second
+//   dressed(el)          a little picture of a dachi was made (kit.js): dress that too
 //   chatted(a, b)        two finished a chat
+//   fed(guy)             it was given a snack
 //   arrived(guy, now)    it got where it was walking; true if there's something to do here
 //   leaving(guy, now)    it's being walked off the phone's screen: let go of it
 //   menu(items, guy)     the right-click menu, to add to

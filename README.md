@@ -45,6 +45,13 @@ see everything about it, and on your own, to choose again.
 or nod off on their feet, go over to each other for a chat, dance together, share a snack or play catch. After enough
 chats your dachi may pick up a topic or a habit from a friend; its Personality card says who from, and ✕ takes it back.
 
+**They dream.** While a friend's away, their dachi sleeps, and now and then a cloud comes up over it. Click the cloud
+to look inside. Dreams are made up on your computer from what it likes and who it last chatted with there, never
+from what your friend was doing.
+
+**Give one a snack** from its right-click menu. Everyone has things they love and things they can't stand; its Personality
+card remembers what you've found out. **Hats, glasses and scarves** unlock like its other traits, and friends see them.
+
 Each of these is a file of its own in `renderer/features/`, with a switch in [`on.js`](renderer/features/on.js).
 
 **Right-click any dachi** for the menu:

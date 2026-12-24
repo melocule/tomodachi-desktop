@@ -39,8 +39,13 @@ Before building anything, from the list or a new idea, it has to be a yes to all
 3. After every third feature, spend one turn on the whole: watch it for some minutes, and fix what's crowded, slow or buggy.
 4. List finished: think of the next best ideas, write them down with why, and build those that pass. If none do, polish
    instead. Better a few good ones than many.
-5. Stop at 8 in the morning New York time, and send the summary.
+5. There's no closing time: go on until the usage limit, or until more would make the app worse. That's when any of these
+   is true: the last idea only just passed the questions above; something moves or pops up so often that it's
+   distracting; the right-click menu has more than 3 things from features; or fixing bugs takes longer than building. Then
+   stop adding, tidy up, and send the summary.
 
 ## Done
 
-Nothing yet.
+- `dreams`, `snacks`, `outfits`. Tastes in snacks come from the name, so they're the same on every screen with nothing
+  sent. Snacks and dreams aren't told to friends; outfits are, like the other choices. The right-click menu now has 2
+  things from features. **Next: `catchphrases`.**

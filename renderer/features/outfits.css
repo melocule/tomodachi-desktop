@@ -1,0 +1,15 @@
+/* Things to wear (outfits.js). Clicks go through to the head. */
+.body .outfit,
+.body .outfit * {
+  pointer-events: none;
+}
+/* Hopping for you, they go down with the head: crouch in style.css. */
+.guy.jump:not(.held) .body .outfit {
+  animation: crouch 0.9s infinite;
+}
+.guy.ghost .outfit {
+  display: none;
+}
+.guy.away .outfit-neck {
+  display: none; /* it hangs from a ledge by its arms: there's no neck to see */
+}

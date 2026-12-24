@@ -8,6 +8,7 @@
 // The first half is the rules, which the tests run too.
 const GROW_MINUTE = 1; // for each minute it's awake
 const GROW_CHAT = 5; // for each chat it has
+const GROW_FED = 3; // and each snack
 const GROW_AT = [1, 15, 45, 90, 180, 300, 480, 700, 1000, 1350, 1750]; // each brings one more choice
 const GROW_AFTER = 450; // and then one every so many
 const OFFER_MOST = 4; // choices at a time
@@ -131,6 +132,9 @@ features.add('unlocks', {
     if (pair.some((guy) => guy.id === features.world.self)) this.mine.points += GROW_CHAT;
   },
 
+  fed(guy) {
+    if (guy.id === features.world.self) this.mine.points += GROW_FED;
+  },
   leaving(guy) {
     if (openedBubble?.guy === guy) openedBubble.close();
   },

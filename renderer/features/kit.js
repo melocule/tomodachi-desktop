@@ -49,6 +49,7 @@ function dachiPicture(color, { classes = '', data = {} } = {}) {
   el.style.setProperty('--c', color);
   Object.assign(el.dataset, data);
   applyFace(el);
+  features.tell('dressed', el); // what it wears, say
   return el;
 }
 
@@ -69,10 +70,11 @@ function bubbleSpot(head, size, screen) {
 let openedBubble = null; // one at a time: { guy, el, draw, busy, close }
 const upright = (guy) => !['held', 'fall', 'run', 'sleep', 'doze', 'rouse'].includes(guy.mode) && !AWAY_MODES.has(guy.mode) && !guy.hidden && !guy.chat;
 
-// Its dachi stands still while it's open. draw(el) fills it, and again on refresh().
-function openBubble(guy, className, draw) {
+// Its dachi stands still while it's open. draw(el) fills it, and again on refresh(). may(guy): whether it can be
+// open for that one just now.
+function openBubble(guy, className, draw, { may = upright } = {}) {
   openedBubble?.close();
-  if (!upright(guy) || !guy.el.isConnected) return null;
+  if (!may(guy) || !guy.el.isConnected) return null;
   const el = document.createElement('div');
   el.className = `feature-bubble ${className}`;
   document.body.append(el);
@@ -91,7 +93,7 @@ function openBubble(guy, className, draw) {
     el.style.left = `${spot.left}px`;
     el.style.top = `${spot.top}px`;
   };
-  const check = setInterval(() => (upright(guy) && guy.el.isConnected ? place() : bubble.close()), 200);
+  const check = setInterval(() => (may(guy) && guy.el.isConnected ? place() : bubble.close()), 200);
   const bubble = {
     guy,
     el,

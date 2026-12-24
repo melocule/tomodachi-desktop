@@ -28,7 +28,10 @@ const { thoughtAbout } = require('../renderer/features/thoughts.js');
 const { pickTalk } = require('../renderer/features/smalltalk.js');
 const { rubOff } = require('../renderer/features/influence.js');
 const { pickSolo, pairChoices, SOLO } = require('../renderer/features/pastimes.js');
-const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS];
+const { dreamUp, tellDream, DREAMS } = require('../renderer/features/dreams.js');
+const { SNACKS, tasteOf, trayFor } = require('../renderer/features/snacks.js');
+const { OUTFITS } = require('../renderer/features/outfits.js');
+const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS];
 
 test('every feature has a switch, a file and its lines in the page, and nothing else names one', () => {
   const page = fs.readFileSync(path.join(__dirname, '../renderer/index.html'), 'utf8');
@@ -162,4 +165,38 @@ test('pastimes suit whoever does them, and how far apart two are', () => {
   assert.deepEqual(pairChoices(200), ['catch']);
   assert.ok(pairChoices(80).includes('snack'));
   assert.deepEqual(pairChoices(900), []);
+});
+
+test('no two slots share a name or a place in line', () => {
+  assert.equal(new Set(slots.map(({ slot }) => slot)).size, slots.length);
+  assert.equal(new Set(slots.map(({ order }) => order)).size, slots.length);
+});
+
+test('a dream is only made of what it is given, and can always be told', () => {
+  const friend = { name: 'Juno', color: '#fff', id: 'j' };
+  for (let i = 0; i < 300; i++) {
+    const dream = dreamUp({ likes: ['music'], friend: i % 2 ? friend : null });
+    assert.ok(DREAMS[dream.scene]);
+    assert.ok(i % 2 || dream.friend === null);
+    const told = tellDream(dream, 'Mika', dream.friend?.name);
+    assert.doesNotMatch(told, /[{}]|undefined|null/);
+  }
+  assert.equal(typeof dreamUp({ likes: [], friend: null }, () => 0).thing, 'string');
+});
+
+test('everyone has their own taste, and always the same', () => {
+  for (const name of ['Mika', 'Juno', 'melo', 'x', '']) {
+    const tastes = Object.keys(SNACKS).map((id) => tasteOf(name, id));
+    assert.equal(tastes.filter((t) => t === 'love').length, 2);
+    assert.equal(tastes.filter((t) => t === 'yuck').length, 2);
+    assert.deepEqual(tastes, Object.keys(SNACKS).map((id) => tasteOf(name.toUpperCase(), id)));
+  }
+  const loved = new Set(['Ana', 'Ben', 'Cy', 'Di', 'Eli', 'Flo'].map((name) => Object.keys(SNACKS).filter((id) => tasteOf(name, id) === 'love').join()));
+  assert.ok(loved.size >= 4);
+});
+
+test('the tray always has something new to try, while there is anything', () => {
+  const all = Object.keys(SNACKS);
+  for (let i = 0; i < 50; i++) assert.ok(trayFor(all.slice(1)).includes(all[0]));
+  assert.equal(new Set(trayFor(all)).size, 4);
 });
