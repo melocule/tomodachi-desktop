@@ -14,6 +14,7 @@
 //   happened(what, guys) something for the news: see news.js
 //   arrived(guy, now)    it got where it was walking; true if there's something to do here
 //   leaving(guy, now)    it's being walked off the phone's screen: let go of it
+//   interrupted(guy, now)  you've given it something else to do
 //   menu(items, guy)     the right-click menu, to add to
 //   lines(lines, a, b)   what two are about to say in a chat, to change
 //   picture(what)        the HTML for a picture in a bubble that chat.js doesn't know

@@ -50,14 +50,14 @@ features.add('band', {
   // It's there: wait for the others, instead of sitting down to work.
   arrived(guy) {
     if (!this.now?.guys.includes(guy) || this.now.playing) return false;
-    guy.paused = true;
+    guy.holds.add('band');
     return true;
   },
   go(now, all) {
     const { guys, since, playing } = this.now;
     const ok = guys.every((guy) => all.includes(guy) && guy.mode === 'walk' && !guy.chat && !guy.activity.done && ['idle', 'app', 'web', 'phone'].includes(guy.activity.kind));
     if (!ok || now - since > (playing ? BAND_MS : BAND_COMING)) return this.end(now, playing);
-    if (playing || !guys.every(({ paused }) => paused)) return;
+    if (playing || !guys.every(({ holds }) => holds.has('band'))) return;
     Object.assign(this.now, { playing: true, since: now });
     guys.forEach((guy, i) => {
       const name = Object.keys(INSTRUMENTS)[i];
@@ -77,7 +77,7 @@ features.add('band', {
       guy.el.querySelector('.instrument')?.remove();
       delete guy.el.dataset.plays;
       delete guy.el.dataset.busy;
-      if (openedBubble?.guy !== guy) guy.paused = false;
+      guy.holds.delete('band');
       guy.target = guy.x;
       guy.targetDepth = guy.depth;
       guy.nextDecision = Math.min(guy.nextDecision, now + 1200 + Math.random() * 2500);

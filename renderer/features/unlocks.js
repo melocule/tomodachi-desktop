@@ -265,6 +265,7 @@ function wordBox(bubble, use) {
   const input = form.firstChild;
   input.addEventListener('pointerdown', () => {
     bubble.busy = true;
+    bubble.typedAt = Date.now();
     features.world.takeKeys(true); // before the click puts the cursor in it
   });
   input.addEventListener('blur', (e) => {
@@ -279,6 +280,7 @@ function wordBox(bubble, use) {
     e.preventDefault();
     window.tomodachi.editText(action);
   });
+  input.addEventListener('input', () => (bubble.typedAt = Date.now()));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const word = cleanWord(input.value);

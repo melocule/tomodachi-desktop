@@ -58,6 +58,7 @@ const BUBBLE_GAP = 24; // px between the bubble and its head: room for a hat
 const BUBBLE_EDGE = 8; // px kept clear at the screen's edges
 const BUBBLE_LEAVE = 1800; // ms you can be off it before it closes
 const BUBBLE_UNTOUCHED = 12_000; // and if you never went to it at all
+const BUBBLE_TYPING = 15_000; // or since you last typed, if you left it half way through a word
 
 function bubbleSpot(head, size, screen) {
   const clamp = (v, most) => Math.max(BUBBLE_EDGE, Math.min(v, most - BUBBLE_EDGE));
@@ -78,12 +79,12 @@ function openBubble(guy, className, draw, { may = upright } = {}) {
   const el = document.createElement('div');
   el.className = `feature-bubble ${className}`;
   document.body.append(el);
-  guy.paused = true;
+  guy.holds.add('bubble');
   guy.el.classList.add('has-bubble');
   let closing = 0;
   const closeIn = (ms) => {
     clearTimeout(closing);
-    closing = setTimeout(() => (bubble.busy ? closeIn(ms) : bubble.close()), ms);
+    closing = setTimeout(() => (bubble.busy && Date.now() - bubble.typedAt < BUBBLE_TYPING ? closeIn(ms) : bubble.close()), ms);
   };
   const pressed = (e) => {
     if (!el.contains(e.target) && !guy.el.contains(e.target)) bubble.close();
@@ -98,6 +99,7 @@ function openBubble(guy, className, draw, { may = upright } = {}) {
     guy,
     el,
     busy: false, // typing in it
+    typedAt: 0,
     refresh() {
       if (bubble.busy) return;
       draw(el, bubble);
@@ -112,7 +114,7 @@ function openBubble(guy, className, draw, { may = upright } = {}) {
       if (bubble.busy) features.world.takeKeys(false);
       const over = el.matches(':hover');
       el.remove();
-      guy.paused = false;
+      guy.holds.delete('bubble');
       guy.el.classList.remove('has-bubble');
       if (over) captureMouse(false); // clicks go to what's behind again
     },

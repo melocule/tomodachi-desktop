@@ -76,11 +76,15 @@ features.add('pastimes', {
     for (const fun of this.going.filter(({ guys }) => guys.includes(guy))) this.end(fun, now);
   },
 
+  interrupted(guy, now) {
+    this.leaving(guy, now);
+  },
+
   begin(name, guys, now) {
     const { ms } = SOLO[name] ?? PAIRS[name];
     const fun = { name, guys, since: now, until: now + ms, props: [], kinds: guys.map((guy) => guy.activity.kind) };
     guys.forEach((guy, i) => {
-      guy.paused = true;
+      guy.holds.add('pastime');
       guy.target = guy.x;
       guy.targetDepth = guy.depth;
       guy.el.classList.remove('walk');
@@ -110,7 +114,7 @@ features.add('pastimes', {
     for (const guy of fun.guys) {
       delete guy.el.dataset.pastime;
       guy.el.classList.remove('throwing');
-      if (openedBubble?.guy !== guy) guy.paused = false;
+      guy.holds.delete('pastime');
       guy.nextDecision = Math.max(guy.nextDecision, now + 1500);
     }
   },

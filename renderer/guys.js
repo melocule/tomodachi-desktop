@@ -300,7 +300,7 @@ class Guy {
     this.errand = null; // { to, both }: who it's walking over to, to say hello
     this.bed = null; // { x, left }: where it's walking to, to sleep
     this.nextDecision = 0;
-    this.paused = false; // a feature wants it to stay where it is (features.js)
+    this.holds = new Set(); // features that want it to stay where it is, by name (features.js)
     this.extras = undefined; // what its owner's features shared
     this.activity = { kind: 'idle' };
     this.name = '';
@@ -571,6 +571,11 @@ class Guy {
     this.targetDepth = this.depth;
     this.setMode(carrying ? 'sit' : 'walk');
     this.nextDecision = now + 1500; // stand there a moment before wandering off
+  }
+
+  // Each lets go of it by itself, so one that's done doesn't set it off in the middle of another's.
+  get paused() {
+    return this.holds.size > 0;
   }
 
   // How fast it walks, px per second.
@@ -916,7 +921,7 @@ class Guy {
   // Leaving (their app quit): a pale ghost with X eyes floats up and fades, then it's gone.
   ghost() {
     crowd.delete(this);
-    this.paused = false;
+    this.holds.clear();
     if (NAPS[this.mode]) clearNap(this.el);
     if (held === this) {
       held = null;

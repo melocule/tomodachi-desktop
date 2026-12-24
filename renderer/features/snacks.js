@@ -53,7 +53,7 @@ features.add('snacks', {
     }
   },
   can(guy) {
-    return upright(guy) && !this.eating.has(guy) && !guy.paused && !guy.errand && !guy.activity.done && ['walk', 'sit'].includes(guy.mode);
+    return upright(guy) && !this.eating.has(guy) && !guy.errand && !guy.el.dataset.busy && !guy.activity.done && ['walk', 'sit'].includes(guy.mode);
   },
   menu(items, asked) {
     const guy = asked ?? null;
@@ -95,7 +95,8 @@ features.add('snacks', {
     this.eaten.set(guy.id, [...lately, now]);
     this.eating.add(guy);
     const seated = guy.mode === 'sit';
-    if (!seated) guy.paused = true;
+    features.tell('interrupted', guy, performance.now()); // no humming with its mouth full
+    if (!seated) guy.holds.add('snack');
     const food = document.createElement('div');
     food.className = 'snack-food';
     food.innerHTML = svgIcon(SNACKS[id].icon);
@@ -103,7 +104,7 @@ features.add('snacks', {
     setTimeout(() => {
       food.remove();
       this.eating.delete(guy);
-      if (!seated && openedBubble?.guy !== guy) guy.paused = false;
+      guy.holds.delete('snack');
       if (!guy.el.isConnected || !upright(guy)) return; // off to something else meanwhile
       const taste = tasteOf(guy.name, id);
       this.say(guy, TASTES[taste].say, SNACK_SHOW);
