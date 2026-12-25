@@ -481,6 +481,22 @@ body {
   transform: translate(1.2px, 1.4px); /* eyes on the ground */
 }
 
+/* afk: nobody's at the computer, but it's still on. Nodding off on its feet. */
+.guy.nodding:not(.walk, .sit, .held, .sleep, .napping, .away, .ghost, .jump, .show-tag, .chatting) {
+  & :is(.pupils, .eyelid) { display: none; }
+  & .shut-eye { display: inline; }
+  & .body .pose-head {
+    transform-box: view-box;
+    transform-origin: 25px 39px;
+    animation: nod-off 3s ease-in infinite;
+  }
+}
+@keyframes nod-off {
+  0%, 100% { transform: none; }
+  70%, 88% { transform: translate(1px, 2.4px) rotate(13deg); }
+  93% { transform: rotate(-4deg); }
+}
+
 /* distracted (a friend who left the phone page): standing still, eyes down on the phone in its hand.
    The arms and the head's tilt come from poses.js. */
 .body .phone {

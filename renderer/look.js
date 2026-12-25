@@ -263,7 +263,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
     const snapped = (photo) => {
       mine.snapped = photo;
       img.hidden = !photo;
-      if (photo) img.src = photo;
+      if (photo) img.src = photo.round;
       button('snap').hidden = Boolean(photo);
       zoom.style.visibility = photo ? 'hidden' : '';
       button('retake').hidden = button('use').hidden = !photo;
@@ -271,7 +271,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
     button('snap').addEventListener('click', () => mine.snap());
     button('retake').addEventListener('click', () => snapped(null));
     button('use').addEventListener('click', () => {
-      onFace(mine.snapped);
+      onFace(mine.snapped.round, mine.snapped.wide);
       close();
     });
 
@@ -299,7 +299,10 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
   }
 }
 
-// What's inside the dotted circle, as a small round picture (PNG keeps the corners see-through).
+// What's inside the dotted circle, as a small round picture (PNG keeps the corners see-through), and the square around it
+// with a bit more on every side, for when its head turns (features/glance.js).
+const WIDE = 1.3; // times the circle
+const WIDE_SIZE = 116; // px
 function takePhoto(video, zoom) {
   const { videoWidth: w, videoHeight: h } = video;
   const side = (Math.min(w, h) / zoom) * GUIDE_SHARE;
@@ -311,7 +314,18 @@ function takePhoto(video, zoom) {
   ctx.translate(PHOTO_SIZE, 0); // mirrored, so it matches what you saw
   ctx.scale(-1, 1);
   ctx.drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
-  return canvas.toDataURL('image/png');
+  const round = canvas.toDataURL('image/png');
+
+  const more = document.createElement('canvas');
+  more.width = more.height = WIDE_SIZE;
+  const wide = more.getContext('2d');
+  const all = Math.min(side * WIDE, w, h); // no more than the camera saw
+  const size = (WIDE_SIZE * all) / (side * WIDE);
+  wide.translate(WIDE_SIZE, 0);
+  wide.scale(-1, 1);
+  wide.drawImage(video, (w - all) / 2, (h - all) / 2, all, all, 0, 0, WIDE_SIZE, WIDE_SIZE); // under it, should it fall short
+  wide.drawImage(video, (w - all) / 2, (h - all) / 2, all, all, (WIDE_SIZE - size) / 2, (WIDE_SIZE - size) / 2, size, size);
+  return { round, wide: more.toDataURL('image/jpeg', 0.72) };
 }
 
 if (typeof module !== 'undefined') module.exports = { lookSpot };

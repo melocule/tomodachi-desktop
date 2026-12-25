@@ -65,6 +65,16 @@ function setUpGroup(win) {
     boxes.map(([who, box]) => [who, keys?.room === room ? groups.open(keys.key, who, box) : null]),
   );
 
+  // Resolves to the name as friends see it now.
+  ipcMain.handle('set-name', (_e, text) => {
+    const name = cleanName(text);
+    if (name && name !== shownName()) {
+      fs.writeFileSync(nameFile(), name);
+      if (!win.isDestroyed()) win.webContents.send('name', name);
+    }
+    return shownName();
+  });
+
   // The invite's QR code needs more room than the rest.
   ipcMain.on('fit-group', (_e, height) => {
     if (groupWin && !groupWin.isDestroyed()) groupWin.setContentSize(380, Math.min(800, Math.max(300, Math.ceil(height))));
@@ -86,7 +96,7 @@ function setUpGroup(win) {
       webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false },
     });
     groupWin.loadFile(path.join(__dirname, 'renderer', 'group.html'), {
-      query: { name: myName(), ready: server().supabaseUrl && server().supabaseKey ? '1' : '', action: String(action) },
+      query: { name: shownName(), ready: server().supabaseUrl && server().supabaseKey ? '1' : '', action: String(action) },
     });
     app.focus({ steal: true }); // so you can type in it right away
   });
@@ -102,7 +112,18 @@ function loadEnv() {
   }
 }
 
+// What this copy goes by on this computer: what it keeps is kept under this name, so it never changes.
 const myName = () => process.env.NAME || os.userInfo().username;
+// What friends see. Until you say (in the group window), it's the same.
+const nameFile = () => path.join(app.getPath('userData'), 'name.txt');
+function shownName() {
+  try {
+    return cleanName(fs.readFileSync(nameFile(), 'utf8')) || myName();
+  } catch {
+    return myName();
+  }
+}
+const cleanName = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 20).trim();
 // The publishable key is meant to be public: it only lets an app connect.
 const server = () => ({
   supabaseUrl: process.env.SUPABASE_URL || '',
@@ -140,6 +161,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), {
     query: {
       name: myName(),
+      shown: shownName(),
       color: env.COLOR || '#e8442e',
       ...server(),
       demo: env.DEMO_FRIENDS || '',

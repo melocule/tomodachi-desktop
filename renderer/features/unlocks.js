@@ -117,7 +117,7 @@ features.add('unlocks', {
     if (features.world.follows()) this.mine.offer = null; // your laptop's the one that grows
     else if (me) {
       // Growing, while it's up.
-      const awake = me.activity.kind !== 'away';
+      const awake = !['away', 'afk'].includes(me.activity.kind);
       if (awake && this.since !== null) this.mine.points += (Math.min(now - this.since, 5000) / 60_000) * GROW_MINUTE;
       this.since = awake ? now : null;
       if (now - (this.savedAt ?? 0) > 60_000) {

@@ -131,7 +131,7 @@ features.add('shop', {
   tick(now) {
     const me = features.me();
     if (!me || features.world.planted) return; // the phone page grows its own
-    const awake = me.activity.kind !== 'away';
+    const awake = !['away', 'afk'].includes(me.activity.kind);
     if (awake && this.since !== null) this.mine.grown += Math.min(now - this.since, 5000);
     this.since = awake ? now : null;
     if (now - (this.savedAt ?? 0) > 60_000) {

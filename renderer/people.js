@@ -5,11 +5,11 @@
 // aren't both linked to something, if they go by the same name. Two laptops are never one person, nor are two phones
 // unless they belong to the same laptop.
 //
-// The laptop comes first: it knows what they're really doing. With nobody at it (asleep, locked, or the app's not
+// The laptop comes first: it knows what they're really doing. With nobody at it (afk, asleep, locked, or the app's not
 // running), it's whatever the phone says: focused while the page is open, distracted once they've left it.
 const PERSON_MOST = 64; // characters
 
-const atLaptop = (friend) => !friend.dropped && friend.activity.kind !== 'away';
+const atLaptop = (friend) => !friend.dropped && !['away', 'afk'].includes(friend.activity.kind);
 const calledTheSame = (a, b) => {
   const plain = (name) => String(name ?? '').trim().toLowerCase();
   return plain(a.name) !== '' && plain(a.name) === plain(b.name);

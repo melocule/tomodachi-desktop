@@ -1,7 +1,10 @@
 // One purse for your phone and your computer. One shows a code, and you type it into the other's flower shop. From then on,
 // whenever both are in the group at the same time, they tell each other what they've earned, spent and bought.
 //
-// Easier still: "use my phone too" in the right-click menu shows a picture to scan, which joins the group and links in one go.
+// With the same name on both, there's nothing to do: they find each other in the group, and the code comes from the name. That's
+// no secret, so a friend who wanted to could look in your purse, but it's only flowers. A code of your own is one.
+//
+// For joining on your phone in the first place, "use my phone too" in the right-click menu shows a picture to scan, which joins the group and links in one go.
 //
 // There's no server that knows they're both you, so it goes through the group, locked with a key made from the code:
 // friends' apps get a box they can't open. They do get to know that the two are one person (`person`), to show one dachi. Each device keeps what it last heard, so the other
@@ -15,6 +18,18 @@ const LINK_LOOK = 1000; // ms
 function cleanCode(text) {
   const code = String(text).toLowerCase().replace(/[^a-z0-9]/g, '');
   return code.length === CODE_LONG && [...code].every((ch) => CODE_LETTERS.includes(ch)) ? code : '';
+}
+// The code that goes with a name: always the same one.
+async function codeFor(name) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`tomodachi name ${plainName(name)}`)));
+  return [...bytes.slice(0, CODE_LONG)].map((n) => CODE_LETTERS[n % CODE_LETTERS.length]).join('');
+}
+const plainName = (name) => String(name ?? '').trim().toLowerCase();
+// Is the one other device by this name in the group your phone, if this is a computer, or the other way round? With any more by that
+// name, who's whose is anyone's guess. others: [{ name, phone }].
+function twin(name, phone, others) {
+  const same = plainName(name) ? others.filter((other) => plainName(other.name) === plainName(name)) : [];
+  return same.length === 1 && Boolean(same[0].phone) !== phone;
 }
 const showCode = (code) => `${code.slice(0, 4)}-${code.slice(4)}`;
 function newCode() {
@@ -61,7 +76,7 @@ async function openLedger(key, box) {
 }
 
 features.add('link', {
-  mine: { code: '', id: '', other: null }, // other: the last we heard from the other device
+  mine: { code: '', id: '', other: null, apart: false }, // apart: you unlinked them, so their names don't link them again; other: the last we heard from the other device
   key: null, // from the code: { code, made: a promise of the key }
   box: undefined, // our side, locked
   tag: '', // the same on both devices, and says nothing about the code
@@ -73,7 +88,7 @@ features.add('link', {
     const saved = features.load('link');
     const code = cleanCode(saved?.code ?? '');
     const id = typeof saved?.id === 'string' && saved.id ? saved.id : crypto.randomUUID();
-    this.mine = { code, id, other: code ? readLedger(saved?.other, id, null) : null };
+    this.mine = { code, id, other: code ? readLedger(saved?.other, id, null) : null, apart: saved?.apart === true };
   },
   keep() {
     features.save('link', this.mine);
@@ -93,6 +108,7 @@ features.add('link', {
     return this.key.made;
   },
   tick(now) {
+    this.findTwin(now);
     if (!this.mine.code || now - this.looked < LINK_LOOK || !features.get('shop')) return;
     this.looked = now;
     this.tell();
@@ -102,6 +118,14 @@ features.add('link', {
       this.tried.set(id, box);
       this.hear(box);
     }
+  },
+  async findTwin(now) {
+    const { name } = features.me() ?? {};
+    if (this.mine.code || this.mine.apart || !features.get('shop') || now - this.looked < LINK_LOOK) return;
+    this.looked = now;
+    if (!twin(name, Boolean(features.world.planted), features.world.everyone().map(([, friend]) => friend))) return;
+    const code = await codeFor(name);
+    if (!this.mine.code && !this.mine.apart) this.use(code);
   },
   async tell() {
     const { code, id } = this.mine;
@@ -129,7 +153,7 @@ features.add('link', {
   },
   use(code) {
     if (code === this.mine.code) return;
-    Object.assign(this.mine, { code, other: null });
+    Object.assign(this.mine, { code, other: null, apart: !code });
     this.box = undefined;
     this.tag = '';
     this.said = '';
@@ -206,4 +230,4 @@ features.add('link', {
   },
 });
 
-if (typeof module !== 'undefined') module.exports = { personTag, cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger };
+if (typeof module !== 'undefined') module.exports = { codeFor, twin, personTag, cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger };

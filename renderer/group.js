@@ -16,9 +16,10 @@ function drawQr(where, text) {
 }
 async function show(group) {
   $('mine').hidden = true;
+  $('who').hidden = false;
   $('none').hidden = Boolean(group);
   $('in').hidden = !group;
-  api.fitGroup(group ? 555 : 372);
+  api.fitGroup(group ? 700 : 500);
   if (!group) return $('link').focus();
   link = await api.inviteLink();
   drawQr('qr', link);
@@ -33,17 +34,31 @@ $('copy-link').addEventListener('click', async () => {
 // ---------- starting, joining and leaving ----------
 $('create').addEventListener('click', async () => {
   say('');
+  await saveName(); // typed but not saved: they meant it
   show(await api.createGroup());
 });
 
 $('join').addEventListener('submit', async (e) => {
   e.preventDefault();
+  await saveName();
   const wrong = await api.joinGroup($('link').value);
   say(wrong);
   if (wrong) return;
   $('link').value = '';
   show(await api.getGroup());
 });
+
+// ---------- your name ----------
+$('name').value = (params.get('name') || '').slice(0, 20);
+async function saveName() {
+  $('name').value = await api.setName($('name').value);
+}
+$('who').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await saveName();
+  $('name-button').textContent = 'Saved!';
+});
+$('name').addEventListener('input', () => ($('name-button').textContent = 'Save'));
 
 // Leaving can't be undone without an invite link, so it takes two clicks.
 let leaving = null;
@@ -66,10 +81,10 @@ function resetLeave() {
 // For your own phone: the invite, with your name and the code that links the two (features/link.js) after it.
 const MY_PHONE = /^phone:([a-z2-9]{8})$/;
 async function showMine(code) {
-  $('none').hidden = $('in').hidden = true;
+  $('who').hidden = $('none').hidden = $('in').hidden = true;
   $('mine').hidden = false;
   api.fitGroup(500);
-  drawQr('my-qr', `${await api.inviteLink()}&${new URLSearchParams({ p: code, n: (params.get('name') || '').slice(0, 20) })}`);
+  drawQr('my-qr', `${await api.inviteLink()}&${new URLSearchParams({ p: code, n: $('name').value })}`);
 }
 
 // Do what was picked from the right-click menu.

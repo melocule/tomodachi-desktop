@@ -25,9 +25,10 @@
 //   live                 true if what's shared is only so right now, like a song
 //   listening(guy)       true if it has music on
 //   tag(guy)             something to add to its name tag
+//   photo(face, wide)    you took a selfie: the round one, and a square one with more around it
 //   person()             the same on your phone and laptop, if they're linked: see link.js
 //   pretend(before, i)   what demo friend number i shares
-const EXTRAS_MOST = 18_000; // characters: more than this from a friend is ignored. A book's cover is most of it
+const EXTRAS_MOST = 26_000; // characters: more than this from a friend is ignored. A book's cover is most of it, and then a selfie
 const FEATURE_TICK = 250; // ms
 
 // What you've turned off in the app (settings.js), on top of on.js. Read once: changes count from the next start.

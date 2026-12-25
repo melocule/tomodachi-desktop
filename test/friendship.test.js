@@ -163,3 +163,15 @@ test('of everyone, only your own dachi meets the agents, and they can become bes
   assert.equal(level(all, 'me', 'npc-claude', NOW + 8 * DAY), 2);
   assert.equal(f.nextHello(all, ['me', 'npc-claude'], NOW + 8 * DAY), null, 'they have met');
 });
+
+test('a good dream brings two closer, a bad one cools them, and neither ends a friendship', () => {
+  const all = room('me', 'mika', 'juno');
+  f.dreamtOf(all, 'me', 'mika', true, NOW);
+  const first = warmth(all, 'me', 'mika', NOW);
+  f.dreamtOf(all, 'me', 'mika', true, NOW);
+  assert.ok(warmth(all, 'me', 'mika', NOW) > first && warmth(all, 'me', 'mika', NOW) < 2 * first);
+  for (let i = 0; i < 20; i++) f.dreamtOf(all, 'me', 'mika', false, NOW);
+  assert.equal(level(all, 'me', 'mika', NOW), 1); // friends stay friends
+  f.dreamtOf(all, 'me', 'juno', false, NOW);
+  assert.equal(warmth(all, 'me', 'juno', NOW), 0); // never below nothing
+});

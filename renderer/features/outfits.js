@@ -6,11 +6,11 @@ const line = 'stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round" st
 const WEAR = {
   hat: {
     cap: ['a cap', `<path d="M8.500 12Q10 1 25 1t16.500 11z" fill="#6cc1ff" ${line}/><path d="M27 12q12-2.500 20 1.500-9 3-20-1.500z" fill="#6cc1ff" ${line}/>`],
-    beanie: ['a beanie', `<path d="M8 12Q8-1 25-1t17 13z" fill="#ff8078" ${line}/><path d="M6.500 9.500h37v5h-37z" fill="#ffdcd8" ${line}/><circle cx="25" cy="-3" r="3.600" fill="#ffdcd8" ${line}/>`],
+    beanie: ['a beanie', `<path d="M8 12Q8-1 25-1t17 13z" fill="#ff8078" ${line}/><path d="M6.500 9.500h37v5h-37z" fill="#ffdcd8" ${line}/><g class="dangle" data-most="1.800"><circle cx="25" cy="-3" r="3.600" fill="#ffdcd8" ${line}/></g>`],
     crown: ['a crown', `<path d="M12 9L10-4l8 6 7-9 7 9 8-6-2 13q-13-4.500-26 0z" fill="#ffd93b" ${line}/>`],
     flower: ['a flower', `<g transform="translate(38 6)"><g fill="#ff9dcb" ${line}><circle cy="-4.500" r="3.400"/><circle cx="4.300" cy="-1.400" r="3.400"/><circle cx="2.700" cy="3.700" r="3.400"/><circle cx="-2.700" cy="3.700" r="3.400"/><circle cx="-4.300" cy="-1.400" r="3.400"/></g><circle r="2.600" fill="#ffd93b"/></g>`],
     leaf: ['a sprout', `<path d="M25 3v-6M25-3q-9 1-10-7 9-1 10 7zM25-3q0-9 9.500-9 0 9-9.500 9z" fill="#74d680" ${line}/>`],
-    party: ['a party hat', `<path d="M16 5L26-15 35 5.500q-9-3.500-19-.5z" fill="#c3a0ff" ${line}/><path d="M20-3l11 3.500" stroke="#ffd93b" stroke-width="2.600"/><circle cx="26" cy="-15.500" r="2.800" fill="#ffd93b" ${line}/>`],
+    party: ['a party hat', `<path d="M16 5L26-15 35 5.500q-9-3.500-19-.5z" fill="#c3a0ff" ${line}/><path d="M20-3l11 3.500" stroke="#ffd93b" stroke-width="2.600"/><g class="dangle" data-most="1.800"><circle cx="26" cy="-15.500" r="2.800" fill="#ffd93b" ${line}/></g>`],
   },
   specs: {
     round: ['round glasses', `<g fill="none" ${line}><circle cx="16" cy="22" r="7"/><circle cx="34" cy="22" r="7"/><path d="M23 21q2-1.500 4 0" fill="none"/></g>`],
@@ -51,6 +51,7 @@ features.add('outfits', {
     if (draw('wings')) el.querySelector('.pose-body').prepend(group(draw('wings'), 'outfit outfit-wings pose-torso'));
     if (draw('neck')) head.after(group(draw('neck'), 'outfit outfit-neck pose-torso'));
     if (draw('specs') || draw('hat')) head.append(group(draw('specs') + draw('hat'), 'outfit'));
+    if (typeof dangle === 'function') dangle(el); // the ball on it, if it has one
   },
   dress(guy) {
     const picks = features.change('outfitsOf', outfits.of(guy), guy); // holidays.js, say

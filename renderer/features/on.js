@@ -24,6 +24,7 @@ const FEATURES_ON = {
   settings: true, // right-click, "features": turn any of these off, just for you
   music: true, // hover over one to see the song it's listening to; they only dance to music
   reading: true, // it reads when you do, with your book's own cover
+  glance: true, // a selfie head looks around now and then, tilting as it does
 };
 
 if (typeof module !== 'undefined') module.exports = { FEATURES_ON };

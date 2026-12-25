@@ -34,7 +34,7 @@ features.add('thoughts', {
   // Up, in nobody's company, and not doing something that matters.
   free: (guy) =>
     guy.el.isConnected && !guy.hidden && !guy.chat && !guy.errand && !guy.goodbye && !guy.activity.done && ['walk', 'sit'].includes(guy.mode) &&
-    !['meeting', 'incognito', 'away'].includes(guy.activity.kind) && !guy.el.matches('.has-bubble, .editing, .show-tag, .glee'),
+    !['meeting', 'incognito', 'away', 'afk'].includes(guy.activity.kind) && !guy.el.matches('.has-bubble, .editing, .show-tag, .glee'),
   think(guy, now, guys) {
     const friends = guys.filter((other) => other !== guy && levelBetween(guy, other) > 0 && Math.abs(other.x - guy.x) > 200);
     const missed = friends[Math.floor(Math.random() * friends.length)];
