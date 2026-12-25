@@ -187,7 +187,7 @@ cp .env.example .env   # then fill in SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY
 npm start
 ```
 
-Get the URL and publishable key from your Supabase project → Project Settings → API Keys. Never put the secret key in this app: it ships to every friend and bypasses all security rules. No tables or SQL needed.
+Get the URL and publishable key from your Supabase project → Project Settings → API Keys. Never put the secret key in this app: it ships to every friend and bypasses all security rules. No tables or SQL needed (but see stickers below).
 
 `npm start` launches the app through macOS (like double-clicking it) so it gets its own camera and
 browser permissions; logs go to `tomodachi.log`. `npm run stop` quits every copy. `npm run dev` runs it in
@@ -196,6 +196,16 @@ the terminal with live logs, but then macOS charges camera access to your termin
 The first time you're in a browser, macOS asks whether Electron may control that browser, and the first
 selfie asks for the camera: click OK / Allow both times. It asks once more for your music app, and for your books ("data from
 other apps").
+
+### Stickers for words (optional)
+
+Type your own thing for your dachi to like ("mahjong") and you can pick a sticker for it, which friends see too. For that, make a
+free key at [partner.klipy.com](https://partner.klipy.com) (API Keys) and put it in `.env` as `KLIPY_KEY`. A new key does 100
+searches an hour; ask there for production access to lift that. Only people with the key can pick; everyone sees them.
+
+To collect the words people type, so the popular ones can get a drawn icon, run [`docs/words.sql`](docs/words.sql) once in
+Supabase's SQL Editor. It gets the word and the day: not who typed it, nor their group. The app says so the first time, and
+**Features** has a switch for it. The app can add to the list but not read it.
 
 ### Try it without Supabase
 

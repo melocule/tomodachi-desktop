@@ -10,7 +10,7 @@ const WORD_MOST = 20; // characters
 const cleanWord = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, WORD_MOST).trim();
 const isWord = (id) => typeof id === 'string' && id.startsWith('w:') && id.length > 2 && cleanWord(id.slice(2)) === id.slice(2);
 const wordOf = (id) => id.slice(2);
-const needsWords = (slot, option) => Boolean(slot?.said) || isWord(option.id);
+const needsWords = (slot, option) => Boolean(slot?.said) || (isWord(option.id) && !option.sticker);
 
 function cleanPicks(slots, raw) {
   const picks = {};

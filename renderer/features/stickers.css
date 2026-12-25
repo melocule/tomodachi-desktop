@@ -1,0 +1,64 @@
+/* Stickers people picked for their words (stickers.js), about as big as an emote. */
+img.sticker {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.card-picture img.sticker { width: 40px; height: 40px; }
+.sticker-bubble { width: 290px; }
+.sticker-bubble .type-box { margin: 0; }
+.type-box .sticker-word {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  padding: 5px 10px;
+  background: #fff;
+}
+.sticker-word svg { width: 21px; height: 21px; }
+.sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  min-height: 127px;
+  margin-top: 9px;
+}
+.sticker-grid :is(button, i) {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  border-radius: 15px;
+  background: #fff;
+}
+.sticker-grid button:hover { background: #fff3c4; }
+.sticker-grid img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.sticker-grid i {
+  background: #ece8dc;
+  animation: sticker-wait 1s ease-in-out infinite alternate;
+}
+@keyframes sticker-wait { to { opacity: 0.45; } }
+.sticker-none {
+  grid-column: 1 / -1;
+  place-self: center;
+  opacity: 0.5;
+}
+.sticker-none svg { width: 36px; height: 36px; }
+.feature-bubble .word-notice {
+  max-width: 300px;
+  margin: 8px auto 0;
+}
+.say > img.sticker { width: 30px; height: 30px; margin: -5px 0; }
+.sticker-bubble > small {
+  display: block;
+  margin-top: 7px;
+  font-size: 10.5px;
+  text-align: center;
+  text-transform: none;
+  opacity: 0.6;
+}

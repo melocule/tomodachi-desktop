@@ -27,6 +27,8 @@ const FEATURES_ON = {
   glance: true, // a selfie head looks around now and then, tilting as it does
   eyes: true, // a choice of eyes for a drawn head, free
   work: true, // click a laptop to call what's on it distracting, or to give props; only work grows flowers
+  stickers: true, // a sticker for a word you typed
+  words: true, // words you type go on a list, without your name, so they can get an icon
 };
 
 if (typeof module !== 'undefined') module.exports = { FEATURES_ON };

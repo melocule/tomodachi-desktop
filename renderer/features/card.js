@@ -74,13 +74,13 @@ features.add('card', {
         el.append(none);
       }
       // Their picture says it all, unless what it picked is words.
-      const words = ({ said, option }) => said || isWord(option.id);
+      const words = ({ said, option }) => said || (isWord(option.id) && !option.sticker);
       for (const one of rows.toSorted((a, b) => words(b) - words(a))) {
         const { slot, option, note, badge, undo } = one;
         const change = ready && slot;
         const row = document.createElement(change ? 'button' : 'div');
         row.className = `card-row${words(one) ? '' : ' tile'}`;
-        row.innerHTML = `<span class="card-picture">${option.pose ? '' : svgIcon(option.icon)}</span>${words(one) ? `<span>${escapeHtml(option.label)}</span>` : ''}${badge ? `<span class="card-badge">${badge}</span>` : ''}`;
+        row.innerHTML = `<span class="card-picture">${option.sticker || (option.pose ? '' : svgIcon(option.icon))}</span>${words(one) ? `<span>${escapeHtml(option.label)}</span>` : ''}${badge ? `<span class="card-badge">${badge}</span>` : ''}`;
         row.title = [option.label, note].filter(Boolean).join(', ');
         row.setAttribute('aria-label', row.title);
         if (!change) row.setAttribute('role', 'img');
@@ -90,6 +90,18 @@ features.add('card', {
           row.setAttribute('aria-label', row.title);
           row.insertAdjacentHTML('beforeend', `<span class="card-swap">${svgIcon(PICTURES.swap)}</span>`);
           row.addEventListener('click', () => unlocks.change(slot));
+        }
+        // A word you typed before could do with a sticker, or another one.
+        const stickers = features.get('stickers');
+        if (yours && !change && !undo && isWord(option.id) && slot?.startsWith('topic') && stickers?.usable()) {
+          row.removeAttribute('role');
+          const button = document.createElement('button');
+          button.className = 'card-sticker';
+          button.title = 'pick a sticker';
+          button.setAttribute('aria-label', `pick a sticker for ${option.label}`);
+          button.innerHTML = svgIcon(option.sticker ? PICTURES.swap : '<path d="M12 5v14M5 12h14"/>');
+          button.addEventListener('click', () => stickers.choose(guy, wordOf(option.id), () => this.open(guy)));
+          row.append(button);
         }
         if (yours && undo) {
           const button = document.createElement('button');

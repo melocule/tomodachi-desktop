@@ -8,6 +8,7 @@ const calendar = require('./calendar');
 const { nowReading } = require('./books');
 const groups = require('./group');
 const { sessionsState, readSessions, seenMemory } = require('./agent-state');
+const { findStickers, noteWord } = require('./stickers');
 const { edgeWatcher, overlayArea } = require('./edge');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
@@ -45,6 +46,8 @@ function setUpGroup(win) {
   };
 
   ipcMain.handle('group', shown);
+  ipcMain.handle('find-stickers', (_e, text, who) => findStickers(process.env.KLIPY_KEY, text, String(who).slice(0, 40)));
+  ipcMain.on('note-word', (_e, word) => noteWord(server(), word));
   ipcMain.handle('create-group', () => change(groups.newGroup()));
   ipcMain.handle('leave-group', () => change(null));
   ipcMain.handle('invite-link', () => {
@@ -163,6 +166,7 @@ function createWindow() {
       color: env.COLOR || '#e8442e',
       ...server(),
       demo: env.DEMO_FRIENDS || '',
+      stickers: env.KLIPY_KEY ? '1' : '',
       pupil: env.PUPIL_WIDTH || '',
       eyes: env.EYE_SPACING || '',
     },

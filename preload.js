@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('tomodachi', {
   focusAgent: (id) => ipcRenderer.send('focus-agent', id),
   // Your friend group (group.js). Only the group window sees its secret, in the invite link; pages hand
   // over what to lock or unlock.
+  findStickers: (text, who) => ipcRenderer.invoke('find-stickers', text, who), // [{ url }], or null (stickers.js)
+  noteWord: (word) => ipcRenderer.send('note-word', word), // on the list of typed words, without who typed it
   getGroup: () => ipcRenderer.invoke('group'),
   onGroup: (cb) => ipcRenderer.on('group', (_e, group) => cb(group)),
   openGroup: (action) => ipcRenderer.send('open-group', action), // 'start', 'join', 'invite', 'leave' or 'phone:<code>' (features/link.js)

@@ -33,7 +33,8 @@ const TOPIC_OPTIONS = [
   { id: 'anime', label: 'cartoons', icon: '<path d="M3 7h18v12.500H3z" fill="var(--orange)"/><path d="M5.500 9.500h9.500V17H5.500z" fill="#cfeaff"/><path d="M8 3l4 4 4-4M18 10.500v.1M18 14v.1"/>' },
 ];
 const topicAsk = (name) => `what does ${name} like to talk about?`;
-const wordOption = (id) => (isWord(id) ? { id, label: wordOf(id), icon: '<path d="M3.500 4.500h17v12H11l-4.500 4v-4h-3z" fill="var(--pink)"/><path d="M8 10.500v.1M12 10.500v.1M16 10.500v.1" stroke-width="2.600"/>' } : undefined);
+const WORD_ICON = '<path d="M3.500 4.500h17v12H11l-4.500 4v-4h-3z" fill="var(--pink)"/><path d="M8 10.500v.1M12 10.500v.1M16 10.500v.1" stroke-width="2.600"/>';
+const wordOption = (id) => (isWord(id) ? { id, label: wordOf(id), icon: WORD_ICON, sticker: features.get('stickers')?.html(wordOf(id)) } : undefined);
 const TOPIC_ABOUT = '<path d="M3.500 4h17v12.500H11L6.500 20.500v-4h-3z" fill="#fff"/><path d="M12 13.800Q7.500 10.800 8 8.500 8.600 6.700 10.500 7 11.500 7.200 12 8.200 12.500 7.200 13.500 7 15.400 6.700 16 8.500 16.500 10.800 12 13.800z" fill="var(--pink)" stroke-width="1.600"/>'; // what they talk about, and like
 const TOPIC_SLOTS = [['topic1', 2], ['topic2', 6], ['topic3', 10]].map(([slot, order]) => ({ slot, order, about: TOPIC_ABOUT, ask: topicAsk, options: TOPIC_OPTIONS, word: true, wordOption }));
 
@@ -74,7 +75,7 @@ features.add('topics', {
   },
   picture(what) {
     if (!what?.topic) return '';
-    if (isWord(what.topic)) return `<span class="topic-word">${escapeHtml(wordOf(what.topic))}</span>`;
+    if (isWord(what.topic)) return features.get('stickers')?.html(wordOf(what.topic)) || `<span class="topic-word">${escapeHtml(wordOf(what.topic))}</span>`;
     const option = TOPIC_OPTIONS.find(({ id }) => id === what.topic);
     return option ? svgIcon(option.icon) : '';
   },

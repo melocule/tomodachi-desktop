@@ -321,7 +321,20 @@ features.add('unlocks', {
         });
         list.append(button);
       }
-      if (yours && slot.word) list.after(typeBox(bubble, { hint: 'or type your own', most: WORD_MOST }, (text) => cleanWord(text) && this.pick(`w:${cleanWord(text)}`)));
+      if (yours && slot.word) {
+        const topic = slot.slot.startsWith('topic');
+        const box = typeBox(bubble, { hint: 'or type your own', most: WORD_MOST }, (text) => {
+          const word = cleanWord(text);
+          if (!word) return;
+          if (!topic) return this.pick(`w:${word}`);
+          features.get('words')?.note(word);
+          const stickers = features.get('stickers');
+          if (stickers?.usable()) stickers.choose(guy, word, () => this.pick(`w:${word}`));
+          else this.pick(`w:${word}`);
+        });
+        list.after(box);
+        if (topic) box.after(this.notice ??= wordNotice());
+      }
       const card = features.get('card');
       if (yours && card?.rows(guy).some((row) => row.slot)) {
         const other = pictureButton('swap', 'or change something it has', 'unlock-other');

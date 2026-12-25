@@ -171,3 +171,18 @@ button.card-row:hover {
 }
 .card-row.card-new { flex: 1 1 100%; justify-content: center; height: 48px; padding: 0; }
 .card-rows { padding: 5px; }
+.card-sticker {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  background: var(--green);
+}
+.card-sticker svg { width: 12px; height: 12px; stroke-width: 3.4 !important; }
+.card-row.tile .card-sticker {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+}
