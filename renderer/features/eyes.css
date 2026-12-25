@@ -1,0 +1,29 @@
+/* Other eyes than the usual ones (eyes.js). The usual ones are still there underneath: they're what shuts when it nods off. */
+[data-eyes]:not([data-eyes='classic'], .napping, .doze, .rouse) .pose-eye:has(> .eye-style) > :is(g[clip-path], .eyelid) {
+  display: none;
+}
+.guy:is(.sleep, .nodding:not(.walk, .show-tag), .napping, .ghost) .eye-style {
+  display: none;
+}
+.eye-choices {
+  display: grid;
+  grid-template-columns: repeat(5, 38px);
+  gap: 6px;
+}
+.eye-choices button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: #fff;
+}
+.eye-choices button:hover { background: #fff3c4; }
+.eye-choices button[aria-pressed='true'] { background: var(--green); }
+.eye-choices svg.head-only {
+  position: static;
+  width: 30px;
+  height: 30px;
+}

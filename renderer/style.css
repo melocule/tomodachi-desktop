@@ -1015,6 +1015,24 @@ body {
   flex-direction: column;
   width: 214px;
 }
+.look-pane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.look-tabs {
+  display: flex;
+  gap: 6px;
+}
+.look-tabs button {
+  padding: 3px 16px;
+  font-size: 13px;
+  background: var(--paper);
+}
+.look-tabs button[aria-pressed='true'] {
+  background: var(--green);
+}
 .look-bubble [hidden] {
   display: none;
 }

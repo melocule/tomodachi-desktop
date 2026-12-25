@@ -270,7 +270,7 @@ features.add('unlocks', {
       star.addEventListener('click', (e) => {
         e.stopPropagation(); // not a poke
         if (this.of(guy).offer) this.open(guy);
-        else features.get('card').open(guy);
+        else features.get('card')?.open(guy);
       });
       guy.el.append(star);
     }

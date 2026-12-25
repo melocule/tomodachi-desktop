@@ -111,7 +111,8 @@ features.add('snacks', {
       const tried = this.tried[guy.name] ?? [];
       const full = this.full(guy);
       el.innerHTML = '<h2></h2><div class="snack-menu"></div><div class="snack-tummy"></div><p></p>';
-      el.querySelector('h2').textContent = `what’s for ${guy.name}?`;
+      const who = guy.id === features.world.self ? 'your dachi' : guy.name;
+      el.querySelector('h2').textContent = `what’s for ${who}?`;
       for (const id of menuFor(new Date(), tried.filter((one) => tasteOf(guy.name, one) === 'love'))) {
         const button = document.createElement('button');
         const taste = tried.includes(id) ? tasteOf(guy.name, id) : null;
@@ -126,7 +127,7 @@ features.add('snacks', {
         el.querySelector('.snack-menu').append(button);
       }
       el.querySelector('.snack-tummy').innerHTML = Array.from({ length: SNACK_FULL }, (_, i) => `<b class="${i < full ? 'eaten' : ''}"></b>`).join('');
-      el.querySelector('p').textContent = full >= SNACK_FULL ? `${guy.name} is full. try again in a bit` : full ? 'a new menu every day' : `${guy.name} is hungry`;
+      el.querySelector('p').textContent = full >= SNACK_FULL ? `${who} is full. try again in a bit` : full ? 'a new menu every day' : `${who} is hungry`;
     });
   },
   // Your own, with an empty tummy, asks now and then.

@@ -972,7 +972,7 @@ class Guy {
     const { kind, label } = this.activity;
     const time = howLong(this.since, Date.now()); // friends.js
     const parts = [label || (kind === 'away' ? 'away' : 'wandering around'), time, features.ask('tag', this)];
-    if (this.el.classList.contains('mine') && !this.face) parts.push('hover over your face 📸');
+    if (this.el.classList.contains('mine') && !this.face) parts.push('hover over your face to change it');
     this.el.querySelector('.tag').innerHTML = [`<b>${escapeHtml(this.name)}</b>`, ...parts.filter(Boolean).map(escapeHtml)].join(' · ');
   }
 

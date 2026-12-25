@@ -45,6 +45,7 @@ const { PLAY, DREAM_PLAY, newPlay, stepPlay } = require('../renderer/features/dr
 const { swing, tether, pullTip } = require('../renderer/features/dangle.js');
 const { soundPids, browsersIn, songInTitle, songOf, tabScript } = require('../browser-music.js');
 const { glancePlan, glanceAt, turned, cleanWide, sumOf } = require('../renderer/features/glance.js');
+const { EYES, cleanEyes, eyeParts } = require('../renderer/features/eyes.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
 const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
@@ -501,4 +502,13 @@ test('levels: the bar fills from one to the next, for good', () => {
     was = level + part;
   }
   assert.deepEqual(progress(GROW_AT[2]), { level: 3, part: 0 });
+});
+
+test('eyes: every pair can be drawn, and only ours are ever worn', () => {
+  for (const id of Object.keys(EYES)) {
+    if (id === 'classic') continue;
+    assert.equal(cleanEyes(id), id);
+    for (const side of ['l', 'r']) assert.match(eyeParts(id, side), /<(path|circle|ellipse) /, id);
+  }
+  for (const bad of ['classic', 'constructor', '<b>', null, 7, {}, []]) assert.equal(cleanEyes(bad), '');
 });

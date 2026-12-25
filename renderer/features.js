@@ -25,6 +25,7 @@
 //   live                 true if what's shared is only so right now, like a song
 //   listening(guy)       true if it has music on
 //   tag(guy)             something to add to its name tag
+//   drawnFace(guy)       something to change about your drawn head, for the bubble over it: an element (look.js)
 //   photo(face, wide)    you took a selfie: the round one, and a square one with more around it
 //   person()             the same on your phone and laptop, if they're linked: see link.js
 //   pretend(before, i)   what demo friend number i shares

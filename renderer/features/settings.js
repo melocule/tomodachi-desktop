@@ -2,7 +2,7 @@
 // which is for everyone. Features only start with the app, so it starts over when you close the list. (On the phone page
 // that would cost you your 30 minutes toward a flower, so there it waits until the next time you open it.)
 const SETTINGS = [
-  ['its personality', { unlocks: 'new traits and votes', card: 'personality card', temperament: 'temperament', quirks: 'its own animations', glance: 'photo heads look around', topics: 'favorite topics', catchphrases: 'catchphrases', influence: 'friends rub off' }],
+  ['its personality', { unlocks: 'new traits and votes', card: 'personality card', temperament: 'temperament', quirks: 'its own animations', glance: 'photo heads look around', eyes: 'other eyes', topics: 'favorite topics', catchphrases: 'catchphrases', influence: 'friends rub off' }],
   ['by themselves', { thoughts: 'thoughts', smalltalk: 'small talk', pastimes: 'pastimes', music: 'share your music', reading: 'share your book', dreams: 'dreams', squabbles: 'squabbles', band: 'the band', news: 'the dachi news' }],
   ['to do', { snacks: 'food', games: 'games', outfits: 'outfits', shop: 'flower shop', link: 'shared purse', holidays: 'festive hats' }],
 ];

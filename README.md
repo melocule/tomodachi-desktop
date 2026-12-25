@@ -16,8 +16,9 @@ At the laptop, a dachi's arm only types while that friend is actually typing (an
 it holds still. Only "typing or not" is shared, never which keys.
 
 Hover a chibi to see who it is, what they're up to and for how long. Click its body to poke it: it runs off a little way. On **your own** dachi, hover over
-the face to open a camera above it and take a selfie, or over the body to pick its color (+ to mix your own, or paste a hex code). The camera is only on while
-that's open. Now and then a selfie head looks around, tilting as it does. The selfie's cropped to a circle and becomes your dachi's face on every friend's screen (sent as a ~5 KB image,
+the face to change its head, or over the body to pick its color (+ to mix your own, or paste a hex code). A head is either **drawn**, with any
+eyes you like for free, or a **photo**. Switch whenever you like: it keeps your last one of each, and while the drawn one's on
+friends don't get your photo. The camera is only on while you're taking one. Now and then a selfie head looks around, tilting as it does. The selfie's cropped to a circle and becomes your dachi's face on every friend's screen (sent as a ~5 KB image,
 plus a small square one with a bit more around your head, for when it turns
 alongside your activity, and saved on your computer so it survives restarts).
 
@@ -31,6 +32,8 @@ let down. After a chat comes the awkward goodbye: the two hang around each other
 take breaks from each other, look out for whoever's been alone longest, and go over once to say hello to anyone
 new. This is only on your screen, and never sent to anyone.
 
+**The AI agents are the little ones**, about three quarters the size of everyone else.
+
 **Your dachi befriends the AI agents too.** It says hello the first time it catches one awake, and can grow close to
 them as to anyone; an agent that's thinking makes a little more time for a friend. Your friends can't see your agents,
 so they don't see any of this either.
@@ -38,8 +41,8 @@ so they don't see any of this either.
 **Your dachi grows a personality.** Now and then it levels up, and a ⭐ shows up by its head. Each level is one reward: choose
 something new about it, or change something it has. Click it and a menu opens right above it: what it's like, how it stands, walks, says hello, celebrates and sleeps, and what
 it likes to talk about (or type your own). **Friends see the star and the menu too, and can vote.** Their faces show up
-under what they voted for, and you decide. The first comes after a minute, and then they get rarer; time awake, chats,
-snacks, and won games and dreams bring them on (only so many a day). Your friends see the personality you gave it. Right-click any dachi and pick **Personality** to
+under what they voted for, and you decide. The first comes after a minute, and then they get rarer; feeding it brings them
+on, the more so with what it likes, and so do won games and dreams (only so many a day). Your friends see the personality you gave it. Right-click any dachi and pick **Personality** to
 see everything about it, and on your own, how far it is to its next level. Or point at your own dachi's body, and then at the heart on its chest.
 
 **Yours does what you do.** Open a book in Apple's Books or Kindle and it stands there reading it, with the real cover. Put
@@ -55,8 +58,11 @@ to look inside, and **join the dream**: each kind has a little game of its own. 
 delighted, and closer to your dachi from then on. Do badly and it holds it against you a little. Dreams are made up on your computer from what it likes and who it last chatted with there, never
 from what your friend was doing.
 
-**Give one a snack** from its right-click menu. Everyone has things they love and things they can't stand; its Personality
-card remembers what you've found out. **Hats, glasses and scarves** unlock like its other traits, and friends see them.
+**Feed it.** Right-click any dachi and pick **Food**: there's a new menu every day, plus whatever you've found out it loves.
+Everyone has things they love and things they can't stand, and the Personality card remembers. It fills up after five meals
+and gets hungry again as time goes by.
+
+**Hats, glasses and scarves** unlock like its other traits, and friends see them.
 
 **The flower shop** sells hats, cat ears, halos, tiaras, unicorn horns and wings, for flowers. On the phone page every
 flower you plant also puts one in your purse. At a computer your dachi plants one for every 30 minutes you're there, and
@@ -78,7 +84,7 @@ Each of these is a file of its own in `renderer/features/`, with a switch for ev
 
 **Right-click any dachi** for the menu:
 
-- **Personality** shows what it's like. **Snack** and **Game** are next to it, and on your own dachi, **Shop** and **Features**.
+- **Personality** shows what it's like. **Food** and **Game** are next to it, and on your own dachi, **Shop** and **Features**.
 
 - **Hide my dachi** (on your own) takes it off your screen only; friends still see you. **Show my dachi**, on
   anyone else's menu, brings it back.

@@ -1,5 +1,6 @@
-// Changing how your own dachi looks, right where it stands. Hover its face and a camera opens above it,
-// with a dotted circle to line your face up in. Hover its body and it gets a dotted outline, with the
+// Changing how your own dachi looks, right where it stands. Hover its face and a bubble opens above it: its head is either drawn,
+// and then there are eyes to choose from (features/eyes.js), or a selfie, taken with a dotted circle to line your face up in. It
+// goes back to the last of either. Hover its body and it gets a dotted outline, with the
 // body colors beside it, and a + to mix your own. Move away and they close, and the camera turns off.
 const LOOK_DWELL = 350; // ms the mouse has to stay before anything opens, so passing over doesn't
 const LOOK_GRACE = 500; // ms you can be off it before it closes: time to cross the gap
@@ -27,8 +28,9 @@ function lookSpot(kind, { box, size, screen, facingLeft }) {
 }
 
 // guy: your own. onColor and onFace get what you pick. lastMixed: the last color you mixed, or ''.
-// askCamera: resolves to whether macOS allows it. takeKeys: lets the overlay be typed into, or stops.
-function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
+// onHead: gets 'drawn' or
+// 'photo'. myPhoto: your last selfie, or ''. askCamera: resolves to whether macOS allows it. takeKeys: lets the overlay be typed into, or stops.
+function setUpLook(guy, { onColor, onFace, onHead, myPhoto, lastMixed, askCamera, takeKeys }) {
   const { el } = guy;
   let hovered = null; // 'face', 'body' or null: what the mouse is on
   let open = null; // { kind, bubble, x, stream, snap, snapped, mixing, busy } for the bubble that's showing
@@ -81,7 +83,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
   // Clicking the face takes the photo, or opens the camera without waiting.
   document.addEventListener('face-click', () => {
     if (open?.kind !== 'face') show('face');
-    else open.snap?.();
+    else if (open.snap) open.snap();
   });
 
   function show(kind) {
@@ -100,7 +102,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
     });
     open = { kind, bubble, x: guy.x, stop: closeOnEscape(close), check: setInterval(() => (!canEdit() || Math.abs(guy.x - open.x) > 2) && close(), 100) };
     document.body.append(bubble);
-    if (kind === 'face') showCamera(open);
+    if (kind === 'face') showHead(open);
     else showColors(open);
     showLines();
     placeBubble();
@@ -243,9 +245,50 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
     });
   }
 
-  // ---------- camera ----------
-  async function showCamera(mine) {
+  // ---------- its head ----------
+  function showHead(mine) {
     const { bubble } = mine;
+    bubble.innerHTML = `
+      <div class="look-tabs"><button data-head="drawn">drawn</button><button data-head="photo">photo</button></div>
+      <div class="look-pane"></div>`;
+    const pane = bubble.lastElementChild;
+    const tab = (kind) => {
+      stopCamera(mine);
+      for (const button of bubble.querySelectorAll('[data-head]')) button.setAttribute('aria-pressed', String(button.dataset.head === kind));
+      pane.replaceChildren();
+      if (kind === 'drawn') pane.append(features.ask('drawnFace', guy) ?? '');
+      else if (myPhoto()) showPhoto(mine, pane);
+      else showCamera(mine, pane);
+      placeBubble();
+    };
+    for (const button of bubble.querySelectorAll('[data-head]')) {
+      button.addEventListener('click', () => {
+        const kind = button.dataset.head;
+        if (kind === 'drawn' ? guy.face : myPhoto() && !guy.face) onHead(kind); // back to the last one
+        tab(kind);
+      });
+    }
+    tab(guy.face ? 'photo' : 'drawn');
+  }
+  // The one it's wearing. The camera's only on once you ask for it.
+  function showPhoto(mine, pane) {
+    pane.innerHTML = '<div class="look-view"><img alt="your selfie"></div><div class="look-buttons"><button class="yellow">New photo</button></div>';
+    pane.querySelector('img').src = myPhoto();
+    pane.querySelector('button').addEventListener('click', () => {
+      showCamera(mine, pane);
+      placeBubble();
+    });
+  }
+  function stopCamera(mine) {
+    mine.stream?.getTracks().forEach((track) => track.stop()); // its light goes off
+    mine.stream = mine.snap = mine.snapped = null;
+    mine.camera = (mine.camera ?? 0) + 1; // whatever was still opening is too late
+  }
+  async function showCamera(mine, pane) {
+    stopCamera(mine);
+    const { camera } = mine;
+    const gone = () => open !== mine || mine.camera !== camera;
+    const bubble = pane;
     bubble.innerHTML = `
       <div class="look-view"><video autoplay playsinline muted></video><img alt="" hidden><div class="look-guide"></div></div>
       <input type="range" aria-label="Zoom" min="1" max="2.5" step="0.05" value="1.2">
@@ -276,22 +319,23 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
     });
 
     const fail = (what) => {
-      if (open !== mine) return;
+      if (gone()) return;
       bubble.innerHTML = '<p class="oops" role="status"></p>';
       bubble.firstChild.textContent = `${what} Allow Electron in System Settings → Privacy & Security → Camera, then quit and reopen Tomodachi.`;
       placeBubble();
     };
     try {
       if (!(await askCamera())) return fail("macOS hasn't given Tomodachi camera access.");
-      if (open !== mine) return; // you've moved away since
+      if (gone()) return; // you've moved away since
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 640, facingMode: 'user' } });
-      if (open !== mine) return stream.getTracks().forEach((track) => track.stop());
+      if (gone()) return stream.getTracks().forEach((track) => track.stop());
       mine.stream = stream;
       video.srcObject = stream;
       await video.play();
     } catch (err) {
       return fail(`Couldn't open the camera (${err.name}).`);
     }
+    if (gone()) return;
     button('snap').disabled = false;
     mine.snap = () => {
       if (!mine.snapped) snapped(takePhoto(video, Number(zoom.value)));

@@ -11,7 +11,10 @@ const me = {
 };
 // Saved per name, so a second test copy on the same laptop keeps its own face.
 const FACE_KEY = `face:${KEPT}`;
-me.face = localStorage.getItem(FACE_KEY) || '';
+// Your head's either drawn or your last selfie. The selfie's kept here while the drawn one's on, and friends don't get it then.
+const HEAD_KEY = `head:${KEPT}`;
+const myPhoto = () => localStorage.getItem(FACE_KEY) || '';
+me.face = localStorage.getItem(HEAD_KEY) === 'drawn' ? '' : myPhoto();
 // The body color you picked; until you do, COLOR from .env or one that goes with your name.
 const COLOR_KEY = `color:${KEPT}`;
 const LAST_MIXED_KEY = `mixed:${KEPT}`; // the last one you mixed yourself, kept while you wear another
@@ -72,6 +75,8 @@ function render() {
         if (inElectron) setUpLook(guy, { 
           onColor: setMyColor,
           onFace: setMyFace,
+          onHead: setMyHead,
+          myPhoto,
           lastMixed: () => localStorage.getItem(LAST_MIXED_KEY) || '',
           askCamera: window.tomodachi.askCamera,
           takeKeys: window.tomodachi.takeKeys,
@@ -304,9 +309,15 @@ function setMyActivity(activity) {
 
 // ---------- your own look (look.js) ----------
 function setMyFace(dataUrl, wide) {
-  me.face = dataUrl;
   localStorage.setItem(FACE_KEY, dataUrl);
   features.tell('photo', dataUrl, wide);
+  setMyHead('photo');
+}
+// 'drawn' or 'photo'.
+function setMyHead(kind) {
+  localStorage.setItem(HEAD_KEY, kind);
+  me.face = kind === 'drawn' ? '' : myPhoto();
+  render(); // before what the features share, which goes by it
   me.extras = features.news();
   publish();
   render();

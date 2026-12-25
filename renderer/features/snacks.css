@@ -9,6 +9,7 @@
 }
 .snack-tray button {
   position: relative;
+  margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;

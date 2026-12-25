@@ -81,7 +81,8 @@ features.add('glance', {
     features.save('glance', this.mine);
   },
   share() {
-    return this.mine ?? undefined;
+    // Only with the selfie it goes with: with a drawn head on, nobody gets either.
+    return this.mine && features.me()?.face && sumOf(features.me().face) === this.mine.of ? this.mine : undefined;
   },
 
   gap(guy) {

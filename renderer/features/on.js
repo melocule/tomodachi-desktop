@@ -25,6 +25,7 @@ const FEATURES_ON = {
   music: true, // hover over one to see the song it's listening to; they only dance to music
   reading: true, // it reads when you do, with your book's own cover
   glance: true, // a selfie head looks around now and then, tilting as it does
+  eyes: true, // a choice of eyes for a drawn head, free
 };
 
 if (typeof module !== 'undefined') module.exports = { FEATURES_ON };
