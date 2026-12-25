@@ -15,6 +15,9 @@
       main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
       h1 { font-size: 46px; line-height: 1.1; margin: 0 0 8px; }
       .lede { font-size: 21px; margin: 0 0 28px; }
+      .get { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 0 0 28px; font-size: 16px; }
+      .button { padding: 10px 26px; font-size: 20px; font-weight: 700; text-decoration: none; background: var(--green);
+        border: 3px solid var(--line); border-radius: 999px; box-shadow: inset 0 -3px 0 rgba(54, 51, 51, 0.13); }
       .desk { position: relative; height: 300px; border: 4px solid var(--line); border-radius: 18px; overflow: hidden;
         background: linear-gradient(160deg, #b6e3c4 0%, #e0ee99 45%, #fbb4c7 100%); }
       .desk .window { position: absolute; left: 28px; top: 24px; width: 260px; height: 120px; background: #fff;
@@ -24,7 +27,7 @@
       .desk iframe { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; border: 0; background: transparent; }
       .hint { font-size: 15px; margin: 8px 0 36px; text-align: center; }
       h2 { margin: 36px 0 8px; font-size: 26px; }
-      ul { padding-left: 22px; }
+      ul, ol { padding-left: 24px; }
       li { margin: 4px 0; }
       .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
       .card { border: 3px solid var(--line); border-radius: 14px; padding: 12px 16px; background: #fff; }
@@ -38,6 +41,11 @@
       <p class="lede">
         Your friends, living along the bottom of your screen. Each tiny chibi is a friend in your group, and it acts out
         what that friend is doing right now.
+      </p>
+
+      <p class="get">
+        <a class="button" href="https://github.com/melocule/tomodachi-desktop/releases/latest/download/Dachi-Desktop.dmg">Download for Mac</a>
+        <span>Free, for macOS 13 or later. <a href="#first-time">Opening it the first time</a> takes an extra step.</span>
       </p>
 
       <div class="desk">
@@ -56,6 +64,18 @@
         <div class="card"><b>✻ AI agents as NPCs</b>Orange Claude and blue Snowflake CoCo think with a hand on their cheek, type while they use tools, hop when done or waiting for your OK until you check, and nap otherwise.</div>
         <div class="card"><b>✋ Pick them up</b>Drag a friend by the head. Their limbs wiggle, and a laptop dangles from one hand. Drop them next to someone and the two of them chat.</div>
       </div>
+
+      <h2 id="first-time">Opening it the first time</h2>
+      <ol>
+        <li>Open the download, and drag <b>Dachi Desktop</b> onto <b>Applications</b>.</li>
+        <li>Open it from Applications. Your Mac says it can't check it, because it isn't signed up with Apple: press <b>Done</b>.</li>
+        <li>Go to <b>System Settings → Privacy &amp; Security</b>, scroll down, and press <b>Open Anyway</b>.</li>
+        <li>Paste a friend's invite link. If you came from one, you're already in their group.</li>
+      </ol>
+      <p>
+        It then asks whether it may see which website you're on, what song is playing and so on. Say no to any of them, and that's
+        just not shown.
+      </p>
 
       <h2>On your phone</h2>
       <p>
@@ -85,9 +105,9 @@
 
       <h2>Run it yourself</h2>
       <p>
+        To start the first group of all, you need a (free) Supabase project; everyone you invite then uses yours.
         Clone the repo, run <code>npm install</code>, copy <code>.env.example</code> to <code>.env</code> with your
-        Supabase project URL and publishable key, and run <code>npm start</code>. Everyone who uses the same
-        <code>GROUP</code> shows up on each other's screens.
+        Supabase project URL and publishable key, and run <code>npm start</code>.
       </p>
       <p><a href="https://github.com/melocule/tomodachi-desktop">Source on GitHub</a></p>
     </main>

@@ -11,9 +11,12 @@
     "web": "node scripts/web-server.js",
     "stop": "pkill -f tomodachi-desktop/node_modules/electron/dist/Electron.app || true",
     "dev": "electron .",
+    "icon": "electron scripts/make-icon.js",
+    "package": "node scripts/make-app.js",
     "test": "node --test test/*.test.js"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "^45.6.1"
   },
   "dependencies": {

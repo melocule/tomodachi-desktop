@@ -122,6 +122,17 @@ The top of the menu shows how many of you are online. **Go offline** leaves the 
 your friends' dachi float away, and your own dachi and the agent NPCs keep running just on your screen. You stay
 offline across restarts until you pick **Go online**.
 
+### Inviting someone on a Mac
+
+An invite link opened on a Mac asks **How do you want to join?**, with a live picture of each:
+
+- **Dachi desktop** opens the app, which asks before joining. If they don't have it, the page has the download and the steps. The
+  download button also copies the invite, so the app finds it the first time it opens and they're in the group straight away. (It
+  only reads the clipboard that once, only takes an invite that button copied, and then clears it.)
+- **Dachi web** is the page below.
+
+Phones, iPads and other computers go straight to the web page, as the app is only for Macs.
+
 ### Friends on their phones
 
 Friends can join from a phone with no app to install, by opening the invite link or scanning its QR code. Both lead
@@ -206,6 +217,20 @@ searches an hour; ask there for production access to lift that. Only people with
 To collect the words people type, so the popular ones can get a drawn icon, run [`docs/words.sql`](docs/words.sql) once in
 Supabase's SQL Editor. It gets the word and the day: not who typed it, nor their group. The app says so the first time, and
 **Features** has a switch for it. The app can add to the list but not read it.
+
+### The download for friends
+
+```bash
+npm run package
+```
+
+makes `dist/Dachi-Desktop.dmg`, for Apple and Intel Macs. The website's download button gets the newest release on GitHub, so to put a
+new version out, make a release with that file on it. The app has no server settings inside: it takes them from the first invite, and
+keeps them in `server.json` in its data folder. Someone with only the download can start groups of their own after that. `.env` is never
+packed ([`scripts/make-app.js`](scripts/make-app.js) has the list of what is). `npm run icon` redraws the icon.
+
+It isn't signed with an Apple Developer ID, so the first time, macOS wants an OK under System Settings → Privacy & Security. It
+doesn't update itself either: friends download the new one.
 
 ### Try it without Supabase
 
