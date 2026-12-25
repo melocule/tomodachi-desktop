@@ -62,7 +62,7 @@ const POSES = {
     tag: { x: 30.14, y: 84 },
   },
   sleeping: {
-    body: { x: -6, y: -10, angle: -90 },
+    body: { x: -6, y: -8.9, angle: -90 },
     head: { x: 10.3, y: 1.5, angle: -3 },
     torso: { x: 3.9, y: 0, angle: 0 },
     armRight: { x: 4.1, y: 2, angle: 132 },

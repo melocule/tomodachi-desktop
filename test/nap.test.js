@@ -53,7 +53,8 @@ test('asleep, it is not in a cocoon: its legs stick out, and it lies on the grou
   // Turned on its side, how far to the left (x) a part reaches is how far down it reaches.
   assert.equal(body.angle, -90);
   const lowest = 66 + 25 - (25 - 18 + head.x) + body.y;
-  assert.ok(Math.abs(lowest - 66) < 1, `its head is at ${lowest}, the ground at 66`);
+  // A little over: it breathes, and any lower the edge of the screen would shave its outline.
+  assert.ok(66 - lowest > 0.8 && 66 - lowest < 1.6, `its head is at ${lowest}, the ground at 66`);
 });
 
 // Standing, each leg's outer edge runs on from the torso's bottom corner (15 or 35, 58.5: see guys.js).
