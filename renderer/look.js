@@ -108,7 +108,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
 
   function placeBubble() {
     if (!open) return;
-    const box = el.querySelector(open.kind === 'face' ? '.face-hit' : 'svg.body').getBoundingClientRect();
+    const box = open.kind === 'face' ? headBox(el) : el.querySelector('svg.body').getBoundingClientRect();
     const torso = el.querySelector('.fill .torso').getBoundingClientRect();
     const spot = lookSpot(open.kind, {
       box: open.kind === 'face' ? box : { left: box.left, right: box.right, top: torso.top, bottom: torso.bottom },

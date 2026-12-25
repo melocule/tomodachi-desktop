@@ -277,24 +277,38 @@ function toGround(e, el) {
   const zoom = Number.parseFloat(getComputedStyle(el.parentElement).zoom) || 1;
   return { x: e.clientX / zoom, up: (window.innerHeight - e.clientY) / zoom - GROUND };
 }
-// What floats by a head (.say, and anything with class by-head) goes wherever the head does: lying down, nodding, leaning.
-// --head-x and --head-y are how far it is from where it is on a dachi that stands straight, in the dachi's own px. Call it
-// after they've moved.
+// Its head on the screen, and what's on it: the top of a hat counts as the top of the head, so nothing's ever drawn over
+// one. (Anything worn on the head is an .outfit in there: features/outfits.js.)
+function headBox(el) {
+  const { left, right, top, bottom, width, height } = el.querySelector('.face-hit').getBoundingClientRect();
+  const worn = el.querySelector('svg.body .face')?.parentElement.querySelector(':scope > .outfit')?.getBoundingClientRect();
+  return { left, right, bottom, width, height, bare: top, top: worn?.height ? Math.min(top, worn.top) : top };
+}
+
+// What floats by a head (.say, anything with class by-head, and its name tag) goes wherever the head does: lying down, nodding,
+// leaning. --head-x and --head-y are how far it is from where it is on a dachi that stands straight, and --head-up how much
+// higher its hat is, in the dachi's own px. Call it after they've moved.
 const HEAD_AT = { x: 30, y: 49 };
 const BOX = 110; // .guy's width in style.css
+const HAT_STEP = 1.5; // the ball on a hat bounces; what's above it needn't
 function followHeads(some) {
   for (const { el } of some) {
-    if (!el.querySelector(':scope > :is(.say, .by-head)')) continue;
+    if (!el.classList.contains('show-tag') && !el.querySelector(':scope > :is(.say, .by-head)')) continue;
     const box = el.getBoundingClientRect();
-    const head = el.querySelector('.face-hit').getBoundingClientRect();
+    const head = headBox(el);
     const scale = box.width / BOX;
     if (!scale || !head.width) continue; // not on screen
-    const x = ((head.left + head.right) / 2 - box.left) / scale - HEAD_AT.x;
-    const y = (box.bottom - (head.top + head.bottom) / 2) / scale - HEAD_AT.y;
-    if (Math.abs(x - (el.headX ?? 0)) < 0.1 && Math.abs(y - (el.headY ?? 0)) < 0.1) continue;
-    [el.headX, el.headY] = [x, y];
-    el.style.setProperty('--head-x', `${x.toFixed(1)}px`);
-    el.style.setProperty('--head-y', `${y.toFixed(1)}px`);
+    const now = {
+      x: ((head.left + head.right) / 2 - box.left) / scale - HEAD_AT.x,
+      y: (box.bottom - (head.bare + head.bottom) / 2) / scale - HEAD_AT.y,
+      up: (head.bare - head.top) / scale,
+    };
+    const was = (el.headAt ??= { x: 0, y: 0, up: 0 });
+    for (const [name, least] of [['x', 0.1], ['y', 0.1], ['up', HAT_STEP]]) {
+      if (Math.abs(now[name] - was[name]) < least) continue;
+      was[name] = now[name];
+      el.style.setProperty(`--head-${name}`, `${now[name].toFixed(1)}px`);
+    }
   }
 }
 
@@ -631,6 +645,7 @@ class Guy {
   update({ name, color: requested, custom, activity, face, npc, typing, logo, since, extras }) {
     this.el.classList.toggle('typing', Boolean(typing));
     this.npc = Boolean(npc);
+    this.el.classList.toggle('small', this.npc);
     const badge = LOGOS[logo] || '';
     if (badge !== this.badge) {
       this.badge = badge;

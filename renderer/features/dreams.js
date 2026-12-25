@@ -20,12 +20,20 @@ const DREAM_BAD = {
   moon: '<path d="M3 20l2.500-9 5-5.500 6.500 2L21 20z" fill="#a7a3b8"/><path d="M10 11l3 2.500"/>',
 };
 DREAM_BAD.parade = DREAM_BAD.sky;
+DREAM_BAD.bounce = DREAM_BAD.sky;
+DREAM_BAD.fishing = DREAM_BAD.rain;
+DREAM_BAD.sled = '<path d="M12 2l5 6h-2.500l4 5.500H15l4.500 5.500h-15L9 13.500H5.500l4-5.500H7z" fill="var(--green)"/><path d="M12 19v3"/>'; // a tree
+DREAM_BAD.haunt = '<path d="M4.500 21V11Q4.500 3 12 3t7.500 8v10L17 18.500 14.500 21 12 18.500 9.500 21 7 18.500z" fill="#fff"/><path d="M9.500 10.500v.1M14.500 10.500v.1" stroke-width="3"/><path d="M12 14v.1" stroke-width="3.400"/>';
 // Each scene: how it's told, and who's in it. {name} is the dreamer, {friend} whoever it dreams of.
 const DREAMS = {
   sky: { alone: '{name} can fly', both: '{name} and {friend} can fly' },
   rain: { alone: 'it’s raining the good stuff', both: 'it’s raining the good stuff' },
   parade: { alone: 'a parade, just for {name}', both: '{friend} is leading the parade' },
   sea: { alone: '{name} lives in the sea now', both: '{name} and {friend} live in the sea now' },
+  sled: { alone: '{name} is on a hill that never ends', both: '{name} and {friend} are on a hill that never ends' },
+  haunt: { alone: 'a big old house, and somebody’s in', both: '{name} and {friend} are staying the night in a big old house' },
+  bounce: { alone: 'the ground is a trampoline', both: 'the ground is a trampoline, and {friend} is on it too' },
+  fishing: { alone: '{name} has a boat', both: '{name} and {friend} have a boat' },
   moon: { alone: '{name} has the moon to itself', both: 'tea on the moon with {friend}' },
 };
 
@@ -90,7 +98,7 @@ features.add('dreams', {
       el.innerHTML = `<div class="dream dream-${dream.scene}" aria-hidden="true"></div><p></p>`;
       el.querySelector('p').textContent = tellDream(dream, guy.name, dream.friend?.name);
       const stage = el.firstChild;
-      const things = dream.scene === 'moon' ? 3 : 7;
+      const things = dream.scene === 'moon' ? 3 : dream.scene === 'haunt' ? 8 : 7;
       for (let i = 0; i < things; i++) {
         const thing = document.createElement('span');
         thing.className = 'dream-thing';
@@ -118,13 +126,14 @@ features.add('dreams', {
   // ---------- joining in ----------
   play(guy, dream, bubble) {
     const { el } = bubble;
-    const { how, goal, ring } = DREAM_PLAY[dream.scene];
+    const { how, goal, ring, hook } = DREAM_PLAY[dream.scene];
     const s = newPlay(dream.scene);
     el.innerHTML = `<div class="dream dream-play dream-${dream.scene}"><span class="dream-score"></span><span class="dream-hearts"></span><i class="dream-time"></i></div><p></p>`;
     const doIt = features.world.planted ? how.replace('click', 'tap').replace('your mouse', 'your finger').replace('move the mouse', 'slide your finger') : how; // on the phone page
     el.querySelector('p').textContent = `${doIt}. ${goal} ${PLAY.goal} before ${guy.name} wakes up`;
     const stage = el.firstChild;
     if (dream.scene === 'moon') stage.insertAdjacentHTML('afterbegin', '<span class="dream-ground"></span>');
+    if (hook) stage.insertAdjacentHTML('beforeend', '<span class="dream-hook"></span>');
     if (ring) stage.insertAdjacentHTML('afterbegin', `<span class="dream-ring" style="left:${RING}px"></span>`);
     const player = this.actor(guy);
     const friend = dream.friend && this.actor(dream.friend);
@@ -203,6 +212,7 @@ features.add('dreams', {
       el.remove();
       drawn.delete(id);
     }
+    if (s.hook) stage.querySelector('.dream-hook').style.height = `${14 + s.hook.down}px`;
     stage.querySelector('.dream-ring')?.classList.toggle('beat', s.time - s.beat < 140);
     const score = `${s.got} of ${PLAY.goal}`;
     if (stage.querySelector('.dream-score').textContent !== score) stage.querySelector('.dream-score').textContent = score;

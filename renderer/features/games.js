@@ -1,5 +1,5 @@
 // Right-click a dachi, "game". It picks one of two quick ones: what is this the shadow of, or which cup is it under. Win,
-// and your own dachi's next trait is a little closer.
+// and your own dachi's next level is a little closer.
 const GAME_ROUNDS = 3;
 const GAME_SWAPS = [4, 6, 8]; // of the cups, each round
 const GAME_SWAP_MS = [420, 330, 260]; // and how fast
@@ -29,6 +29,14 @@ features.add('games', {
     ICONS.game = '<path d="M4 4h16v16H4z"/><path d="M8.500 8.500v.1M15.500 15.500v.1M12 12v.1" stroke-width="3.400"/>';
     const at = items.findIndex((item) => item === null);
     return items.toSpliced(at < 0 ? items.length : at, 0, { tile: true, label: 'Game', icon: 'game', color: 'blue', run: () => setTimeout(() => this.play(guy)) });
+  },
+  // The phone page has no right-click: it's at the bottom of the shop.
+  shopFooter(me) {
+    if (!features.world.planted || features.world.follows()) return undefined;
+    const button = document.createElement('button');
+    button.textContent = 'game';
+    button.addEventListener('click', () => this.play(me));
+    return button;
   },
   play(guy, game = Math.random() < 0.5 ? 'shadow' : 'cups') {
     const state = { round: 0, right: 0, used: [], timers: [] };

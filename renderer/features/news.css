@@ -3,7 +3,7 @@
   position: absolute;
   z-index: 2;
   left: calc(-6px + var(--head-x, 0px));
-  bottom: calc(56px + var(--head-y, 0px));
+  bottom: calc(56px + var(--head-y, 0px) + var(--head-up, 0px));
   display: grid;
   padding: 2px;
   border: 2px solid var(--line);
@@ -46,4 +46,7 @@
 .news-bubble p + p {
   padding-top: 8px;
   border-top: 2px dotted #36333340;
+}
+.guy[data-hat] > .news-paper {
+  margin-left: -7px;
 }

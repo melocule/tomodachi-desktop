@@ -4,6 +4,8 @@
 const PLAY = { width: 320, height: 180, ms: 30_000, goal: 8, hearts: 3, safe: 1300, near: 25, hurt: 19 };
 const RING = 84; // px from the left: where you hit things in the parade
 const RING_NEAR = 24;
+const HAUNT_WINDOWS = [[52, 52], [124, 52], [196, 52], [268, 52], [52, 112], [124, 112], [196, 112], [268, 112]];
+const BOUNCE_FLOOR = PLAY.height - 50;
 const MOON_FLOOR = PLAY.height - 48;
 
 // how: what you do. at: where it starts. every: ms between things. bad: the share of them that are.
@@ -66,6 +68,62 @@ const DREAM_PLAY = {
       if (s.y >= MOON_FLOOR) s.vy = 0;
     },
   },
+  // Down a hill on a sled, steering up and down it. It gets faster.
+  sled: {
+    how: 'steer with your mouse', goal: 'catch', at: { x: 70, y: 100 }, every: 620, bad: 0.55,
+    thing: (bad, random) => ({ x: PLAY.width + 20, y: 44 + random() * 112, vx: -130, vy: 0 }),
+    move(s, { y }, dt) {
+      s.y = towards(s.y, Math.max(40, Math.min(PLAY.height - 26, y)), 170 * dt);
+      for (const thing of s.things) thing.vx = -130 - s.time / 400;
+    },
+  },
+  // Things look out of the windows of a big old house. Not all of them are the good ones.
+  haunt: {
+    how: 'click what looks out, but not the ghosts', goal: 'find', at: { x: 160, y: PLAY.height - 26 }, every: 760, bad: 0.4, aim: true,
+    thing(bad, random, s) {
+      const free = HAUNT_WINDOWS.filter(([x, y]) => !s.things.some((thing) => thing.x === x && thing.y === y));
+      const [x, y] = free[Math.floor(random() * free.length)];
+      return { x, y, vx: 0, vy: 0, until: s.time + 1500 };
+    },
+    move(s, { tap, x, y }) {
+      s.things = s.things.filter(({ until }) => s.time < until);
+      const hit = tap && s.things.find((thing) => Math.abs(thing.x - x) < 26 && Math.abs(thing.y - y) < 26);
+      if (hit) take(s, hit);
+    },
+  },
+  // On a trampoline as wide as the world: it bounces by itself.
+  bounce: {
+    how: 'bounce it about with your mouse', goal: 'catch', at: { x: 160, y: 60 }, every: 800, bad: 0.36,
+    // They hang in the air for a bit.
+    thing: (bad, random, s) => ({ x: 22 + random() * (PLAY.width - 44), y: 28 + random() * 62, vx: (random() - 0.5) * 24, vy: 0, until: s.time + 3800 }),
+    move(s, { x }, dt) {
+      s.things = s.things.filter(({ until }) => s.time < until);
+      s.vy += 420 * dt;
+      s.y += s.vy * dt;
+      if (s.y > BOUNCE_FLOOR) [s.y, s.vy] = [BOUNCE_FLOOR, -315];
+      s.x = towards(s.x, Math.max(20, Math.min(PLAY.width - 20, x)), 210 * dt);
+    },
+  },
+  // Fishing off a little boat: the hook goes down, and takes the first thing it meets.
+  fishing: {
+    how: 'click to drop the hook', goal: 'catch', at: { x: 160, y: 40 }, every: 740, bad: 0.42, hook: true,
+    thing: (bad, random) => {
+      const left = random() < 0.5;
+      return { x: left ? -20 : PLAY.width + 20, y: 82 + Math.floor(random() * 3) * 34, vx: (left ? 1 : -1) * (46 + random() * 40), vy: 0 };
+    },
+    move(s, { tap }, dt) {
+      s.hook ??= { down: 0, way: 0 };
+      if (tap && !s.hook.way) s.hook.way = 1;
+      s.hook.down = Math.max(0, s.hook.down + s.hook.way * 230 * dt);
+      if (s.hook.down >= PLAY.height - s.y - 26) s.hook.way = -1;
+      if (!s.hook.down && s.hook.way < 0) s.hook.way = 0;
+      if (s.hook.way <= 0) return;
+      const hit = s.things.find((thing) => Math.abs(thing.x - s.x) < 17 && Math.abs(thing.y - (s.y + 14 + s.hook.down)) < 13);
+      if (!hit) return;
+      take(s, hit);
+      s.hook.way = -1;
+    },
+  },
 };
 
 function newPlay(scene) {
@@ -92,14 +150,14 @@ function stepPlay(s, input, ms, random = Math.random) {
   if (s.time >= s.next) {
     const bad = random() < game.bad && s.time - s.lastBad >= (game.apart ?? 0);
     if (bad) s.lastBad = s.time;
-    s.things.push({ id: s.made++, bad, ...game.thing(bad, random) });
+    s.things.push({ id: s.made++, bad, ...game.thing(bad, random, s) });
     s.next = s.time + game.every;
   }
   game.move(s, input, dt);
   for (const thing of [...s.things]) {
     thing.x += thing.vx * dt;
     thing.y += thing.vy * dt;
-    if (!game.ring && Math.hypot(thing.x - s.x, thing.y - s.y) < (thing.bad ? PLAY.hurt : PLAY.near)) take(s, thing);
+    if (!game.ring && !game.aim && !game.hook && Math.hypot(thing.x - s.x, thing.y - s.y) < (thing.bad ? PLAY.hurt : PLAY.near)) take(s, thing);
   }
   s.things = s.things.filter(({ x, y }) => x > -30 && x < PLAY.width + 40 && y > -40 && y < PLAY.height + 40);
   if (s.got >= PLAY.goal) s.over = 'won';
@@ -107,4 +165,4 @@ function stepPlay(s, input, ms, random = Math.random) {
   return s;
 }
 
-if (typeof module !== 'undefined') module.exports = { PLAY, RING, DREAM_PLAY, newPlay, stepPlay };
+if (typeof module !== 'undefined') module.exports = { PLAY, RING, HAUNT_WINDOWS, DREAM_PLAY, newPlay, stepPlay };

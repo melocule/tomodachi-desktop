@@ -111,7 +111,7 @@ features.add('card', {
         const changeable = ready && rows.some(({ slot }) => slot);
         grown.querySelector('p').textContent = ready
           ? `it levelled up! ${fresh ? 'pick a new trait' : ''}${fresh && changeable ? ', or ' : ''}${changeable ? 'click one it has to change it' : ''}`
-          : 'level up to choose or change a trait. spend time together, chat, share snacks, and win games and dreams';
+          : 'level up to choose or change a trait: feed it what it likes, and win games and dreams';
         el.append(grown);
       }
     }, { quiet });

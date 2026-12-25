@@ -1,6 +1,6 @@
 /* A thought: like something said (.say), but a cloud with little puffs instead of a point. */
 .say.thought {
-  bottom: calc(86px + var(--head-y, 0px));
+  bottom: calc(86px + var(--head-y, 0px) + var(--head-up, 0px));
   border-radius: 999px;
   padding: 5px 10px;
   animation: say-pop 0.3s ease-out;
@@ -28,8 +28,4 @@
 }
 .guy.thinking-of .tag {
   opacity: 0;
-}
-/* Clear of a hat. */
-.guy[data-hat] .say {
-  margin-bottom: 9px;
 }

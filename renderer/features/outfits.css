@@ -36,6 +36,14 @@
 @keyframes floaty {
   50% { transform: translateY(-1.8px); }
 }
+.outfit .spinny {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spinny 0.9s ease-in-out infinite;
+}
+@keyframes spinny {
+  50% { scale: -1 1; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .outfit :is(.wing, .floaty) { animation: none !important; }
+  .outfit :is(.wing, .floaty, .spinny) { animation: none !important; }
 }

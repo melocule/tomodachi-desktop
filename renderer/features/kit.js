@@ -104,7 +104,7 @@ function openBubble(guy, className, draw, { may = upright, quiet = false } = {})
     if (!el.contains(e.target) && !guy.el.contains(e.target)) bubble.close();
   };
   const place = () => {
-    const spot = bubbleSpot(guy.el.querySelector('.face-hit').getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
+    const spot = bubbleSpot(headBox(guy.el), { width: el.offsetWidth, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
     el.style.left = `${spot.left}px`;
     el.style.top = `${spot.top}px`;
   };

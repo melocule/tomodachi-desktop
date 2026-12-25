@@ -3,7 +3,7 @@
   position: absolute;
   z-index: 2;
   left: calc(43px + var(--head-x, 0px));
-  bottom: calc(56px + var(--head-y, 0px));
+  bottom: calc(56px + var(--head-y, 0px) + var(--head-up, 0px));
   display: flex;
   align-items: center;
   height: 19px;
@@ -97,7 +97,7 @@
   position: absolute;
   z-index: 2;
   left: calc(30px + var(--head-x, 0px));
-  bottom: calc(82px + var(--head-y, 0px));
+  bottom: calc(82px + var(--head-y, 0px) + var(--head-up, 0px));
   padding: 3px 11px 4px;
   border: 2px solid var(--line);
   border-radius: 999px;
@@ -123,4 +123,8 @@
   display: block;
   margin: 8px auto 0;
   font-size: 12px;
+}
+/* Beside a hat, not on it. */
+.guy[data-hat] > .unlock-star {
+  margin-left: 7px;
 }

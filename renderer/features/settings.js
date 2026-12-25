@@ -4,7 +4,7 @@
 const SETTINGS = [
   ['its personality', { unlocks: 'new traits and votes', card: 'personality card', temperament: 'temperament', quirks: 'its own animations', glance: 'photo heads look around', topics: 'favorite topics', catchphrases: 'catchphrases', influence: 'friends rub off' }],
   ['by themselves', { thoughts: 'thoughts', smalltalk: 'small talk', pastimes: 'pastimes', music: 'share your music', reading: 'share your book', dreams: 'dreams', squabbles: 'squabbles', band: 'the band', news: 'the dachi news' }],
-  ['to do', { snacks: 'snacks', games: 'games', outfits: 'outfits', shop: 'flower shop', link: 'shared purse', holidays: 'festive hats' }],
+  ['to do', { snacks: 'food', games: 'games', outfits: 'outfits', shop: 'flower shop', link: 'shared purse', holidays: 'festive hats' }],
 ];
 
 features.add('settings', {

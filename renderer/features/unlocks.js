@@ -1,5 +1,5 @@
-// Your dachi grows up a little at a time: it levels up from being around, and from chats, snacks, games and dreams. Each
-// level is one reward, and that's the only way to choose anything about it: something new, or something it has over again. A star
+// Your dachi grows up a little at a time: it levels up from being fed, the more so with what it likes, and from
+// winning games, in its dreams too. Each level is one reward, and that's the only way to choose anything about it: something new, or something it has over again. A star
 // pops up by its head, and clicking it opens a menu of choices right above it. Friends see the star
 // too, on their screens, and can open the same menu and vote. You see the votes as they come in, and
 // it's you who picks.
@@ -7,14 +7,14 @@
 // What there is to choose comes from the other features' slots (makePicks in kit.js), whichever are there.
 //
 // The first half is the rules, which the tests run too.
-const GROW_MINUTE = 1; // for each minute it's awake
-const GROW_CHAT = 5; // for each chat it has
-const GROW_FED = 3; // and each snack
-const GROW_WON = 4; // and each game you win with it
-const GROW_CHATS = 10; // a day that count
-const GROW_SNACKS = 5;
-const GROW_AT = [1, 15, 45, 90, 180, 300, 480, 700, 1000, 1350, 1750]; // each brings one more choice
-const GROW_AFTER = 450; // and then one every so many
+const GROW_FED = { love: 8, like: 5, meh: 3, yuck: 1 }; // for something to eat, by what it thinks of it
+const GROW_MEALS = 10; // a day that count
+const GROW_WON = 9; // for each game you win (games.js and dreams.js say how many a day count)
+const GROW_AT = [5, 20, 45, 80, 125, 180, 245, 320, 405, 500, 600]; // each brings one more choice
+const GROW_AFTER = 100; // and then one every so many
+// It used to grow just from being on screen. Whoever did keeps their level.
+const OLD_AT = [1, 15, 45, 90, 180, 300, 480, 700, 1000, 1350, 1750];
+const OLD_AFTER = 450;
 const OFFER_MOST = 4; // choices at a time
 
 const unlockedBy = (points) => {
@@ -27,6 +27,11 @@ function progress(points) {
   const level = unlockedBy(points);
   const at = (n) => (n <= 0 ? 0 : n <= GROW_AT.length ? GROW_AT[n - 1] : GROW_AT.at(-1) + (n - GROW_AT.length) * GROW_AFTER);
   return { level, part: Math.min(1, Math.max(0, (points - at(level)) / (at(level + 1) - at(level)))) };
+}
+
+function fromOld(points) {
+  const level = OLD_AT.filter((at) => points >= at).length + Math.max(0, Math.floor((points - OLD_AT.at(-1)) / OLD_AFTER));
+  return level <= GROW_AT.length ? GROW_AT[level - 1] ?? 0 : GROW_AT.at(-1) + (level - GROW_AT.length) * GROW_AFTER;
 }
 
 // The next thing to choose: { slot, options: [ids] }, or null once it has everything. chosen(slot): what it has.
@@ -75,7 +80,7 @@ const UNLOCK_STAR = '<path d="M12 2.800l2.8 5.900 6.4.8-4.700 4.500 1.200 6.400L
 
 features.add('unlocks', {
   mine: { points: 0, given: 0, offer: null, votes: {}, rolled: {}, today: {} }, // rolled: slot -> what this reward has offered for it, so looking again doesn't change it
-  since: null, // when it was last counted as awake
+  was: null, // whether there was a reward, a moment ago
   hinted: {}, // mine, theirs: whether you've been told what a star is for
   hint: null, // { el, until }
 
@@ -84,14 +89,14 @@ features.add('unlocks', {
     const saved = features.load('unlocks');
     const number = (n) => (Number.isFinite(n) && n >= 0 ? n : 0);
     const { offer, votes } = cleanUnlocks(saved, this.allSlots());
-    this.mine = { points: number(saved?.points), given: number(saved?.given), offer, votes, rolled: {}, today: saved?.today ?? {} };
+    this.mine = { points: saved?.meals ? number(saved.points) : fromOld(number(saved?.points)), given: number(saved?.given), offer, votes, rolled: {}, today: saved?.today ?? {} };
     // One without a reward behind it is from when choosing again was free.
     if (offer && this.ready()) this.mine.rolled[offer.slot] = offer;
     else this.mine.offer = null;
   },
   save() {
     const { rolled, ...kept } = this.mine;
-    features.save('unlocks', kept);
+    features.save('unlocks', { ...kept, meals: true }); // meals: its points are from food and games
   },
   // Whether it has levelled up and there's a reward to choose.
   ready() {
@@ -105,7 +110,8 @@ features.add('unlocks', {
     const day = new Date().toDateString();
     if (this.mine.today.day !== day) this.mine.today = { day };
     this.mine.today[kind] = (this.mine.today[kind] ?? 0) + 1;
-    if (this.mine.today[kind] <= most) this.mine.points += points;
+    if (this.mine.today[kind] <= most && !features.world.follows()) this.mine.points += points;
+    this.save();
   },
   share() {
     const { offer, votes } = this.mine;
@@ -144,14 +150,9 @@ features.add('unlocks', {
     const me = features.me();
     if (features.world.follows()) this.mine.offer = null; // your laptop's the one that grows
     else if (me) {
-      // Growing, while it's up.
-      const awake = !['away', 'afk'].includes(me.activity.kind);
-      if (awake && this.since !== null) this.mine.points += (Math.min(now - this.since, 5000) / 60_000) * GROW_MINUTE;
-      this.since = awake ? now : null;
-      if (now - (this.savedAt ?? 0) > 60_000) {
-        this.savedAt = now;
-        this.save();
-      }
+      const ready = this.ready();
+      if (ready && this.was === false) this.cheer(me);
+      this.was = ready;
       if (!this.mine.offer && this.ready()) {
         const slots = this.allSlots();
         this.setOffer(nextOffer(slots, (slot) => this.chosen(me, slot)));
@@ -188,15 +189,18 @@ features.add('unlocks', {
     this.hinted = { ...this.hinted, [kind(guy)]: true };
     features.save('hints', this.hinted);
   },
-  chatted(...pair) {
-    if (pair.some((guy) => guy.id === features.world.self)) this.grow('chats', GROW_CHAT, GROW_CHATS);
+  fed(guy, taste) {
+    if (guy.id === features.world.self) this.grow('meals', GROW_FED[taste] ?? GROW_FED.meh, GROW_MEALS);
   },
-
-  fed(guy) {
-    if (guy.id === features.world.self) this.grow('snacks', GROW_FED, GROW_SNACKS);
+  // Whoever you beat, it's yours that had the fun.
+  won() {
+    this.grow('games', GROW_WON, Infinity);
   },
-  won(guy) {
-    if (guy.id === features.world.self) this.mine.points += GROW_WON;
+  // Levelled up!
+  cheer(me) {
+    if (!upright(me) || me.chat || ['meeting', 'incognito'].includes(me.activity.kind)) return;
+    me.el.classList.add('glee');
+    setTimeout(() => !me.chat && me.el.classList.remove('glee'), 1400);
   },
   leaving(guy) {
     if (openedBubble?.guy === guy) openedBubble.close();
@@ -330,4 +334,4 @@ features.add('unlocks', {
   },
 });
 
-if (typeof module !== 'undefined') module.exports = { progress, unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT };
+if (typeof module !== 'undefined') module.exports = { fromOld, OLD_AT, progress, unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT };

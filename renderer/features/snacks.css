@@ -1,23 +1,66 @@
 /* Snacks (snacks.js): the tray, and eating one. */
-.snack-tray > div {
-  display: flex;
-  gap: 8px;
+.snack-menu {
+  display: grid;
+  grid-template-columns: repeat(4, 76px);
+  gap: 6px;
+  max-height: 232px;
+  overflow-y: auto;
+  padding: 2px;
 }
 .snack-tray button {
-  display: grid;
-  width: 52px;
-  height: 52px;
-  place-items: center;
-  padding: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 76px;
+  height: 70px;
+  padding: 2px;
   border-radius: 16px;
   background: #fff;
+  font-size: 10.5px;
+  line-height: 1.05;
 }
-.snack-tray button:hover {
+.snack-tray button:hover:enabled {
   background: #fff3c4;
 }
-.snack-tray svg {
-  width: 32px;
-  height: 32px;
+.snack-tray button:disabled {
+  opacity: 0.45;
+}
+.snack-tray button > svg {
+  width: 30px;
+  height: 30px;
+}
+/* What it thought of it last time. */
+.snack-tray button i {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+}
+.snack-tray button i svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.snack-tummy {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+.snack-tummy b {
+  width: 20px;
+  height: 9px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+.snack-tummy b.eaten {
+  background: var(--orange);
+}
+@media (max-width: 420px) {
+  .snack-menu { grid-template-columns: repeat(3, 76px); }
 }
 .snack-food {
   position: absolute;

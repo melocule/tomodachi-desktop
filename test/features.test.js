@@ -20,7 +20,7 @@ test('with no features, every hook leaves things as they were', () => {
   features.all = all;
 });
 
-const { progress, unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT } = require('../renderer/features/unlocks.js');
+const { fromOld, OLD_AT, progress, unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT } = require('../renderer/features/unlocks.js');
 const { TEMPERAMENTS } = require('../renderer/features/temperament.js');
 const { QUIRKS } = require('../renderer/features/quirks.js');
 const { TOPIC_SLOTS, topicLines } = require('../renderer/features/topics.js');
@@ -29,7 +29,7 @@ const { pickTalk } = require('../renderer/features/smalltalk.js');
 const { rubOff } = require('../renderer/features/influence.js');
 const { pickSolo, pairChoices } = require('../renderer/features/pastimes.js');
 const { dreamUp, tellDream, DREAMS } = require('../renderer/features/dreams.js');
-const { SNACKS, tasteOf, trayFor } = require('../renderer/features/snacks.js');
+const { SNACKS, SNACK_FIRST, SNACK_FULL, SNACK_DIGEST, tasteOf, menuFor, tummy } = require('../renderer/features/snacks.js');
 const { OUTFITS } = require('../renderer/features/outfits.js');
 const { PHRASES } = require('../renderer/features/catchphrases.js');
 const { squabbleLines, makeUpLines, OVER } = require('../renderer/features/squabbles.js');
@@ -209,21 +209,48 @@ test('a dream is only made of what it is given, and can always be told', () => {
   assert.equal(typeof dreamUp({ likes: [], friend: null }, () => 0).thing, 'string');
 });
 
-test('everyone has their own taste, and always the same', () => {
+test('everyone has their own taste, always the same, out of each batch of food', () => {
+  const [first, later] = [Object.keys(SNACKS).slice(0, SNACK_FIRST), Object.keys(SNACKS).slice(SNACK_FIRST)];
+  const count = (name, ids, taste) => ids.filter((id) => tasteOf(name, id) === taste).length;
   for (const name of ['Mika', 'Juno', 'melo', 'x', '']) {
-    const tastes = Object.keys(SNACKS).map((id) => tasteOf(name, id));
-    assert.equal(tastes.filter((t) => t === 'love').length, 2);
-    assert.equal(tastes.filter((t) => t === 'yuck').length, 2);
-    assert.deepEqual(tastes, Object.keys(SNACKS).map((id) => tasteOf(name.toUpperCase(), id)));
+    assert.deepEqual([count(name, first, 'love'), count(name, first, 'yuck')], [2, 2]);
+    assert.deepEqual([count(name, later, 'love'), count(name, later, 'yuck')], [3, 3]);
+    for (const id of Object.keys(SNACKS)) assert.equal(tasteOf(name, id), tasteOf(name.toUpperCase(), id));
   }
   const loved = new Set(['Ana', 'Ben', 'Cy', 'Di', 'Eli', 'Flo'].map((name) => Object.keys(SNACKS).filter((id) => tasteOf(name, id) === 'love').join()));
   assert.ok(loved.size >= 4);
 });
 
-test('the tray always has something new to try, while there is anything', () => {
-  const all = Object.keys(SNACKS);
-  for (let i = 0; i < 50; i++) assert.ok(trayFor(all.slice(1)).includes(all[0]));
-  assert.equal(new Set(trayFor(all)).size, 4);
+test('the menu is the same all day, another one tomorrow, and in time has everything; favorites are always on it', () => {
+  const seen = new Set();
+  let same = 0;
+  for (let day = 1; day <= 40; day++) {
+    const menu = menuFor(new Date(2026, 11, day, 9));
+    assert.deepEqual(menu, menuFor(new Date(2026, 11, day, 23)));
+    assert.equal(new Set(menu).size, 9);
+    same += menu.join() === menuFor(new Date(2026, 11, day + 1)).join();
+    for (const id of menu) seen.add(id);
+    const loves = menuFor(new Date(2026, 11, day), ['cake', 'corn']);
+    assert.ok(loves.includes('cake') && loves.includes('corn') && new Set(loves).size === loves.length);
+  }
+  assert.equal(same, 0);
+  assert.equal(seen.size, Object.keys(SNACKS).length);
+});
+
+test('a tummy fills with each thing it eats and empties one at a time', () => {
+  assert.equal(tummy([], 0), 0);
+  assert.equal(tummy([0, 0, 0], 1), 3);
+  assert.equal(tummy([0, 0, 0], SNACK_DIGEST + 1), 2);
+  assert.equal(tummy(Array(SNACK_FULL).fill(0), 1), SNACK_FULL);
+  assert.equal(tummy([0, 0], 2 * SNACK_DIGEST), 0);
+  assert.equal(tummy([0, 10 * SNACK_DIGEST], 10 * SNACK_DIGEST + 1), 1);
+});
+
+test('whoever grew the old way keeps the level they had', () => {
+  for (const points of [0, 0.5, ...OLD_AT, 60, 1000, 1749, 2200, 5000]) {
+    const had = OLD_AT.filter((at) => points >= at).length + Math.max(0, Math.floor((points - 1750) / 450));
+    assert.equal(unlockedBy(fromOld(points)), had, `${points}`);
+  }
 });
 
 test('a squabble always ends in making up, and is only over what can be drawn', () => {
@@ -352,6 +379,17 @@ const player = {
   parade: (s) => ({ tap: s.things.some((t) => !t.bad && Math.abs(t.x - 84) < 8) }),
   sea: (s) => s.things.filter((t) => !t.bad && t.y > 20).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0] ?? s,
   moon: (s) => ({ tap: s.things.some((t) => (t.bad ? t.x - s.x > 15 && t.x - s.x < 55 : t.x - s.x > 45 && t.x - s.x < 80)) }),
+  sled: (s) => {
+    const next = s.things.filter((t) => t.x > s.x - 10).sort((a, b) => a.x - b.x);
+    const bad = next.find((t) => t.bad && t.x - s.x < 90 && Math.abs(t.y - s.y) < 30);
+    return { y: bad ? (bad.y > 95 ? bad.y - 50 : bad.y + 50) : next.find((t) => !t.bad)?.y ?? 100 };
+  },
+  haunt: (s) => {
+    const good = s.things.find((t) => !t.bad && s.time - (t.until - 1500) > 500); // it takes a moment to see
+    return good ? { tap: true, x: good.x, y: good.y } : {};
+  },
+  bounce: (s) => ({ x: s.things.filter((t) => !t.bad && t.x > 10 && t.x < 310).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0]?.x ?? 160 }),
+  fishing: (s) => ({ tap: s.things.some((t) => !t.bad && Math.abs(t.x + t.vx * ((t.y - s.y - 14) / 230) - s.x) < 6) }),
 };
 test('every dream has a game: trying mostly wins it, and doing nothing never does', () => {
   assert.deepEqual(Object.keys(DREAM_PLAY).sort(), Object.keys(DREAMS).sort());

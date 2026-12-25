@@ -2,7 +2,7 @@
 .sulk {
   position: absolute;
   left: calc(19px + var(--head-x, 0px));
-  bottom: calc(72px + var(--head-y, 0px));
+  bottom: calc(72px + var(--head-y, 0px) + var(--head-up, 0px));
   width: 22px;
   color: #363333;
   pointer-events: none;
