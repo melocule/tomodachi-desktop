@@ -45,7 +45,7 @@ const { PLAY, DREAM_PLAY, newPlay, stepPlay } = require('../renderer/features/dr
 const { swing, tether, pullTip } = require('../renderer/features/dangle.js');
 const { soundPids, browsersIn, songInTitle, songOf, tabScript } = require('../browser-music.js');
 const { glancePlan, glanceAt, turned, cleanWide, sumOf } = require('../renderer/features/glance.js');
-const { EYES, cleanEyes, eyeParts } = require('../renderer/features/eyes.js');
+const { EYES, eyesFrom, eyesCode, cleanEyes, eyeParts, LASHES_MOST } = require('../renderer/features/eyes.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
 const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
@@ -504,11 +504,33 @@ test('levels: the bar fills from one to the next, for good', () => {
   assert.deepEqual(progress(GROW_AT[2]), { level: 3, part: 0 });
 });
 
-test('eyes: every pair can be drawn, and only ours are ever worn', () => {
-  for (const id of Object.keys(EYES)) {
-    if (id === 'classic') continue;
-    assert.equal(cleanEyes(id), id);
-    for (const side of ['l', 'r']) assert.match(eyeParts(id, side), /<(path|circle|ellipse) /, id);
+test('eyes: every pair can be drawn, with any lashes and a sparkle, and nothing else is ever worn', () => {
+  for (const [eye, { shine: spot }] of Object.entries(EYES)) {
+    for (let lashes = 0; lashes <= LASHES_MOST; lashes++) {
+      for (const shine of [false, true]) {
+        const code = eyesCode({ eye, lashes, shine });
+        assert.equal(cleanEyes(code), code);
+        for (const side of ['l', 'r']) {
+          const drawing = eyeParts(code, side);
+          assert.doesNotMatch(drawing, /NaN|undefined/, code);
+          assert.equal((drawing.match(/\dl-?\d/g) ?? []).length, lashes, code);
+          assert.equal(drawing.includes('<circle'), shine && Boolean(spot), code);
+        }
+      }
+    }
   }
-  for (const bad of ['classic', 'constructor', '<b>', null, 7, {}, []]) assert.equal(cleanEyes(bad), '');
+  assert.deepEqual(eyesFrom('lashes'), { eye: 'classic', lashes: 2, shine: true }); // from before they were separate
+  for (const bad of ['classic', 'constructor', 'doe-5-0', 'doe-1-2', 'doe-<b>', '<b>', null, 7, {}, []]) assert.equal(cleanEyes(bad), '');
+});
+
+// They're plain scripts that share one set of names: the same one twice, and the second script doesn't run at all.
+test('no two scripts on a page use the same name', () => {
+  for (const page of ['renderer/index.html', 'phone/index.html']) {
+    const root = require('node:path').join(__dirname, '..');
+    const html = require('node:fs').readFileSync(`${root}/${page}`, 'utf8');
+    const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(([, src]) => require('node:path').join(root, page, '..', src)).filter((file) => !file.includes('node_modules') && require('node:fs').existsSync(file));
+    assert.ok(files.length > 20, page);
+    const all = files.map((file) => require('node:fs').readFileSync(file, 'utf8')).join('\n;\n');
+    assert.doesNotThrow(() => new (require('node:vm').Script)(all), page);
+  }
 });

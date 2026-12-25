@@ -1013,7 +1013,7 @@ body {
 }
 .look-face-bubble {
   flex-direction: column;
-  width: 214px;
+  width: 300px; /* its two tabs are about as big as each other, so switching doesn't move them from under the mouse */
 }
 .look-pane {
   display: flex;
@@ -1112,8 +1112,8 @@ hex-color-picker::part(hue-pointer) {
 }
 .look-view {
   position: relative;
-  width: 210px;
-  height: 210px;
+  width: 264px;
+  height: 264px;
   overflow: hidden;
   border-radius: 14px;
   background: var(--line);

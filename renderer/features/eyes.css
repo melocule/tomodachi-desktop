@@ -5,27 +5,70 @@
 .guy:is(.sleep, .nodding:not(.walk, .show-tag), .napping, .ghost) .eye-style {
   display: none;
 }
-.eye-choices {
+.eye-editor {
   display: grid;
-  grid-template-columns: repeat(auto-fit, 38px);
-  justify-content: center;
-  width: 214px;
+  gap: 10px;
+  justify-items: center;
+}
+.eye-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.eye-face svg {
+  display: block;
+  position: static;
+  width: 96px;
+  height: 96px;
+  overflow: visible;
+}
+.eye-extras h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.eye-extras h3 ~ h3 { margin-top: 8px; }
+.eye-row {
+  display: flex;
+  gap: 5px;
+}
+.eye-shapes {
+  display: grid;
+  grid-template-columns: repeat(5, 50px);
   gap: 6px;
 }
-.eye-choices button {
+.eye-row button {
+  --c: #fff; /* also what covers the top of a pupil (lidOf) */
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   margin: 0;
   padding: 0;
-  border-radius: 12px;
+  border-radius: 11px;
+  background: var(--c);
+}
+.eye-row button:hover:not(:disabled) { --c: #fff3c4; }
+.eye-row button[aria-pressed='true'] { --c: var(--green); }
+.eye-row button:disabled { opacity: 0.35; }
+.eye-row button svg {
+  position: static;
+  width: 25px;
+  height: 25px;
+  overflow: visible;
+}
+.eye-shapes button {
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+}
+.eye-shapes button svg {
+  width: 40px;
+  height: 40px;
+}
+.eye-undo {
+  margin: 0;
+  padding: 3px 18px;
+  font-size: 13px;
   background: #fff;
 }
-.eye-choices button:hover { background: #fff3c4; }
-.eye-choices button[aria-pressed='true'] { background: var(--green); }
-.eye-choices svg.head-only {
-  position: static;
-  width: 30px;
-  height: 30px;
-}
+.eye-undo:disabled { opacity: 0.35; }

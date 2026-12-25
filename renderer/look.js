@@ -5,6 +5,7 @@
 const LOOK_DWELL = 350; // ms the mouse has to stay before anything opens, so passing over doesn't
 const LOOK_GRACE = 500; // ms you can be off it before it closes: time to cross the gap
 const LOOK_GRACE_SNAPPED = 4000; // longer once there's a photo to lose
+const LOOK_GRACE_SWITCHED = 2500; // and after switching tabs, in case the bubble moved from under the mouse
 const LOOK_GRACE_MIXING = 1500; // and a bit longer while you're mixing a color
 const LOOK_GAP = 8; // px between a bubble and the dachi
 const LOOK_MARGIN = 8; // px kept clear at the screen's edges
@@ -58,7 +59,7 @@ function setUpLook(guy, { onColor, onFace, onHead, myPhoto, lastMixed, askCamera
     }
     clearTimeout(closing);
     if (part || !open || open.busy) return; // busy: dragging in it, or typing
-    closing = setTimeout(close, open.snapped ? LOOK_GRACE_SNAPPED : open.mixing ? LOOK_GRACE_MIXING : LOOK_GRACE);
+    closing = setTimeout(close, open.snapped ? LOOK_GRACE_SNAPPED : open.mixing ? LOOK_GRACE_MIXING : Date.now() - open.switched < LOOK_GRACE_SWITCHED ? LOOK_GRACE_SWITCHED : LOOK_GRACE);
   }
   // Only a mouse you're moving opens anything: a dachi that walks under a resting one mustn't turn on
   // your camera.
@@ -264,6 +265,7 @@ function setUpLook(guy, { onColor, onFace, onHead, myPhoto, lastMixed, askCamera
     for (const button of bubble.querySelectorAll('[data-head]')) {
       button.addEventListener('click', () => {
         const kind = button.dataset.head;
+        mine.switched = Date.now();
         if (kind === 'drawn' ? guy.face : myPhoto() && !guy.face) onHead(kind); // back to the last one
         tab(kind);
       });

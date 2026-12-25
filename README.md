@@ -17,7 +17,7 @@ it holds still. Only "typing or not" is shared, never which keys.
 
 Hover a chibi to see who it is, what they're up to and for how long. Click its body to poke it: it runs off a little way. On **your own** dachi, hover over
 the face to change its head, or over the body to pick its color (+ to mix your own, or paste a hex code). A head is either **drawn**, with any
-eyes you like for free, or a **photo**. Switch whenever you like: it keeps your last one of each, and while the drawn one's on
+eyes you like for free (up to four lashes and a sparkle on any of them), or a **photo**. Switch whenever you like: it keeps your last one of each, and while the drawn one's on
 friends don't get your photo. The camera is only on while you're taking one. Now and then a selfie head looks around, tilting as it does. The selfie's cropped to a circle and becomes your dachi's face on every friend's screen (sent as a ~5 KB image,
 plus a small square one with a bit more around your head, for when it turns
 alongside your activity, and saved on your computer so it survives restarts).
