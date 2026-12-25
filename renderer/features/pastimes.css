@@ -92,19 +92,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.guy[data-pastime='read'] {
-  & .body .pose-head { transform: translate(0.6px, 1.6px) rotate(5deg); }
-  & .pupils { animation: fun-read 2.6s steps(4) infinite; }
-}
-@keyframes fun-read {
-  from { transform: translate(-1px, 1.8px); }
-  to { transform: translate(2px, 1.8px); }
-}
-.pastime-read {
-  left: 19px;
-  bottom: 13px;
-  width: 26px;
-}
 .guy[data-pastime='snack'] .body .pose-arm,
 .pastime-snack {
   animation: fun-bite 1.8s ease-in-out infinite;

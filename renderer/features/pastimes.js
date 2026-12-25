@@ -1,34 +1,42 @@
-// Things to do with nothing to do. Having walked somewhere, one may dance, stretch, read, hum or nod off on
-// its feet; two standing near each other may dance together, share a snack or play catch.
+// Your dachi does what you're doing, so these only happen when there's something on your computer to go with them:
+//   music on          it dances and hums (music.js), and may get up from its laptop for it. Two who are both listening
+//                     may dance together.
+//   back from away    it has a good stretch.
+// Reading has a file of its own (reading.js). The rest of them (UNMATCHED) go with nothing we can see you do, so they're off.
+const UNMATCHED = false; // true brings back nodding off on its feet, sharing a snack and playing catch
 const PASTIME_MOST = 2; // at once, on the whole screen
 const PASTIME_CHANCE = 0.3; // each time one gets somewhere
+const MUSIC_CHANCE = 0.8; // with music on
+const MUSIC_UP = 0.08; // every PAIR_LOOK, that one gets up from its laptop to dance
 const PAIR_LOOK = 6000; // ms between chances for two
 const PAIR_CHANCE = 0.3;
 const PAIR_GAP = 90_000; // from one pair's to the next
+const STRETCH_WITHIN = 30_000; // ms after coming back
 const CATCH_MS = 1100; // for the ball to go one way
 const SOLO = {
-  dance: { ms: 7000, likes: ['silly', 'zippy'] },
-  stretch: { ms: 5200, likes: ['zippy', 'steady'] },
-  read: { ms: 14_000, likes: ['serious', 'curious', 'loner'] },
-  hum: { ms: 8000, likes: ['dreamy', 'warm'] },
-  nod: { ms: 9000, likes: ['lazy', 'dreamy'] },
+  dance: { when: 'music', ms: 9000, likes: ['silly', 'zippy'] },
+  hum: { when: 'music', ms: 8000, likes: ['dreamy', 'warm'] },
+  stretch: { when: 'back', ms: 5200, likes: [] },
+  nod: { when: 'unmatched', ms: 9000, likes: ['lazy', 'dreamy'] },
 };
 const PAIRS = {
-  party: { ms: 8000, near: 50, far: 120 },
-  snack: { ms: 9000, near: 50, far: 120 },
-  catch: { ms: 8 * CATCH_MS, near: 120, far: 280 },
+  party: { when: 'music', ms: 9000, near: 50, far: 120 },
+  snack: { when: 'unmatched', ms: 9000, near: 50, far: 120 },
+  catch: { when: 'unmatched', ms: 8 * CATCH_MS, near: 120, far: 280 },
 };
-const BOOK = '<path d="M12 6.500Q8 3.500 3 5v13.500q5-1.500 9 1.500 4-3 9-1.500V5q-5-1.500-9 1.500z" fill="var(--violet)"/><path d="M12 6.500V20"/>';
 const SNACK = '<path d="M12 3.500q2 0 3.200 2l5.300 10.300q1.300 4.200-2.700 4.200H6.200q-4 0-2.700-4.200L8.800 5.500q1.200-2 3.200-2z" fill="#fff"/><path d="M8.500 13.500h7V20h-7z" fill="currentColor"/>';
 
-// Which one it does: whatever suits it is three times as likely.
-function pickSolo(traits, random = Math.random) {
-  const entries = Object.entries(SOLO).map(([name, { likes }]) => [name, likes.some((like) => traits.includes(like)) ? 3 : 1]);
+// Which one it does: whatever suits it is three times as likely. undefined if there's nothing to do just now.
+function pickSolo(traits, when, random = Math.random) {
+  const entries = Object.entries(SOLO).filter(([, solo]) => solo.when === when).map(([name, { likes }]) => [name, likes.some((like) => traits.includes(like)) ? 3 : 1]);
   let at = random() * entries.reduce((sum, [, weight]) => sum + weight, 0);
-  return entries.find(([, weight]) => (at -= weight) < 0)?.[0] ?? entries[0][0];
+  return entries.find(([, weight]) => (at -= weight) < 0)?.[0] ?? entries[0]?.[0];
 }
 // What two this far apart could do together.
-const pairChoices = (apart) => Object.keys(PAIRS).filter((name) => apart >= PAIRS[name].near && apart <= PAIRS[name].far);
+const pairChoices = (apart, when) => Object.keys(PAIRS).filter((name) => PAIRS[name].when === when && apart >= PAIRS[name].near && apart <= PAIRS[name].far);
+const whenFor = (...guys) => (guys.every(listening) ? 'music' : UNMATCHED ? 'unmatched' : null);
+
+const listening = (guy) => Boolean(features.ask('listening', guy));
 
 const freeForFun = (guy) =>
   guy.mode === 'walk' && !guy.paused && !guy.chat && !guy.errand && !guy.hidden && !guy.activity.done && guy.lift === 0 &&
@@ -37,11 +45,14 @@ const freeForFun = (guy) =>
 features.add('pastimes', {
   going: [], // { name, guys, until, props, kinds }
   nextPair: 0,
+  last: new WeakMap(), // guy -> what it was up to
 
   arrived(guy, now) {
-    if (this.going.length >= PASTIME_MOST || !freeForFun(guy) || guy.bed || Math.random() >= PASTIME_CHANCE) return false;
+    if (this.going.length >= PASTIME_MOST || !freeForFun(guy) || guy.bed) return false;
+    const when = whenFor(guy);
+    if (!when || Math.random() >= (when === 'music' ? MUSIC_CHANCE : PASTIME_CHANCE)) return false;
     const picks = features.get('temperament')?.of(guy) ?? {};
-    this.begin(pickSolo(Object.values(picks)), [guy], now);
+    this.begin(pickSolo(Object.values(picks), when), [guy], now);
     return true;
   },
 
@@ -52,9 +63,11 @@ features.add('pastimes', {
       if (now >= fun.until || !ok) this.end(fun, now);
       else if (fun.name === 'catch') this.throwBall(fun, now);
     }
+    for (const guy of guys) this.maybeStretch(guy, now);
     this.nextPair ||= now + PAIR_LOOK;
     if (now < this.nextPair) return;
     this.nextPair = now + PAIR_LOOK;
+    this.getUp(now, guys);
     if (this.going.some(({ guys: two }) => two.length > 1) || Math.random() >= PAIR_CHANCE) return;
     const standing = guys.filter((guy) => freeForFun(guy) && !guy.el.classList.contains('walk'));
     const pairs = [];
@@ -62,7 +75,7 @@ features.add('pastimes', {
       for (const b of standing.slice(i + 1)) {
         const [from, to] = [Math.min(a.x, b.x), Math.max(a.x, b.x)];
         const between = guys.some((other) => other !== a && other !== b && other.x > from && other.x < to);
-        const choices = pairChoices(to - from);
+        const choices = pairChoices(to - from, whenFor(a, b));
         if (mayMeet(a, b) && !between && Math.abs(a.depth - b.depth) < 30 && choices.length) pairs.push({ two: [a, b], choices });
       }
     }
@@ -70,6 +83,26 @@ features.add('pastimes', {
     const { two, choices } = pairs[Math.floor(Math.random() * pairs.length)];
     this.begin(choices[Math.floor(Math.random() * choices.length)], two, now);
     this.nextPair = now + PAIR_GAP;
+  },
+
+  // Back at the computer after a while away: once it's on its feet.
+  maybeStretch(guy, now) {
+    const last = this.last.get(guy) ?? {};
+    const { kind } = guy.activity;
+    const back = last.kind === 'away' && kind !== 'away' && !guy.npc ? now : last.back;
+    this.last.set(guy, { kind, back });
+    if (!back || !freeForFun(guy) || this.going.length >= PASTIME_MOST) return;
+    this.last.set(guy, { kind });
+    if (now - back < STRETCH_WITHIN) this.begin('stretch', [guy], now);
+  },
+
+  // A good song: up from the laptop.
+  getUp(now, guys) {
+    if (this.going.length >= PASTIME_MOST) return;
+    const guy = guys.find((one) => one.mode === 'sit' && !one.el.matches('.typing') && canGreet(one) && listening(one) && Math.random() < MUSIC_UP);
+    if (!guy) return;
+    guy.setMode('walk');
+    if (freeForFun(guy)) this.begin('dance', [guy], now);
   },
 
   leaving(guy, now) {
@@ -90,7 +123,7 @@ features.add('pastimes', {
       guy.el.classList.remove('walk');
       guy.el.dataset.pastime = name;
       if (guys.length > 1) guy.el.classList.toggle('left', guys[1 - i].x < guy.x);
-      const drawing = { read: BOOK, snack: SNACK }[name];
+      const drawing = { snack: SNACK }[name];
       if (!drawing) return;
       const prop = document.createElement('div');
       prop.className = `pastime-prop pastime-${name}`;

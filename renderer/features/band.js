@@ -1,6 +1,6 @@
-// A few times a day, three or four of them come together and play a little concert: guitar, drum, keyboard and shaker.
+// When three or more of you have music on (music.js), their dachi come together and play a little concert: guitar, drum, keyboard and shaker.
 // All you hear is nothing: it's only notes in the air.
-const BAND_FIRST = 25 * 60_000; // ms from when the app starts
+const BAND_FIRST = 60_000; // ms from when the app starts
 const BAND_GAP = 3 * 60 * 60_000; // and from one to the next
 const BAND_LOOK = 30_000; // between tries, if too few are free
 const BAND_MS = 14_000; // how long they play
@@ -25,6 +25,7 @@ features.add('band', {
   now: null, // { guys, spots, since, playing }
 
   free: (guy) =>
+    features.ask('listening', guy) &&
     ['walk', 'sit'].includes(guy.mode) && !guy.paused && !guy.chat && !guy.errand && !guy.goodbye && !guy.activity.done && guy.lift === 0 &&
     ['idle', 'app', 'web', 'phone'].includes(guy.activity.kind) && !guy.el.matches('.typing, .show-tag, .editing, [data-busy]'),
   tick(now, guys) {

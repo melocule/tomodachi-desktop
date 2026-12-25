@@ -40,21 +40,28 @@ features.setUp({
   myId: () => group?.me ?? me.id,
   guys: () => [...guys.values()].filter((guy) => !guy.hidden),
   kept: !demo,
+  everyone: () => [...friends],
   changed: () => {
     me.extras = features.news();
+    me.person = features.ask('person');
     publish();
     render();
   },
   takeKeys: (on) => window.tomodachi?.takeKeys(on),
 });
 me.extras = features.news();
-let friends = new Map(); // id -> { name, color, activity }
+let friends = new Map(); // id -> { name, color, activity }: everyone else in the group, your own phone too
+let people = new Map(); // id -> the same, one for each person, you too (people.js). This is what's on screen
+let known = demo ? {} : loadPeople(); // whose phone is whose
 const bots = new Map();
 const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
 
 function render() {
   if (!allHidden && !meHidden) peeking = false;
-  const everyone = new Map([[me.id, me], ...friends, ...bots]);
+  const one = onePerPerson([[me.id, me], ...friends], known, me.id);
+  learnPeople(known, one.known, guys, !demo);
+  ({ people, known } = one);
+  const everyone = new Map([...people, ...bots]);
   for (const [id, person] of everyone) {
     const isNew = !guys.has(id);
     if (isNew) {
@@ -80,7 +87,8 @@ function render() {
     if (!everyone.has(id)) {
       // Left (quit their app): float away as a ghost, unless it should just quietly not be there.
       // (Nor should a ghost rise out of nowhere from one you can't see.)
-      if (vanishQuietly.delete(id) || guy.gone) guy.remove();
+      // Nor if it's still here, as someone's other device: they just became one.
+      if (vanishQuietly.delete(id) || guy.gone || (one.owner.has(id) && one.owner.get(id) !== id)) guy.remove();
       else guy.ghost();
       guys.delete(id);
     }
@@ -124,7 +132,7 @@ function menuItems(mine) {
   const choice = (label, icon, color, run) => ({ label, icon, color, run });
   const items = [];
   if (group) {
-    const note = connected ? `${[...friends.values()].filter((f) => f.activity.kind !== 'distracted' && !f.dropped).length + 1} online` : channel ? 'Connecting…' : 'Offline';
+    const note = connected ? `${[...people].filter(([id, f]) => id !== me.id && f.activity.kind !== 'distracted' && !f.dropped).length + 1} online` : channel ? 'Connecting…' : 'Offline';
     items.push({ note, on: connected });
   }
   if (mine) items.push(choice('Hide my dachi', 'hide', 'violet', () => setMeHidden(true)));

@@ -21,8 +21,13 @@
 //   pace, rest, alone (n, guy)   how fast it walks, how long it stays put, how much it likes being on its own
 //   purse(n)             how many flowers there are to spend, in shop.js
 //   shopFooter(guy)      something to put at the bottom of the shop
+//   both(laptop, phone)  what someone shared from each, made into one. Without it, the laptop's counts
+//   live                 true if what's shared is only so right now, like a song
+//   listening(guy)       true if it has music on
+//   tag(guy)             something to add to its name tag
+//   person()             the same on your phone and laptop, if they're linked: see link.js
 //   pretend(before, i)   what demo friend number i shares
-const EXTRAS_MOST = 4000; // characters: more than this from a friend is ignored
+const EXTRAS_MOST = 18_000; // characters: more than this from a friend is ignored. A book's cover is most of it
 const FEATURE_TICK = 250; // ms
 
 // What you've turned off in the app (settings.js), on top of on.js. Read once: changes count from the next start.
@@ -42,7 +47,8 @@ const features = {
   // self: your dachi's id on this screen. myId(): your id in the group. guys(): every dachi on screen.
   // planted(): on the phone page, how many flowers you've grown there.
   // kept: whether to remember things. changed(): friends should hear. takeKeys(on): let the page be typed into.
-  world: { self: 'me', name: 'me', myId: () => 'me', guys: () => [], kept: false, changed() {}, takeKeys() {}, planted: null },
+  // everyone(): what everybody shared, your other device too. follows(): this is a phone, and your laptop decides.
+  world: { everyone: () => [], follows: () => false, self: 'me', name: 'me', myId: () => 'me', guys: () => [], kept: false, changed() {}, takeKeys() {}, planted: null },
   ticked: -Infinity,
   broken: new Set(),
 
@@ -128,10 +134,26 @@ const features = {
   },
 };
 
+// Without what's only true right now (features marked `live`).
+function stillExtras(extras) {
+  return Object.fromEntries(Object.entries(extras).filter(([name]) => !features.get(name)?.live));
+}
+
+// What someone shared from their laptop and their phone, as one: they have one personality, the laptop's.
+function mixExtras(laptop, phone) {
+  if (!laptop || !phone) return laptop ?? phone;
+  const mixed = { ...laptop };
+  for (const name of features.all.keys()) {
+    const both = features.try(name, 'both', [laptop[name], phone[name]]);
+    if (both !== undefined) mixed[name] = both;
+  }
+  return mixed;
+}
+
 // What a friend's features shared, if it's sane.
 function cleanExtras(extras) {
   if (!extras || typeof extras !== 'object' || Array.isArray(extras)) return undefined;
   return JSON.stringify(extras).length <= EXTRAS_MOST ? extras : undefined;
 }
 
-if (typeof module !== 'undefined') module.exports = { features, cleanExtras, EXTRAS_MOST };
+if (typeof module !== 'undefined') module.exports = { features, mixExtras, stillExtras, cleanExtras, EXTRAS_MOST };

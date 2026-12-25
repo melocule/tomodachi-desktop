@@ -104,6 +104,7 @@ features.add('shop', {
   share() {
     return Object.keys(this.mine.worn).length ? { ...this.mine.worn } : undefined;
   },
+  both: (laptop, phone) => laptop ?? phone,
   pretend: (before, i) => [{ wings: 'fairy' }, { hat: 'catears' }, {}, { hat: 'halo', wings: 'angel' }][i % 4],
   of: (guy) => (guy.npc ? {} : cleanWorn(guy.extras?.shop)),
   outfitsOf(picks, guy) {

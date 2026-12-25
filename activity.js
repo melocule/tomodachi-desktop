@@ -1,5 +1,5 @@
 // Figures out what *you* are doing right now, as a small JSON blob that's safe to share.
-// Only the app's name and icon, and the website's hostname and icon, leave your machine; never full
+// Only the app's name and icon, the website's hostname and icon, the song you have on and the book you're reading (books.js) leave your machine; never full
 // URLs or page titles.
 const { execFile, spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { powerMonitor } = require('electron');
 const calendar = require('./calendar');
+const { isReader } = require('./books');
 
 const CHROMIUM = [
   'Google Chrome',
@@ -22,6 +23,7 @@ const MEETING_APPS = ['Zoom', 'zoom.us', 'Microsoft Teams', 'Webex', 'FaceTime',
 const isMeetingApp = (name, id) => MEETING_APP_IDS.includes(id) || MEETING_APPS.includes(name);
 const MEETING_HOSTS = ['meet.google.com', 'zoom.us', 'teams.microsoft.com', 'whereby.com'];
 const AWAY_AFTER_SECONDS = 180;
+const READING_AWAY_AFTER_SECONDS = 600; // a page can take a while
 
 function run(cmd, args) {
   return new Promise((resolve) => {
@@ -152,10 +154,10 @@ function hostOf(url) {
 }
 
 async function detect() {
-  if (powerMonitor.getSystemIdleTime() > AWAY_AFTER_SECONDS) return { kind: 'away' };
+  const app = await frontApp();
+  if (powerMonitor.getSystemIdleTime() > (isReader(app) ? READING_AWAY_AFTER_SECONDS : AWAY_AFTER_SECONDS)) return { kind: 'away' };
 
   const meeting = calendar.currentMeeting();
-  const app = await frontApp();
 
   if (isMeetingApp(app, await frontAppId())) return { kind: 'meeting', app, label: `in a ${app} call` };
 
@@ -219,4 +221,17 @@ function watchTyping(onChange) {
   };
 }
 
-module.exports = { detect, isMeetingApp, frontApp, appIcon, siteIcon, isRunning, watchTyping };
+// The song that's playing, as { title, artist }, or null. Only asks Spotify and Apple's Music, and only while they're open (asking
+// would open them). The first time for each, macOS asks "allow Tomodachi to control <app>?".
+const PLAYERS = ['Spotify', 'Music'];
+async function nowPlaying() {
+  for (const player of PLAYERS) {
+    if (!(await isRunning(player))) continue;
+    const script = `tell application "${player}" to if player state is playing then return (name of current track) & linefeed & (artist of current track)`;
+    const [title, artist = ''] = (await run('osascript', ['-e', script])).split(/\r?\n/);
+    if (title) return { title, artist };
+  }
+  return null;
+}
+
+module.exports = { nowPlaying, download, browserTab, detect, isMeetingApp, frontApp, appIcon, siteIcon, isRunning, watchTyping };

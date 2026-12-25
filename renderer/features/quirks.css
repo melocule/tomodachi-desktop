@@ -40,9 +40,11 @@
   animation: quirk-look 5s ease-in-out infinite;
 }
 @keyframes quirk-look {
-  0%, 20%, 100% { transform: translateX(1px); }
-  30%, 50% { transform: translateX(-6px); }
-  60%, 80% { transform: translate(3px, -2px); }
+  0%, 20%, 100% { --yaw: 0deg; --pitch: 0deg; }
+  28% { --yaw: -14deg; --pitch: 9deg; }
+  36%, 50% { --yaw: -23deg; --pitch: 4deg; }
+  60% { --yaw: 0deg; --pitch: -8deg; }
+  68%, 82% { --yaw: 18deg; --pitch: -9deg; }
 }
 
 /* ---------- walking: on top of the usual bob ---------- */

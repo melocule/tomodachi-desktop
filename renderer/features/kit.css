@@ -1,3 +1,11 @@
+/* Catches the click that closes a bubble. As with .menu-layer, not quite see-through. */
+.bubble-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.005);
+}
 /* The bubble above a dachi that features open (kit.js), and the little dachi in it. */
 .feature-bubble {
   position: fixed;

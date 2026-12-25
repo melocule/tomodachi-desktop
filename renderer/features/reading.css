@@ -1,0 +1,111 @@
+/* Reading (reading.js): head down, and the book held up in front of it. */
+.guy[data-reading] {
+  & .body .pose-head { transform-box: view-box; transform-origin: 25px 39px; transform: translate(0, 1.4px); }
+  & .body :is(.pose-arm, .pose-arm-back) { display: none; } /* they're holding the book: .book-hand */
+  & .pupils { animation: reading-eyes 3.2s steps(5) infinite; }
+}
+@keyframes reading-eyes {
+  from { transform: translate(-1.6px, 2px); }
+  to { transform: translate(1.8px, 2px); }
+}
+.book {
+  position: absolute;
+  z-index: 2;
+  left: 1px;
+  bottom: 5px;
+  width: 48px;
+  height: 31px;
+  perspective: 120px;
+  pointer-events: none;
+}
+/* Facing left the whole dachi is mirrored, but nobody prints books that way round. */
+.guy.left .book { transform: scaleX(-1); }
+.book i {
+  position: absolute;
+  box-sizing: border-box;
+}
+.book :is(.book-front, .book-back) {
+  top: 1.5px;
+  width: 22.5px;
+  height: 29px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background-color: var(--cloth);
+  font: 700 4.6px/1.05 Fredoka, sans-serif;
+}
+.book .book-front {
+  right: 1px;
+  display: grid;
+  place-items: center;
+  padding: 1px;
+  border-radius: 0 2.5px 2.5px 0;
+  color: var(--line);
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform-origin: left;
+  transform: rotateY(16deg);
+}
+.book .book-back {
+  left: 1px;
+  border-radius: 2.5px 0 0 2.5px;
+  transform-origin: right;
+  transform: rotateY(-16deg);
+}
+.book.has-cover .book-front {
+  background: linear-gradient(90deg, #0004, #fff3 7%, #0000 16%), var(--cover) center / 100% 100%;
+}
+/* The back goes on in the colors of the front. */
+.book.has-cover .book-back::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  background: var(--cover) left center / 260% 160%;
+  filter: blur(4px) brightness(0.86);
+}
+.book .book-spine {
+  left: 22px;
+  top: 1.5px;
+  width: 4px;
+  height: 29px;
+  border-block: 2px solid var(--line);
+  background: linear-gradient(90deg, #0005, #fff4 50%, #0005), var(--cloth);
+}
+.book.has-cover .book-spine {
+  background: linear-gradient(90deg, #0006, #fff3 50%, #0006), var(--cover) left center / 700% 100%;
+}
+/* The tops of the pages, just over the covers. */
+.book .book-pages {
+  left: 3.5px;
+  right: 3.5px;
+  top: -0.5px;
+  height: 6px;
+  border: 1.6px solid var(--line);
+  border-radius: 2px 2px 0 0;
+  background: #fffdf6;
+}
+.book .book-turning {
+  left: 24px;
+  top: -4px;
+  width: 17px;
+  height: 14px;
+  border: 1.6px solid var(--line);
+  border-radius: 0 2px 0 0;
+  background: #fffdf6;
+  transform-origin: left;
+  animation: reading-turn 9s ease-in-out infinite;
+}
+@keyframes reading-turn {
+  0%, 84% { transform: rotateY(0deg) translateY(4px); }
+  90% { transform: rotateY(-90deg) translateY(0); }
+  96%, 100% { transform: rotateY(-180deg) translateY(4px); }
+}
+.book .book-hand {
+  bottom: 5px;
+  width: 8px;
+  height: 9px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--c);
+}
+.book .book-hand { right: -3px; }
+.book .book-hand:last-child { right: auto; left: -3px; }

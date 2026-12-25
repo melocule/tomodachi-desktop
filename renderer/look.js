@@ -98,7 +98,7 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
       captureMouse(Boolean(held));
       hover(null);
     });
-    open = { kind, bubble, x: guy.x, check: setInterval(() => (!canEdit() || Math.abs(guy.x - open.x) > 2) && close(), 100) };
+    open = { kind, bubble, x: guy.x, stop: closeOnEscape(close), check: setInterval(() => (!canEdit() || Math.abs(guy.x - open.x) > 2) && close(), 100) };
     document.body.append(bubble);
     if (kind === 'face') showCamera(open);
     else showColors(open);
@@ -125,7 +125,8 @@ function setUpLook(guy, { onColor, onFace, lastMixed, askCamera, takeKeys }) {
     clearTimeout(closing);
     opening = 0;
     if (!open) return;
-    const { bubble, stream, check, busy } = open;
+    const { bubble, stream, check, busy, stop } = open;
+    stop();
     if (busy === 'typing') takeKeys(false);
     const overBubble = bubble.matches(':hover');
     open = null;

@@ -16,6 +16,8 @@ const STORIES = {
   party: ['{a} and {b} danced together. the floor is recovering'],
   share: ['{a} shared a rice ball with {b}. half each, exactly'],
   chat: ['{a} and {b} talked {n} times. sources won’t say what about', '{a} and {b}: still talking'],
+  dream: ['{a} woke up from the best dream ever and told everyone'],
+  nightmare: ['{a} had a bad dream about socks. {a} is fine'],
   dance: ['{a} was seen dancing alone. witnesses clapped'],
   read: ['{a} read a whole page. a review is expected'],
   nod: ['{a} fell asleep standing up, and denies it'],

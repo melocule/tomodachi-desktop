@@ -4,19 +4,25 @@
 //   on their phone, looking at something else: distracted.
 // - Friends on a laptop that went to sleep: asleep too. (Older apps don't say "bye" when they quit, so
 //   theirs just go. `saysBye` is how an app tells us that it does.)
+// - Friends who said on the phone page that they're ditching. They're not on screen, but we remember it, so their sleeping
+//   laptop doesn't bring their dachi back (people.js): gone.
 const DISTRACTED_MS = 3 * 60 * 60 * 1000;
 const ASLEEP_MS = 24 * 60 * 60 * 1000;
 
 // What friends get to know about you: this, and nothing else. Where your dachi is, who it's chatting or friends
 // with, and the AI agents are all only on your own screen. `extras` is its personality, and your votes on
-// theirs: what the features share (features.js).
-const newsOf = ({ name, color, custom, activity, face, typing, since, extras }) =>
-  ({ name, color, custom, activity, face, typing, since, saysBye: true, ...(extras && { extras }) });
+// theirs: what the features share (features.js). `person` is the same on your phone and laptop once you've linked them,
+// so you get one dachi (people.js).
+const newsOf = ({ name, color, custom, activity, face, typing, since, extras, person }) =>
+  ({ name, color, custom, activity, face, typing, since, saysBye: true, ...(extras && { extras }), ...(person && { person }) });
 const plainExtras = (extras) => (typeof cleanExtras === 'function' ? cleanExtras(extras) : undefined);
 
 const distracted = (friend, since) => ({ ...friend, typing: false, since, activity: { kind: 'distracted', label: 'distracted' } });
 
-const asleep = (friend, since) => ({ ...friend, typing: false, since, dropped: true, activity: { kind: 'away', label: 'asleep' } });
+const asleep = (friend, since) =>
+  ({ ...friend, typing: false, since, dropped: true, activity: { kind: 'away', label: 'asleep' }, ...(friend.extras && { extras: lastingExtras(friend.extras) }) });
+// What's still true of someone who isn't there: not the song that was on.
+const lastingExtras = (extras) => (typeof stillExtras === 'function' ? stillExtras(extras) : extras);
 
 // When someone started what they're doing now. `before`: them as of a moment ago, if known.
 function sinceWhen(before, activity, now) {
@@ -45,8 +51,14 @@ function mergeFriends(before, opened, now) {
     here.add(id);
     const { name, color, custom, activity, face, typing, phone, saysBye } = friend;
     const extras = plainExtras(friend.extras);
-    if (activity.kind === 'bye') continue;
+    if (activity.kind === 'bye' && !(phone && friend.ditched)) continue;
     const clean = { name, color, custom, activity, face, typing: typing === true, phone: phone === true, saysBye: saysBye === true, ...(extras && { extras }) };
+    if (typeof friend.person === 'string' && friend.person.length <= 64) clean.person = friend.person;
+    if (activity.kind === 'bye') {
+      const known = before.get(id);
+      friends.set(id, { ...clean, activity: { kind: 'gone', label: 'gone' }, since: known?.activity.kind === 'gone' ? known.since : now });
+      continue;
+    }
     // They say when they started. If not (an older app, or a phone, which can't say when it was put away),
     // it's when we first heard. Their clock may be ahead of ours.
     const since = Number.isFinite(friend.since) ? Math.min(friend.since, now) : sinceWhen(before.get(id), activity, now);
@@ -56,7 +68,9 @@ function mergeFriends(before, opened, now) {
   for (const [id, friend] of before) {
     if (here.has(id)) continue;
     const { kind } = friend.activity;
-    if (friend.phone) {
+    if (kind === 'gone') {
+      if (now - friend.since < ASLEEP_MS) friends.set(id, friend);
+    } else if (friend.phone) {
       const since = kind === 'distracted' ? friend.since : now;
       if (now - since < DISTRACTED_MS) friends.set(id, distracted(friend, since));
     } else if (friend.saysBye) {
@@ -69,7 +83,7 @@ function mergeFriends(before, opened, now) {
 
 // Between news from the room: being distracted runs out after a few hours, and so does being asleep.
 function ageFriends(friends, now) {
-  const here = [...friends].filter(([, f]) => f.activity.kind !== 'distracted' && !f.dropped);
+  const here = [...friends].filter(([, f]) => f.activity.kind !== 'distracted' && f.activity.kind !== 'gone' && !f.dropped);
   return mergeFriends(friends, here, now);
 }
 
