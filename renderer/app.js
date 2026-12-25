@@ -303,9 +303,11 @@ function setMyActivity(activity) {
 }
 
 // ---------- your own look (look.js) ----------
-function setMyFace(dataUrl) {
+function setMyFace(dataUrl, wide) {
   me.face = dataUrl;
   localStorage.setItem(FACE_KEY, dataUrl);
+  features.tell('photo', dataUrl, wide);
+  me.extras = features.news();
   publish();
   render();
 }

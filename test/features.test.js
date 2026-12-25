@@ -44,6 +44,7 @@ const { cleanBook } = require('../renderer/features/reading.js');
 const { PLAY, DREAM_PLAY, newPlay, stepPlay } = require('../renderer/features/dreamplay.js');
 const { swing, tether, pullTip } = require('../renderer/features/dangle.js');
 const { soundPids, browsersIn, songInTitle, songOf, tabScript } = require('../browser-music.js');
+const { glancePlan, glanceAt, turned, cleanWide, sumOf } = require('../renderer/features/glance.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
 const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
@@ -416,4 +417,38 @@ test('music in a browser: only what is playing, and only songs', async () => {
   assert.equal((await songOf([video], about({ title: 'Paper Boats (Official Video)', author_name: 'moonclub' }))).artist, 'moonclub');
   assert.equal(await songOf([['https://www.youtube.com/watch?v=abcdefghijk', 'my morning routine - YouTube']], about({ title: 'my morning routine', author_name: 'someone' })), null);
   assert.ok(tabScript('Google Chrome').includes('incognito') && !tabScript('Safari').includes('mode of'));
+});
+
+test('a glance starts and ends looking straight ahead, never jumps, and goes either way', () => {
+  const ways = new Set();
+  for (let n = 0; n < 60; n++) {
+    const plan = glancePlan();
+    const long = plan.at(-1).at;
+    assert.ok(long > 2000 && long < 8000);
+    let [was] = [glanceAt(plan, 0)];
+    assert.deepEqual([was.yaw, was.pitch], [0, 0]);
+    for (let ms = 16; ms <= long; ms += 16) {
+      const now = glanceAt(plan, ms);
+      assert.ok(Math.abs(now.yaw - was.yaw) < 0.03 && Math.abs(now.pitch - was.pitch) < 0.03);
+      if (Math.abs(now.yaw) > 0.4) ways.add(Math.sign(now.yaw));
+      was = now;
+    }
+    const end = glanceAt(plan, long + 1);
+    assert.ok(Math.abs(end.yaw) < 1e-9 && Math.abs(end.pitch) < 1e-9);
+  }
+  assert.equal(ways.size, 2);
+});
+
+test('a photo turned on its ball: as it was when straight, and never past the wide photo', () => {
+  for (const [x, y] of [[0, 0], [0.5, -0.3], [0.99, 0], [0, 1]]) assert.deepEqual(turned(x, y, 0, 0), [x, y]);
+  for (let a = 0; a < 6.28; a += 0.1) for (const yaw of [-0.6, 0.6]) assert.ok(Math.hypot(...turned(Math.cos(a), Math.sin(a), yaw, 0.12)) <= 1.3);
+  assert.ok(turned(0, 0, 0.5, 0)[0] < -0.1); // looking right, the middle shows what was to the left of it
+});
+
+test('the wide photo is used only with the face it belongs to', () => {
+  const face = 'data:image/png;base64,AAAABBBBCCCC';
+  const wide = 'data:image/jpeg;base64,AAAA';
+  assert.equal(cleanWide({ wide, of: sumOf(face) }, face), wide);
+  assert.equal(cleanWide({ wide, of: sumOf(face) }, `${face}DDDD`), '');
+  for (const bad of [null, 7, {}, { wide: 'https://example.com/a.jpg', of: sumOf(face) }, { wide: wide + 'A'.repeat(20_000), of: sumOf(face) }]) assert.equal(cleanWide(bad, face), '');
 });

@@ -17,7 +17,8 @@ it holds still. Only "typing or not" is shared, never which keys.
 
 Hover a chibi to see who it is, what they're up to and for how long. Click its body to poke it: it runs off a little way. On **your own** dachi, hover over
 the face to open a camera above it and take a selfie, or over the body to pick its color (+ to mix your own, or paste a hex code). The camera is only on while
-that's open. The selfie's cropped to a circle and becomes your dachi's face on every friend's screen (sent as a ~5 KB image
+that's open. Now and then a selfie head looks around, tilting as it does. The selfie's cropped to a circle and becomes your dachi's face on every friend's screen (sent as a ~5 KB image,
+plus a small square one with a bit more around your head, for when it turns
 alongside your activity, and saved on your computer so it survives restarts).
 
 **Drop a dachi right by another** (touching it, or up to a body's width in front of it) and it walks up, waves, and

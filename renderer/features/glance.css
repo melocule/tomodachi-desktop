@@ -1,0 +1,18 @@
+/* A selfie head looking around (glance.js): it leans about the neck, on top of whatever pose it's in. */
+.guy.glancing .body .pose-head {
+  transform-box: view-box;
+  transform-origin: 25px 39px;
+  rotate: var(--lean, 0rad);
+  translate: var(--shift, 0) 0;
+}
+.photo-turn {
+  display: none;
+  pointer-events: none;
+}
+.photo-turn canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.guy.turning .photo-turn { display: block; }
+.guy.turning .photo { visibility: hidden; }
