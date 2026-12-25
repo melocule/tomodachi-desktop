@@ -114,4 +114,4 @@ button.card-row:hover {
   height: 100%;
   background: var(--yellow);
 }
-.card-level p { grid-column: 1 / -1; margin: 0; }
+.card-bubble .card-level p { grid-column: 1 / -1; max-width: none; margin: 0; }
