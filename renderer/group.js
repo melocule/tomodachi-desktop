@@ -8,6 +8,7 @@ const say = (text) => ($('message').textContent = text);
 
 // ---------- which half of the window to show ----------
 let link = '';
+let ready = Boolean(params.get('ready')); // whether there's a server to meet on
 function drawQr(where, text) {
   const qr = window.qrcode(0, 'L'); // as small as the link allows, for easy scanning off a screen
   qr.addData(text);
@@ -15,10 +16,14 @@ function drawQr(where, text) {
   $(where).innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
 }
 async function show(group) {
-  $('mine').hidden = true;
+  $('mine').hidden = $('asked').hidden = $('welcome').hidden = true;
   $('who').hidden = false;
   $('none').hidden = Boolean(group);
   $('in').hidden = !group;
+  // Without a server there's nowhere to start a group. A friend's invite says which one to use.
+  $('start').hidden = !ready;
+  $('new-here').hidden = ready;
+  $('join-label').textContent = ready ? "Or join a friend's group" : "Join your friend's group";
   api.fitGroup(group ? 700 : 500);
   if (!group) return $('link').focus();
   link = await api.inviteLink();
@@ -45,6 +50,7 @@ $('join').addEventListener('submit', async (e) => {
   say(wrong);
   if (wrong) return;
   $('link').value = '';
+  ready = true;
   show(await api.getGroup());
 });
 
@@ -81,26 +87,51 @@ function resetLeave() {
 // For your own phone: the invite, with your name and the code that links the two (features/link.js) after it.
 const MY_PHONE = /^phone:([a-z2-9]{8})$/;
 async function showMine(code) {
-  $('who').hidden = $('none').hidden = $('in').hidden = true;
+  $('who').hidden = $('none').hidden = $('in').hidden = $('asked').hidden = $('welcome').hidden = true;
   $('mine').hidden = false;
   api.fitGroup(500);
   drawQr('my-qr', `${await api.inviteLink()}&${new URLSearchParams({ p: code, n: $('name').value })}`);
 }
 
+// You opened an invite in your browser, and picked the app.
+let invited = null;
+async function showInvited(group) {
+  invited = await api.invitedTo();
+  await show(group);
+  if (!invited || invited.inIt) return;
+  $('none').hidden = $('in').hidden = true;
+  $('asked').hidden = false;
+  $('asked-other').hidden = !invited.inOther;
+  api.fitGroup(460);
+  $('asked-join').focus();
+}
+$('asked-join').addEventListener('click', async () => {
+  await saveName();
+  const wrong = await api.joinGroup(invited.link);
+  say(wrong);
+  if (!wrong) welcome();
+});
+$('asked-no').addEventListener('click', () => window.close());
+
+async function welcome() {
+  ready = true;
+  await show(await api.getGroup());
+  $('welcome').hidden = false;
+  api.fitGroup(780);
+}
+
 // Do what was picked from the right-click menu.
 async function act(action) {
+  say('');
   const group = await api.getGroup();
   const code = MY_PHONE.exec(action)?.[1];
   if (code && group) return showMine(code);
+  if (action === 'invited') return showInvited(group);
+  if (action === 'joined') return welcome();
   await show(group);
-  if (action === 'start' && !group) $('create').click();
+  if (action === 'start' && !group && ready) $('create').click();
   if (action === 'leave' && group && !leaving) $('leave').click(); // asks you to confirm
 }
 
-if (params.get('ready')) {
-  api.onGroupAction(act);
-  act(params.get('action'));
-} else {
-  const exact = (text) => Object.assign(document.createElement('code'), { textContent: text });
-  $('message').append('No server set up yet: add ', exact('SUPABASE_URL'), ' and ', exact('SUPABASE_PUBLISHABLE_KEY'), ' to ', exact('.env'), '.');
-}
+api.onGroupAction(act);
+act(params.get('action'));

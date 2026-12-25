@@ -31,6 +31,8 @@ main * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 /* Grass behind words makes them hard to read, so the words get a card. */
 #no-link,
+#choose,
+#desktop,
 #join {
   padding: 18px;
   background: var(--paper);
@@ -38,6 +40,8 @@ main * { box-sizing: border-box; }
   border-radius: 24px;
 }
 #no-link > :last-child,
+#choose > :last-child,
+#desktop > :last-child,
 #join > :last-child { margin-bottom: 0; }
 
 h1 { font-size: 28px; line-height: 1.2; margin: 0 0 14px; }
@@ -82,12 +86,84 @@ button.small { width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
   stroke-linejoin: round;
 }
 
+/* How do you want to join? Two big buttons, each with the real thing running in a little screen. */
+main:has(#choose:not([hidden])) { max-width: 760px; }
+#choose h1 { text-align: center; }
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.ways button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 12px 16px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  border-radius: 24px;
+}
+#use-desktop { --smartie: #cfeaff; } /* blue and green, but paler: a lot of button to be that bright */
+#use-web { --smartie: #d3f3d6; }
+.ways b { font-size: 20px; }
+.little {
+  display: block;
+  position: relative;
+  height: 190px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  background: var(--paper);
+  border: 3px solid var(--line);
+  border-radius: 14px;
+}
+/* Twice as big, drawn at half the size, so more of it fits. */
+.little iframe { position: absolute; left: 0; bottom: 0; width: 200%; height: 200%; border: 0; scale: 0.5; transform-origin: 0 100%; pointer-events: none; }
+.little.desk { background: linear-gradient(160deg, #b6e3c4 0%, #e0ee99 45%, #fbb4c7 100%); }
+.little.desk::before { /* a window of something else you're doing */
+  content: '';
+  position: absolute;
+  inset: 16px 26% 84px 9%;
+  background: linear-gradient(var(--line) 0 0) 0 14px / 100% 2.5px no-repeat #fff;
+  border: 2.5px solid var(--line);
+  border-radius: 9px;
+}
+.little.web { padding-top: 20px; }
+.little.web::before { /* a browser */
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 22px;
+  background: radial-gradient(circle, var(--red) 3.5px, transparent 4px) 8px 50% / 12px 12px no-repeat,
+    radial-gradient(circle, var(--yellow) 3.5px, transparent 4px) 21px 50% / 12px 12px no-repeat,
+    radial-gradient(circle, var(--green) 3.5px, transparent 4px) 34px 50% / 12px 12px no-repeat, var(--paper);
+  border-bottom: 2.5px solid var(--line);
+}
+#choose-stay { margin: 14px auto 0; }
+.preview #room { display: none; }
+.preview, .preview body { overflow: hidden; }
+
+#desktop h2 { margin: 22px 0 10px; font-size: 20px; }
+#desktop ol { margin: 0 0 14px; padding-left: 24px; font-size: 16px; }
+#desktop li { margin-bottom: 6px; }
+a.button {
+  display: block;
+  margin-bottom: 14px;
+  padding: 8px 18px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  background: var(--green);
+  border: 2.5px solid var(--line);
+  border-radius: 999px;
+  box-shadow: inset 0 -3px 0 rgba(54, 51, 51, 0.13);
+}
+
 /* Leaving the group (walkOff in phone.js): what you leave behind slides off as the camera follows your dachi,
    and the next screen's card slides in. */
 .following,
 .following body { overflow: hidden; } /* no scrollbar for a card that's still off to the side */
 .following :is(#garden, #clock, .guy:not(.leaver)) { translate: var(--pan) 0; pointer-events: none; }
-.following :is(#no-link, #join) { translate: var(--arrive) 0; }
+.following :is(#no-link, #choose, #desktop, #join) { translate: var(--arrive) 0; }
 .following .guy * { pointer-events: none !important; }
 
 /* In the room there's just the field, with two buttons in the top corner. The dachi stay below it (see

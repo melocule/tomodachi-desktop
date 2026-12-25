@@ -260,6 +260,7 @@ window.tomodachi?.onQuitting(async () => {
 if (canConnect) {
   window.tomodachi.getGroup().then((saved) => {
     group = saved;
+    if (group && params.get('joined')) joinedRoom(); // you got here by joining it: the invite said which server to load with
     if (group && !localStorage.getItem(offlineKey())) connect();
     render();
   });

@@ -92,4 +92,29 @@ function readInvite(link) {
   }
 }
 
-module.exports = { seal, open, newGroup, makeGroup, keysOf, load, save, inviteLink, readInvite };
+// ---------- the server ----------
+// Which server your group meets on, as { url, key }. Whoever set one up says so in .env (`own`). Everyone else gets it from the
+// first invite they paste, and it's kept in `file`: the downloaded app comes without one.
+const isServer = (server) => /^https:\/\//.test(server?.url ?? '') && isText(server.url, 200) && isText(server.key, 1000);
+
+function loadServer(file, own) {
+  if (own.url) return own;
+  try {
+    const { url, key } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return isServer({ url, key }) ? { url, key } : { url: '', key: '' };
+  } catch {
+    return { url: '', key: '' };
+  }
+}
+
+// What an invite's server means for you: 'same', 'new' (use it from now on), or 'other' (yours is set in .env, and isn't that one).
+function compareServers(own, now, invited) {
+  if (own.url) return own.url === invited.url ? 'same' : 'other';
+  return now.url === invited.url && now.key === invited.key ? 'same' : 'new';
+}
+
+// What's on the clipboard when the app opens for the first time: the invite you downloaded it with, or ''. Only one that the
+// download button copied (copyForApp in phone/desktop.js); any other link you'd copied is none of our business.
+const downloadedWith = (text) => (readInvite(text) && new URLSearchParams(new URL(text.trim()).hash.slice(1)).get('d') === '1' ? text.trim() : '');
+
+module.exports = { downloadedWith, seal, open, newGroup, makeGroup, keysOf, load, save, inviteLink, readInvite, isServer, loadServer, compareServers };

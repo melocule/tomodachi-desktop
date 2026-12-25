@@ -49,6 +49,40 @@
         <p><a href="?demo=1">See it with pretend friends</a></p>
       </section>
 
+      <!-- On a Mac, an invite can go to the desktop app instead (desktop.js). The pictures are the real things, with pretend friends. -->
+      <section id="choose" hidden>
+        <h1>How do you want to join?</h1>
+        <div class="ways">
+          <button id="use-desktop" type="button">
+            <span class="little desk"><iframe title="" tabindex="-1" aria-hidden="true" inert></iframe></span>
+            <b>Dachi desktop</b>
+            <span>Dachi live along the bottom of your screen while you do other things. Friends see which app or website you're on.</span>
+          </button>
+          <button id="use-web" type="button">
+            <span class="little web"><iframe title="" tabindex="-1" aria-hidden="true" inert></iframe></span>
+            <b>Dachi web</b>
+            <span>A page in your browser, with nothing to install. Friends only see whether you're on it.</span>
+          </button>
+        </div>
+        <button id="choose-stay" type="button" class="yellow small" hidden>Stay in my group</button>
+      </section>
+
+      <section id="desktop" hidden>
+        <h1>Opening dachi desktop…</h1>
+        <p>If your browser asks, say yes. Then press <b>Join</b> in the app.</p>
+        <button id="open-app" type="button" class="blue">Open it again</button>
+        <h2>Don't have it yet?</h2>
+        <a id="download" class="button">Download for Mac</a>
+        <ol>
+          <li>Open the download, and drag <b>Dachi Desktop</b> onto <b>Applications</b>.</li>
+          <li>Open it from Applications. The first time, your Mac says it can't check it: press <b>Done</b>.</li>
+          <li>Go to <b>System Settings → Privacy &amp; Security</b>, scroll down, and press <b>Open Anyway</b>.</li>
+          <li>You're in! If it asks for an invite instead, come back here and press <b>Open it again</b>.</li>
+        </ol>
+        <p id="copied" class="quiet" role="status" hidden>Your invite is copied, so the app can find your group. Don't copy anything else until it's open.</p>
+        <button id="back-to-ways" type="button" class="yellow">Back</button>
+      </section>
+
       <form id="join" hidden>
         <h1 id="join-title"></h1>
         <label>Your name <input id="name" autocomplete="nickname" maxlength="20" required /></label>

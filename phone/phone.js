@@ -3,6 +3,7 @@
 // you do on your phone, only whether it's showing, so that's all it shares: "focused", or "distracted" once
 // you leave the page.
 import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvite } from './pairing.js';
+import { DOWNLOAD, canHaveDesktop, appLink, copyForApp } from './desktop.js';
 import { timeOfDay } from './clock.js';
 import { mow } from './mow.js';
 import { GROW_MS, newFlowers, isFlowers, visit, grow, stay, cleanToward, remember, standing, move } from './garden.js';
@@ -10,6 +11,7 @@ import { walkAway, wayOut, walkTime } from './walkaway.js';
 
 const $ = (id) => document.getElementById(id);
 let demo = new URLSearchParams(location.search).has('demo');
+const preview = new URLSearchParams(location.search).has('preview'); // the little picture of this page on itself (showWays)
 const GIVE_UP_MS = 15000; // how long to try to connect just to say goodbye
 const STALE_MS = 5000; // after being hidden this long, don't trust the old connection
 const BYE_MS = 8000; // how long a goodbye gets to go out
@@ -112,7 +114,8 @@ dressMe();
 let connected = false;
 
 function show(section) {
-  for (const id of ['no-link', 'join', 'room']) $(id).hidden = id !== section;
+  for (const id of ['no-link', 'choose', 'desktop', 'join', 'room']) $(id).hidden = id !== section;
+  if (section !== 'choose') stopPreviews();
 }
 
 // The dachi roam the whole screen, seen from above like a top-down game: from the bottom edge up to
@@ -450,7 +453,7 @@ setInterval(() => {
 // only allow it right after a tap, or take it back later, so every tap asks again if it's off.
 let wakeLock = null;
 async function keepAwake() {
-  if (wakeLock || document.hidden || $('room').hidden || away) return;
+  if (preview || wakeLock || document.hidden || $('room').hidden || away) return;
   try {
     const held = await navigator.wakeLock.request('screen');
     if (wakeLock || $('room').hidden) return void held.release(); // asked twice, or left meanwhile
@@ -481,6 +484,42 @@ function enterRoom() {
   render();
   keepAwake();
   if (!demo) connect();
+}
+
+// ---------- the app, or this page? ----------
+const PREVIEWS = { 'use-desktop': '../renderer/index.html?name=You', 'use-web': '?demo=1&preview=1' };
+const picture = (id) => document.querySelector(`#${id} iframe`);
+function stopPreviews() {
+  for (const id of Object.keys(PREVIEWS)) picture(id).removeAttribute('src');
+}
+function showWays() {
+  endWalk();
+  show('choose');
+  for (const [id, src] of Object.entries(PREVIEWS)) picture(id).src = src;
+  $('choose-stay').hidden = !group;
+  $('copied').hidden = true;
+}
+const invite = () => inviteLink(`${location.origin}${location.pathname}`, load('phone:server'), { secret: load('phone:invited') });
+// A page can't tell whether that worked, so what to do if it didn't is on the screen already.
+const openApp = () => location.assign(appLink(invite()));
+$('use-web').addEventListener('click', showJoin);
+$('use-desktop').addEventListener('click', () => {
+  show('desktop');
+  openApp();
+});
+$('open-app').addEventListener('click', openApp);
+$('back-to-ways').addEventListener('click', showWays);
+$('download').href = DOWNLOAD;
+$('download').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(copyForApp(invite()));
+    $('copied').hidden = false;
+  } catch {} // then "open it again" is how the app hears of it
+});
+// Where an invite takes you first. Only friends' invites can go to the app: without one, it's this page's own group.
+function showInvite() {
+  if (load('phone:invited') && canHaveDesktop(navigator)) showWays();
+  else showJoin();
 }
 
 // Join the group you're invited to, or start one.
@@ -528,10 +567,12 @@ function joinMine() {
   joinAs(mine.name);
   return true;
 }
-$('stay').addEventListener('click', () => {
-  save('phone:invited', null);
-  enterRoom();
-});
+for (const id of ['stay', 'choose-stay']) {
+  $(id).addEventListener('click', () => {
+    save('phone:invited', null);
+    enterRoom();
+  });
+}
 
 // A different group, different friends. Your own flowers come along.
 function forgetFriends() {
@@ -765,7 +806,7 @@ let walk = null; // { guy, start, time, from, to, depth, toDepth, way, field, ca
 let wentOff = 1; // which way it last walked off: 1 is to the right
 let field = 0; // px the field has slid by so far
 
-const openCard = () => document.querySelector('main > :is(#no-link, #join):not([hidden])');
+const openCard = () => document.querySelector('main > :is(#no-link, #choose, #desktop, #join):not([hidden])');
 const slide = (name, px) => document.documentElement.style.setProperty(name, `${px}px`);
 
 // leaving: the card to walk back to the group from. Without one, it's the walk away.
@@ -844,6 +885,7 @@ function leaveBehind() {
 }
 
 // ---------- start ----------
+document.documentElement.classList.toggle('preview', preview);
 if (demo) {
   me.name ||= 'You';
   const minutesAgo = (n) => Date.now() - n * 60_000;
@@ -865,7 +907,7 @@ if (demo) {
   renderAlone();
 } else if (joinMine()) {
   // straight in, as you
-} else if (mustJoin()) showJoin();
+} else if (mustJoin()) showInvite();
 else enterRoom();
 
 // Opening a new link while the page is already up only changes the part after the #.
@@ -875,5 +917,5 @@ window.addEventListener('hashchange', () => {
   if (demo || !load('phone:server') || !mustJoin()) return;
   $('invite-card').close();
   disconnect();
-  showJoin();
+  showInvite();
 });

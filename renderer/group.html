@@ -31,6 +31,7 @@
         font-size: 14px;
       }
       section,
+      #start,
       form {
         display: flex;
         flex-direction: column;
@@ -69,6 +70,11 @@
     </style>
   </head>
   <body>
+    <section id="welcome" hidden>
+      <h1>You're in!</h1>
+      <p>Your dachi is at the bottom of your screen. Right-click it for everything else.</p>
+    </section>
+
     <form id="who" hidden>
       <label for="name">Your name</label>
       <div class="row">
@@ -79,15 +85,31 @@
     </form>
 
     <section id="none" hidden>
-      <button id="create" class="green">Start a group</button>
-      <hr />
+      <div id="start">
+        <button id="create" class="green">Start a group</button>
+        <hr />
+      </div>
       <form id="join">
-        <label for="link">Or join a friend's group</label>
+        <label id="join-label" for="link">Or join a friend's group</label>
         <div class="row">
           <input id="link" class="exact" placeholder="Paste their invite link" autocomplete="off" spellcheck="false" />
           <button id="join-button" class="blue">Join</button>
         </div>
       </form>
+      <p id="new-here" hidden>
+        In the app, your friend right-clicks their dachi and picks <b>Invite friends</b> to get the link. Until you join, the friends on
+        your screen are pretend. Once you've joined one group, you can start your own too.
+      </p>
+    </section>
+
+    <section id="asked" hidden>
+      <h1>Join your friends?</h1>
+      <p id="asked-other" hidden>You'll leave the group you're in now.</p>
+      <p>They'll see your dachi, and which app or website you're on.</p>
+      <div class="row">
+        <button id="asked-join" class="blue">Join</button>
+        <button id="asked-no" class="yellow">Not now</button>
+      </div>
     </section>
 
     <section id="mine" hidden>

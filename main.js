@@ -1,6 +1,6 @@
 const path = require('node:path');
 const fs = require('node:fs');
-const { app, BrowserWindow, screen, ipcMain, powerMonitor, systemPreferences, globalShortcut } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, powerMonitor, systemPreferences, globalShortcut, clipboard } = require('electron');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
 const { nowPlaying, download, browserTab, detect, frontApp, appIcon, siteIcon, isRunning, watchTyping } = require('./activity');
@@ -29,8 +29,18 @@ const AGENTS = [
 ];
 const sessionsDir = (id) => path.join(os.homedir(), '.tomodachi', id);
 
+// Invites opened from a browser (dachi://join#...: phone/desktop.js). One can be what starts the app, before there's a window.
+let opened = ''; // the last one
+let onOpened = () => {};
+app.on('open-url', (e, url) => {
+  e.preventDefault();
+  if (!groups.readInvite(url)) return;
+  opened = url;
+  onOpened();
+});
+
 // Your friend group: kept on this computer only, and unlocked only here in the main process.
-function setUpGroup(win) {
+function setUpGroup(win, load) {
   const file = path.join(app.getPath('userData'), 'group.json');
   let group = groups.load(file);
   let keys = group && groups.keysOf(group, myName());
@@ -55,12 +65,26 @@ function setUpGroup(win) {
     return group && groups.inviteLink(process.env.PHONE_URL || PHONE_URL, { url, key }, group);
   });
   // Resolves to what's wrong with the link, or '' once you've joined.
-  ipcMain.handle('join-group', (_e, link) => {
+  const join = (link) => {
     const invited = groups.readInvite(link);
     if (!invited) return "That isn't an invite link. Copy the whole link your friend sent you.";
-    if (invited.url !== server().supabaseUrl) return 'That group is on a different server than the one in your .env.';
+    const its = { url: invited.url, key: invited.key };
+    const compared = groups.compareServers(ownServer(), currentServer(), its);
+    if (compared === 'other') return 'That group is on a different server than the one in your .env.';
+    if (compared === 'new') {
+      if (!groups.isServer(its)) return "That invite link doesn't work. Ask your friend for a new one.";
+      groups.save(serverFile(), its);
+    }
     if (group?.secret !== invited.secret) change(groups.makeGroup(invited.secret));
+    if (compared === 'new') load({ joined: '1' }); // the page connects to its server as it opens
     return '';
+  };
+  ipcMain.handle('join-group', (_e, link) => join(link));
+  ipcMain.handle('invited-to', () => {
+    const invited = groups.readInvite(opened);
+    if (!invited) return null;
+    const inIt = group?.secret === invited.secret;
+    return { link: opened, inIt, inOther: Boolean(group) && !inIt };
   });
   // `room` says which group the page means, in case you've just switched.
   ipcMain.handle('seal', (_e, room, value) => (keys?.room === room ? groups.seal(keys.key, keys.me, value) : null));
@@ -84,7 +108,7 @@ function setUpGroup(win) {
   });
 
   // `action` is what you picked from the menu; the window gets straight on with it.
-  ipcMain.on('open-group', (_e, action) => {
+  const openWindow = (action) => {
     if (groupWin && !groupWin.isDestroyed()) {
       groupWin.webContents.send('group-action', String(action));
       app.focus({ steal: true });
@@ -102,7 +126,18 @@ function setUpGroup(win) {
       query: { name: shownName(), ready: server().supabaseUrl && server().supabaseKey ? '1' : '', action: String(action) },
     });
     app.focus({ steal: true }); // so you can type in it right away
-  });
+  };
+  ipcMain.on('open-group', (_e, action) => openWindow(action));
+  // Any web page can open a dachi:// link, so it only ever asks: joining is up to you.
+  onOpened = () => openWindow('invited');
+  // Someone who just downloaded the app. If that was from an invite, they're in; if not, ask for one.
+  const fresh = app.isPackaged && !server().supabaseUrl;
+  const link = fresh && groups.downloadedWith(clipboard.readText());
+  if (link && !join(link)) {
+    clipboard.clear(); // whoever has the link can join, so don't leave it lying around
+    openWindow('joined');
+  } else if (opened) onOpened();
+  else if (fresh) openWindow('join');
 }
 
 // Tiny .env loader so there's no extra dependency. Real env vars win over the file.
@@ -128,10 +163,16 @@ function shownName() {
 }
 const cleanName = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 20).trim();
 // The publishable key is meant to be public: it only lets an app connect.
-const server = () => ({
-  supabaseUrl: process.env.SUPABASE_URL || '',
-  supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '',
+const ownServer = () => ({
+  url: process.env.SUPABASE_URL || '',
+  key: process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '',
 });
+const serverFile = () => path.join(app.getPath('userData'), 'server.json');
+const currentServer = () => groups.loadServer(serverFile(), ownServer()); // from .env, or else an invite (group.js)
+const server = () => {
+  const { url, key } = currentServer();
+  return { supabaseUrl: url, supabaseKey: key };
+};
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -158,6 +199,11 @@ function createWindow() {
   // Clicks fall through to whatever is underneath; the renderer turns this off while you hover a guy.
   win.setIgnoreMouseEvents(true, { forward: true });
 
+  return win;
+}
+
+// more: anything else the page should know this time.
+function loadPage(win, more = {}) {
   const env = process.env;
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), {
     query: {
@@ -169,9 +215,9 @@ function createWindow() {
       stickers: env.KLIPY_KEY ? '1' : '',
       pupil: env.PUPIL_WIDTH || '',
       eyes: env.EYE_SPACING || '',
+      ...more,
     },
   });
-  return win;
 }
 
 app.whenReady().then(() => {
@@ -180,7 +226,8 @@ app.whenReady().then(() => {
   calendar.start(process.env.CALENDAR_ICS_URL);
 
   const win = createWindow();
-  setUpGroup(win);
+  loadPage(win);
+  setUpGroup(win, (more) => !win.isDestroyed() && loadPage(win, more));
   // Clicking an agent's chibi brings its app forward (which also counts as seen).
   ipcMain.on('focus-agent', (_e, id) => {
     const agent = AGENTS.find((a) => a.id === id);

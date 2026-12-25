@@ -62,3 +62,37 @@ test('the group is saved for your user only, and leaving deletes it', () => {
   assert.equal(g.load(file), null);
   fs.rmSync(dir, { recursive: true });
 });
+
+test('without a server of your own, the first invite says which one to use, and it is remembered', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tomodachi-server-'));
+  const file = path.join(dir, 'server.json');
+  const none = { url: '', key: '' };
+  assert.deepEqual(g.loadServer(file, none), none, 'a fresh download knows no server');
+  assert.equal(g.compareServers(none, none, server), 'new');
+  g.save(file, server);
+  assert.deepEqual(g.loadServer(file, none), server);
+  assert.equal(g.compareServers(none, server, server), 'same');
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600, 'only you can read it');
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('a server set in .env always wins, over what was saved and over invites', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tomodachi-server-'));
+  const file = path.join(dir, 'server.json');
+  g.save(file, server);
+  const own = { url: 'https://mine.supabase.co', key: 'k' };
+  assert.deepEqual(g.loadServer(file, own), own);
+  assert.equal(g.compareServers(own, own, server), 'other');
+  assert.equal(g.compareServers(own, own, { ...own }), 'same');
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('a broken or unsafe server is never used', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tomodachi-server-'));
+  const file = path.join(dir, 'server.json');
+  for (const bad of ['', '{', 'null', '{"url":"http://example.com","key":"k"}', '{"url":"https://example.com"}']) {
+    fs.writeFileSync(file, bad);
+    assert.deepEqual(g.loadServer(file, { url: '', key: '' }), { url: '', key: '' }, bad);
+  }
+  fs.rmSync(dir, { recursive: true });
+});

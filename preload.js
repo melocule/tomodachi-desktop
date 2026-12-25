@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('tomodachi', {
   createGroup: () => ipcRenderer.invoke('create-group'),
   leaveGroup: () => ipcRenderer.invoke('leave-group'),
   inviteLink: () => ipcRenderer.invoke('invite-link'),
+  invitedTo: () => ipcRenderer.invoke('invited-to'), // the invite you opened in the browser: { link, inIt, inOther }, or null
   joinGroup: (link) => ipcRenderer.invoke('join-group', link), // resolves to what's wrong, or ''
   seal: (room, value) => ipcRenderer.invoke('seal', room, value),
   open: (room, boxes) => ipcRenderer.invoke('open', room, boxes),
