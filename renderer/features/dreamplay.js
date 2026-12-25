@@ -94,8 +94,8 @@ const DREAM_PLAY = {
   // On a trampoline as wide as the world: it bounces by itself.
   bounce: {
     how: 'bounce it about with your mouse', goal: 'catch', at: { x: 160, y: 60 }, every: 800, bad: 0.36,
-    // They hang in the air for a bit.
-    thing: (bad, random, s) => ({ x: 22 + random() * (PLAY.width - 44), y: 28 + random() * 62, vx: (random() - 0.5) * 24, vy: 0, until: s.time + 3800 }),
+    // They hang in the air for a bit. The good ones never turn up right over it, or it would win by just bouncing there.
+    thing: (bad, random, s) => ({ x: bad ? 22 + random() * (PLAY.width - 44) : awayFrom(s.x, 40, random), y: 28 + random() * 62, vx: (random() - 0.5) * 24, vy: 0, until: s.time + 3800 }),
     move(s, { x }, dt) {
       s.things = s.things.filter(({ until }) => s.time < until);
       s.vy += 420 * dt;
@@ -125,6 +125,15 @@ const DREAM_PLAY = {
     },
   },
 };
+
+// Somewhere across the scene, but not within `gap` px of x.
+function awayFrom(x, gap, random) {
+  const [from, to] = [22, PLAY.width - 22];
+  const left = Math.max(0, x - gap - from);
+  const right = Math.max(0, to - x - gap);
+  const at = random() * (left + right);
+  return at < left ? from + at : x + gap + (at - left);
+}
 
 function newPlay(scene) {
   const { x, y } = DREAM_PLAY[scene].at;

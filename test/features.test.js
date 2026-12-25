@@ -400,7 +400,7 @@ test('every dream has a game: trying mostly wins it, and doing nothing never doe
     assert.ok(s.over && s.time <= PLAY.ms + 16, scene);
     return s.over === 'won';
   };
-  const rate = (scene, play) => Array.from({ length: 60 }, () => run(scene, play)).filter(Boolean).length / 60;
+  const rate = (scene, play) => Array.from({ length: 500 }, () => run(scene, play)).filter(Boolean).length / 500;
   for (const scene of Object.keys(DREAM_PLAY)) {
     const [tries, idles, mashes] = [rate(scene, player[scene]), rate(scene, () => ({})), rate(scene, () => ({ tap: true }))];
     if (process.env.RATES) console.log(scene, { tries, idles, mashes });
