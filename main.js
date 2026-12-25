@@ -8,7 +8,7 @@ const calendar = require('./calendar');
 const { nowReading } = require('./books');
 const groups = require('./group');
 const { sessionsState, readSessions, seenMemory } = require('./agent-state');
-const { edgeWatcher } = require('./edge');
+const { edgeWatcher, overlayArea } = require('./edge');
 
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
 if (process.env.HIDDEN) app.setPath('userData', `${app.getPath('userData')}-${process.env.NAME || 'friend'}`);
@@ -131,13 +131,9 @@ const server = () => ({
 });
 
 function createWindow() {
-  const { workArea } = screen.getPrimaryDisplay();
   const win = new BrowserWindow({
-    x: workArea.x,
     // The whole screen, so you can lift a chibi anywhere; clicks pass through except on chibis.
-    y: workArea.y,
-    width: workArea.width,
-    height: workArea.height,
+    ...overlayArea(screen.getPrimaryDisplay()),
     transparent: true,
     frame: false,
     resizable: false,
@@ -154,6 +150,8 @@ function createWindow() {
   });
   win.setAlwaysOnTop(true, 'floating');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // The Dock came, went or moved, or it's another screen: stand on the new edge.
+  screen.on('display-metrics-changed', () => !win.isDestroyed() && win.setBounds(overlayArea(screen.getPrimaryDisplay())));
   // Clicks fall through to whatever is underneath; the renderer turns this off while you hover a guy.
   win.setIgnoreMouseEvents(true, { forward: true });
 

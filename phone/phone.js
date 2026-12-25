@@ -5,7 +5,7 @@
 import { seal, open, keysOf, isGroup, newGroup, makeGroup, inviteLink, readInvite } from './pairing.js';
 import { timeOfDay } from './clock.js';
 import { mow } from './mow.js';
-import { newFlowers, isFlowers, visit, grow, earned, remember, standing, move } from './garden.js';
+import { GROW_MS, newFlowers, isFlowers, visit, grow, stay, cleanToward, remember, standing, move } from './garden.js';
 import { walkAway, wayOut, walkTime } from './walkaway.js';
 
 const $ = (id) => document.getElementById(id);
@@ -66,6 +66,7 @@ features.setUp({
   guys: () => [...guys.values()],
   kept: !demo,
   planted: () => flowers.grown,
+  toward: () => toward.ms / GROW_MS,
   everyone: () => [...friends],
   follows: () => Boolean(laptopLook()),
   changed: () => {
@@ -182,12 +183,12 @@ document.addEventListener('pointerup', (e) => {
   }
 });
 
-// How long you've kept the page open, which grows flowers. Leaving the page starts it over.
-let focusedSince = Date.now();
-let grownSince = 0; // flowers grown in that time
+// How long you've had the page open, which grows flowers. Leaving stops the count, and coming back goes on with it.
+let toward = cleanToward(demo ? null : load('phone:toward'));
+let stayedAt = Date.now(); // counted up to here
+let towardSavedAt = 0;
 function startFocus() {
-  focusedSince = Date.now();
-  grownSince = 0;
+  stayedAt = Date.now();
 }
 
 // The time of day, mowed into the field.
@@ -211,8 +212,17 @@ function tendGarden() {
 }
 
 function growFlowers() {
-  if ($('room').hidden || away || earned(Date.now() - focusedSince) <= grownSince) return;
-  grownSince++;
+  const now = Date.now();
+  const ms = Math.min(now - stayedAt, 5000); // a phone that was asleep in between doesn't count
+  stayedAt = now;
+  if ($('room').hidden || document.hidden || away) return;
+  const next = stay(toward, ms, new Date(now).toDateString());
+  toward = next.toward;
+  if (!demo && (next.flower || now - towardSavedAt > 30_000)) {
+    towardSavedAt = now;
+    save('phone:toward', toward);
+  }
+  if (!next.flower) return;
   flowers = grow(flowers);
   features.tell('planted');
   tendGarden();

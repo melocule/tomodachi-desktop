@@ -37,4 +37,13 @@ function edgeWatcher({ cursor, bounds }) {
   };
 }
 
-module.exports = { edgeWatcher };
+// Where the overlay goes: everything but the menu bar and the Dock. With the Dock hidden, macOS still keeps a few px at the bottom for
+// bringing it back, and the dachi would float above the edge, so those are taken too.
+const DOCK_SLIVER = 12; // px: any more than this is a real Dock, to stand on
+function overlayArea({ workArea, bounds }) {
+  const under = bounds.y + bounds.height - (workArea.y + workArea.height);
+  const height = workArea.height + (under > 0 && under <= DOCK_SLIVER ? under : 0);
+  return { x: workArea.x, y: workArea.y, width: workArea.width, height };
+}
+
+module.exports = { edgeWatcher, overlayArea };

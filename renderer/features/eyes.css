@@ -22,11 +22,10 @@
   height: 96px;
   overflow: visible;
 }
-.eye-extras h3 {
-  margin: 0 0 4px;
-  font-size: 13px;
+.eye-extras {
+  display: grid;
+  gap: 10px;
 }
-.eye-extras h3 ~ h3 { margin-top: 8px; }
 .eye-row {
   display: flex;
   gap: 5px;
@@ -65,10 +64,9 @@
   width: 40px;
   height: 40px;
 }
-.eye-undo {
-  margin: 0;
-  padding: 3px 18px;
-  font-size: 13px;
-  background: #fff;
+.eye-row button.eye-undo {
+  width: 50px;
+  min-width: 0;
+  margin-left: auto;
 }
-.eye-undo:disabled { opacity: 0.35; }
+.eye-row button.eye-undo svg { width: 18px; height: 18px; }

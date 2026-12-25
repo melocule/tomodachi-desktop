@@ -1,11 +1,11 @@
-// Everyone's flowers. The field starts out bare. You grow one for every 30 minutes you stay without leaving
-// the page, and lose one for every 24 hours you're away. There's no server to keep them: your phone keeps yours
+// Everyone's flowers. The field starts out bare. You grow one for a good day's work: 4 hours with the page open, all in one go or
+// not, and one a day at most. You lose one for every 24 hours you're away. There's no server to keep them: your phone keeps yours
 // and tells friends about them, and remembers what it last heard of theirs.
 //
 // Flowers are counted, not listed: numbers `lost` up to `grown` are standing, and `seed` says where each
 // one grows, so it's in the same spot on every phone. `moved` has the spots of the ones you've dragged somewhere
 // else (number -> [x, y]). Their color isn't kept: it's always their owner's.
-export const GROW_MS = 30 * 60_000;
+export const GROW_MS = 4 * 60 * 60_000; // the same as SHOP_GROW in shop.js
 export const WILT_MS = 24 * 60 * 60_000;
 const MOST_DRAWN = 300; // per person
 
@@ -50,8 +50,14 @@ export function visit(flowers, now) {
 
 export const grow = (flowers) => ({ ...flowers, grown: flowers.grown + 1 });
 
-// How many flowers staying this long has earned.
-export const earned = (ms) => Math.max(0, Math.floor(ms / GROW_MS));
+// Another `ms` of being here, toward the next flower. toward: { ms, day }, day being the last one that brought a flower. Once it
+// has, the rest of that day doesn't count.
+export function stay(toward, ms, today) {
+  if (toward.day === today) return { toward, flower: false };
+  const sum = toward.ms + Math.max(0, ms);
+  return sum < GROW_MS ? { toward: { ...toward, ms: sum }, flower: false } : { toward: { ms: 0, day: today }, flower: true };
+}
+export const cleanToward = (raw) => ({ ms: Number.isFinite(raw?.ms) ? Math.min(Math.max(0, raw.ms), GROW_MS) : 0, day: typeof raw?.day === 'string' ? raw.day : '' });
 
 // What to remember of friends' flowers (id -> { name, color, custom, flowers }), given who's in the room now
 // ([id, message]). Friends who aren't there keep the flowers they had, which wilt.

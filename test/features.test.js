@@ -36,7 +36,7 @@ const { squabbleLines, makeUpLines, OVER } = require('../renderer/features/squab
 const { writeNews, STORIES } = require('../renderer/features/news.js');
 const { shadowRound, cupSwaps } = require('../renderer/features/games.js');
 const { bandSpots, BAND_APART } = require('../renderer/features/band.js');
-const { GOODS, buyGood, cleanWorn } = require('../renderer/features/shop.js');
+const { GOODS, buyGood, cleanWorn, SHOP_GROW } = require('../renderer/features/shop.js');
 const { codeFor, twin, cleanCode, showCode, newCode, readLedger, linkKey, lockLedger, openLedger } = require('../renderer/features/link.js');
 const { SETTINGS } = require('../renderer/features/settings.js');
 const { cleanSong } = require('../renderer/features/music.js');
@@ -342,7 +342,7 @@ test('a locked purse only opens with the same code', async () => {
 });
 
 test("only the other device's news counts, and only what's new", () => {
-  const news = { id: 'phone', at: 5, purse: -3, owned: ['halo', 7], worn: { hat: 'halo' }, wornAt: 2 };
+  const news = { id: 'phone', at: 5, purse: -3, owned: ['halo', 7], worn: { hat: 'halo' }, wornAt: 2, day: 'Mon' };
   assert.deepEqual(readLedger(news, 'mac', null), { ...news, owned: ['halo'] });
   assert.equal(readLedger(news, 'phone', null), null); // our own, sent back to us
   assert.equal(readLedger(news, 'mac', { at: 5 }), null); // an old one, sent again
@@ -533,4 +533,9 @@ test('no two scripts on a page use the same name', () => {
     const all = files.map((file) => require('node:fs').readFileSync(file, 'utf8')).join('\n;\n');
     assert.doesNotThrow(() => new (require('node:vm').Script)(all), page);
   }
+});
+
+test('a flower takes as long on a computer as on the phone page', async () => {
+  const { GROW_MS } = await import('../phone/garden.js');
+  assert.equal(SHOP_GROW, GROW_MS);
 });

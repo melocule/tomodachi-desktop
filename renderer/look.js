@@ -250,9 +250,14 @@ function setUpLook(guy, { onColor, onFace, onHead, myPhoto, lastMixed, askCamera
   function showHead(mine) {
     const { bubble } = mine;
     bubble.innerHTML = `
-      <div class="look-tabs"><button data-head="drawn">drawn</button><button data-head="photo">photo</button></div>
+      <div class="look-tabs"></div>
       <div class="look-pane"></div>`;
     const pane = bubble.lastElementChild;
+    for (const [head, picture, label] of [['drawn', 'drawn', 'drawn head'], ['photo', 'camera', 'photo head']]) {
+      const button = pictureButton(picture, label);
+      button.dataset.head = head;
+      bubble.firstElementChild.append(button);
+    }
     const tab = (kind) => {
       stopCamera(mine);
       for (const button of bubble.querySelectorAll('[data-head]')) button.setAttribute('aria-pressed', String(button.dataset.head === kind));
@@ -274,7 +279,8 @@ function setUpLook(guy, { onColor, onFace, onHead, myPhoto, lastMixed, askCamera
   }
   // The one it's wearing. The camera's only on once you ask for it.
   function showPhoto(mine, pane) {
-    pane.innerHTML = '<div class="look-view"><img alt="your selfie"></div><div class="look-buttons"><button class="yellow">New photo</button></div>';
+    pane.innerHTML = '<div class="look-view"><img alt="your selfie"></div><div class="look-buttons"></div>';
+    pane.lastElementChild.append(pictureButton('again', 'new photo', 'yellow'));
     pane.querySelector('img').src = myPhoto();
     pane.querySelector('button').addEventListener('click', () => {
       showCamera(mine, pane);
@@ -294,11 +300,14 @@ function setUpLook(guy, { onColor, onFace, onHead, myPhoto, lastMixed, askCamera
     bubble.innerHTML = `
       <div class="look-view"><video autoplay playsinline muted></video><img alt="" hidden><div class="look-guide"></div></div>
       <input type="range" aria-label="Zoom" min="1" max="2.5" step="0.05" value="1.2">
-      <div class="look-buttons">
-        <button class="yellow" data-do="snap" disabled>Snap</button>
-        <button class="orange" data-do="retake" hidden>Retake</button>
-        <button class="green" data-do="use" hidden>Use it</button>
-      </div>`;
+      <div class="look-buttons"></div>`;
+    for (const [name, picture, label, color] of [['snap', 'camera', 'take it', 'yellow'], ['retake', 'again', 'take another', 'orange'], ['use', 'check', 'use it', 'green']]) {
+      const one = pictureButton(picture, label, color);
+      one.dataset.do = name;
+      one.disabled = name === 'snap';
+      one.hidden = name !== 'snap';
+      bubble.lastElementChild.append(one);
+    }
     const [video, img, zoom] = ['video', 'img', 'input'].map((tag) => bubble.querySelector(tag));
     const button = (name) => bubble.querySelector(`[data-do=${name}]`);
     const zoomed = () => (video.style.transform = `scaleX(-1) scale(${zoom.value})`); // mirrored, like a selfie camera

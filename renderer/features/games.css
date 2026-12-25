@@ -89,3 +89,25 @@
 .game-cup.up > span {
   visibility: visible;
 }
+.game-rounds {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.game-rounds i {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+}
+.game-rounds i.now { background: var(--yellow); }
+.game-rounds i.right { background: var(--green); }
+.game-rounds i.wrong { background: var(--red); }
+.game-rounds svg { width: 12px; height: 12px; stroke-width: 4; }
+/* Your turn: they jiggle to be picked. */
+.game-cups.asking .cup { animation: cup-asks 0.9s ease-in-out infinite; }
+@keyframes cup-asks { 0%, 60%, 100% { rotate: 0deg; } 70% { rotate: -5deg; } 85% { rotate: 5deg; } }

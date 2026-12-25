@@ -132,13 +132,12 @@ features.add('eyes', {
       <div class="eye-top">
         <div class="eye-face"></div>
         <div class="eye-extras">
-          <h3>lashes</h3><div class="eye-row" data-part="lashes"></div>
-          <h3>sparkle</h3><div class="eye-row" data-part="shine"></div>
+          <div class="eye-row" data-part="lashes" role="group" aria-label="lashes"></div>
+          <div class="eye-row" data-part="shine" role="group" aria-label="sparkle"></div>
         </div>
       </div>
-      <div class="eye-row eye-shapes" data-part="eye"></div>
-      <button class="eye-undo">undo</button>`;
-    const undo = editor.querySelector('.eye-undo');
+      <div class="eye-row eye-shapes" data-part="eye" role="group" aria-label="eyes"></div>`;
+    const undo = pictureButton('undo', 'undo', 'eye-undo');
     const before = []; // what you had on, for undo
     const face = (code) => {
       const head = headSvg();
@@ -173,9 +172,9 @@ features.add('eyes', {
       editor.querySelector('.eye-face').replaceChildren(face(this.mine));
       row('eye').replaceChildren(...Object.entries(EYES).map(([id, { label }]) => option('eye', id, label, face)));
       row('lashes').replaceChildren(...Array.from({ length: LASHES_MOST + 1 }, (_, n) => option('lashes', n, n ? `${n} ${n === 1 ? 'lash' : 'lashes'}` : 'no lashes', oneEye)));
-      row('shine').replaceChildren(option('shine', false, 'no sparkle', oneEye), option('shine', true, 'sparkle', oneEye));
+      row('shine').replaceChildren(option('shine', false, 'no sparkle', oneEye), option('shine', true, 'sparkle', oneEye), undo);
       // Shut eyes have nothing to sparkle.
-      for (const button of row('shine').children) button.disabled = !EYES[eyesFrom(this.mine).eye].shine;
+      for (const button of row('shine').querySelectorAll('[data-id]')) button.disabled = !EYES[eyesFrom(this.mine).eye].shine;
       undo.disabled = !before.length;
     };
     undo.addEventListener('click', () => wear(before.pop()));
@@ -185,8 +184,7 @@ features.add('eyes', {
   // The phone page has nothing to hover with.
   shopFooter(me) {
     if (!features.world.planted || features.world.follows()) return undefined;
-    const button = document.createElement('button');
-    button.textContent = 'eyes';
+    const button = pictureButton('eyes', 'eyes');
     button.addEventListener('click', () => openBubble(me, 'eyes-bubble', (el) => el.replaceChildren(this.drawnFace(me))));
     return button;
   },

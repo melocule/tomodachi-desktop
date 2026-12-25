@@ -94,8 +94,8 @@ button.card-row:hover {
 /* How far it is to its next level. */
 .card-level {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 8px;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
   align-items: center;
   margin-top: 8px;
   width: 0; /* as wide as what's above it */
@@ -114,7 +114,17 @@ button.card-row:hover {
   height: 100%;
   background: var(--yellow);
 }
-.card-bubble .card-level p { grid-column: 1 / -1; max-width: none; margin: 0; }
+.card-level b { display: flex; align-items: center; gap: 4px; }
+.card-level em { font-style: normal; }
+.card-level b svg { width: 18px; height: 18px; fill: var(--yellow) !important; }
+/* What gets it there: food, games and dreams. */
+.card-level u { display: flex; gap: 5px; text-decoration: none; opacity: 0.55; }
+.card-level u svg { width: 16px; height: 16px; }
+.card-none { display: grid; place-items: center; padding: 6px; opacity: 0.35; }
+.card-none svg { width: 34px; height: 34px; }
+.card-swap { margin-left: auto; }
+.card-swap svg { width: 15px; height: 15px; display: block; }
+.card-new > svg { width: 15px; height: 15px; }
 /* A lot of them scroll, so the card fits on any screen. */
 .card-rows {
   max-height: min(270px, calc(100vh - 260px));

@@ -228,7 +228,7 @@ const THROW_WINDOW = 80; // ms: only the mouse's movement this soon before letti
 const THROW_CARRY = 0.2; // the share of the mouse's speed it keeps
 const THROW_MAX = 400; // px per second, however hard the flick
 // Then it skips off the ground once and comes to a stop: see fly in floor.js.
-const GROUND = 2; // px: where chibis stand, above the bottom of the screen
+const GROUND = -2; // px: where chibis stand, above the bottom of the screen. Their drawing ends 4px under their feet: this puts the feet on the edge
 // Hiding: a startled moment, then a hop that comes down past the bottom of the screen. (ledge.js has
 // the way back up.)
 const STARTLE = 0.5; // seconds

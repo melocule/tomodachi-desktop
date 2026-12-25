@@ -55,7 +55,7 @@ features.add('card', {
     if (!guy || !upright(guy)) return items;
     ICONS.personality = CARD_ICON;
     const at = items.findIndex((item) => item === null); // above the first divider
-    return items.toSpliced(at < 0 ? items.length : at, 0, { tile: true, label: 'Personality', icon: 'personality', color: 'pink', run: () => setTimeout(() => this.open(guy)) });
+    return items.toSpliced(at < 0 ? items.length : at, 0, { label: 'Personality', icon: 'personality', color: 'pink', run: () => setTimeout(() => this.open(guy)) });
   },
   open(guy, { quiet = false } = {}) {
     const yours = guy.id === features.world.self;
@@ -67,8 +67,10 @@ features.add('card', {
       const ready = yours && Boolean(unlocks?.ready()); // it has levelled up
       const fresh = ready && unlocks.of(guy).offer;
       if (!rows.length && !fresh) {
-        const none = document.createElement('p');
-        none.textContent = yours ? 'nothing yet. a star shows up by its head when it levels up' : 'nothing yet';
+        const none = document.createElement('div');
+        none.className = 'card-none';
+        none.title = yours ? 'nothing yet. a star shows up by its head when it levels up' : 'nothing yet';
+        none.innerHTML = svgIcon(UNLOCK_STAR);
         el.append(none);
       }
       for (const { slot, option, note, undo } of rows) {
@@ -79,6 +81,7 @@ features.add('card', {
         if (option.pose) row.firstChild.append(dachiPicture(guy.color, option.pose));
         if (change) {
           row.title = 'change this one';
+          row.insertAdjacentHTML('beforeend', `<span class="card-swap">${svgIcon(PICTURES.swap)}</span>`);
           row.addEventListener('click', () => unlocks.change(slot));
         }
         if (yours && undo) {
@@ -97,7 +100,9 @@ features.add('card', {
       if (fresh) {
         const row = document.createElement('button');
         row.className = 'card-row card-new';
-        row.innerHTML = `<span class="card-picture">${svgIcon(UNLOCK_STAR)}</span><span>pick a new trait</span>`;
+        row.innerHTML = `<span class="card-picture">${svgIcon(UNLOCK_STAR)}</span>${svgIcon(PICTURES.play)}`;
+        row.title = 'pick a new trait';
+        row.setAttribute('aria-label', row.title);
         row.addEventListener('click', () => unlocks.open(guy));
         el.querySelector('.card-rows').append(row);
       }
@@ -105,13 +110,13 @@ features.add('card', {
         const { level, part } = unlocks.progress();
         const grown = document.createElement('div');
         grown.className = 'card-level';
-        grown.innerHTML = '<b></b><i><span></span></i><p></p>';
-        grown.querySelector('b').textContent = `level ${level}`;
+        grown.innerHTML = `<b>${svgIcon(UNLOCK_STAR)}<em></em></b><i><span></span></i>${ready ? '' : `<u>${svgIcon(PICTURES.food)}${svgIcon(PICTURES.game)}${svgIcon(PICTURES.moon)}</u>`}`;
+        grown.querySelector('em').textContent = level;
         grown.querySelector('span').style.width = `${Math.round(part * 100)}%`;
         const changeable = ready && rows.some(({ slot }) => slot);
-        grown.querySelector('p').textContent = ready
+        grown.title = ready
           ? `it levelled up! ${fresh ? 'pick a new trait' : ''}${fresh && changeable ? ', or ' : ''}${changeable ? 'click one it has to change it' : ''}`
-          : 'level up to choose or change a trait: feed it what it likes, and win games and dreams';
+          : `level ${level}. level up to choose or change a trait: feed it what it likes, and win games and dreams`;
         el.append(grown);
       }
     }, { quiet });

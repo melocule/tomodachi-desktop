@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const l = require('../renderer/ledge');
-const { edgeWatcher } = require('../edge');
+const { edgeWatcher, overlayArea } = require('../edge');
 
 const times = (from, to) => Array.from({ length: 101 }, (_, i) => from + ((to - from) * i) / 100);
 
@@ -56,4 +56,12 @@ test('a mouse already at the edge has to leave and come back', () => {
 
 test('flying past, near misses and another display below do not count', () => {
   assert.deepEqual(watch([[500, 400], [500, 799], [500, 400], [500, 790], [500, 790], [500, 900], [500, 900], [1200, 799], [1200, 799]]), Array(9).fill(none));
+});
+
+test('the overlay reaches the edge with the Dock hidden, and stands on it when it shows', () => {
+  const bounds = { x: 0, y: 0, width: 1440, height: 900 };
+  const area = (y, height) => overlayArea({ bounds, workArea: { x: 0, y, width: 1440, height } });
+  assert.deepEqual(area(25, 871), { x: 0, y: 25, width: 1440, height: 875 }); // 4px kept for a hidden Dock
+  assert.deepEqual(area(25, 875), { x: 0, y: 25, width: 1440, height: 875 });
+  assert.deepEqual(area(25, 805), { x: 0, y: 25, width: 1440, height: 805 }); // a Dock 70px high
 });

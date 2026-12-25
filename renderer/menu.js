@@ -10,12 +10,15 @@ const ICONS = {
   offline: '<path d="M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M4 4l16 16"/>',
   show: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   hide: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',
+  hideAll: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.500 19c0-3.300 2.300-5.500 5.500-5.500 1.600 0 3 .6 4 1.600 1-1 2.400-1.600 4-1.600 3.200 0 5.500 2.200 5.500 5.500M4 4l16 16"/>',
+  showAll: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.500 19c0-3.300 2.300-5.500 5.500-5.500 1.600 0 3 .6 4 1.600 1-1 2.400-1.600 4-1.600 3.200 0 5.500 2.200 5.500 5.500"/>',
   quit: '<path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/>',
 };
 
 let closeMenu = () => {};
 
-// items: { label, icon, color, run } for a choice (color: a smartie from ui.css; tile: small, in a row with the others), { note, on } for a status line, or null for a divider.
+// items: { label, icon, color, run } for a choice (color: a smartie from ui.css), { note, on, title } for a status, or null for a divider. The choices
+// are pictures; the line at the bottom says what the one you're on is.
 function openMenu({ x, y, color, items }) {
   closeMenu();
   // Covers the whole screen, so a click anywhere else closes the menu.
@@ -25,33 +28,41 @@ function openMenu({ x, y, color, items }) {
   menu.className = 'menu';
   menu.setAttribute('role', 'menu');
   menu.style.setProperty('--c', color);
-  menu.innerHTML = '<div class="menu-items"></div>';
+  menu.innerHTML = '<div class="menu-items"><output aria-hidden="true"></output></div>';
   menu.prepend(headSvg());
   const list = menu.lastElementChild;
+  const says = list.firstElementChild;
+  let tiles = null; // the row they're going in
   for (const item of items) {
     if (!item) {
       list.append(document.createElement('hr'));
+      tiles = null;
     } else if (item.note) {
       const note = document.createElement('p');
       note.className = item.on ? 'on' : '';
       note.textContent = item.note;
+      note.title = item.title;
       list.append(note);
     } else {
       const button = document.createElement('button');
       button.setAttribute('role', 'menuitem');
-      button.className = item.tile ? `${item.color} tile` : item.color;
+      button.className = item.color;
       button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[item.icon]}</svg>`;
-      button.append(item.label);
+      button.setAttribute('aria-label', item.label);
+      for (const on of ['mouseenter', 'focus']) button.addEventListener(on, () => (says.textContent = item.label));
+      button.addEventListener('mouseleave', () => (says.textContent = ''));
       button.addEventListener('click', (e) => {
         item.run(); // first, so closing sees what's left under the pointer
         closeMenu(e);
       });
-      if (item.tile) {
-        if (!list.lastElementChild?.matches('.menu-tiles')) list.append(Object.assign(document.createElement('div'), { className: 'menu-tiles' }));
-        list.lastElementChild.append(button);
-      } else list.append(button);
+      if (!tiles) {
+        tiles = Object.assign(document.createElement('div'), { className: 'menu-tiles' });
+        list.append(tiles);
+      }
+      tiles.append(button);
     }
   }
+  list.append(says);
   layer.append(menu);
   document.body.append(layer);
 

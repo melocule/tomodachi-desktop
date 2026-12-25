@@ -2,12 +2,14 @@
 // something doesn't pick any flowers: the field on the phone page stays as you left it, and flowers that wilt there
 // don't leave your purse.
 //
-// On the phone page a flower is 30 minutes without leaving it (phone/garden.js). At a computer it's 30 minutes of being
-// there: your dachi plants one where it stands, and puts it in its purse. Winning a game brings one too.
+// A flower is a good day's work: 4 hours of being there, breaks aside, and one a day at most. On the phone page that's with the page
+// open (phone/garden.js). At a computer your dachi plants one where it stands, and puts it in its purse. With one purse for both,
+// it's one a day between them.
 // The phone and the computer each have their own purse, until you link them: see link.js.
 //
 // What you wear goes to friends; what you have in your purse or your closet doesn't. Drawing it is up to outfits.js.
-const SHOP_GROW = 30 * 60_000; // ms at the computer for a flower
+const SHOP_GROW = 4 * 60 * 60_000; // ms at the computer for a flower
+const shopDay = () => new Date().toDateString();
 const SHOP_PLANT = 7000; // ms it stands there before it's picked
 const L = 'stroke="var(--line)" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"';
 const twice = (drawing) => `${drawing}<g transform="translate(50 0) scale(-1 1)">${drawing}</g>`;
@@ -60,10 +62,20 @@ function buyGood({ purse, owned, worn }, slot, id) {
 const flowerSvg = (color) =>
   `<svg class="shop-flower" viewBox="-13 -13 26 26" aria-hidden="true"><g fill="${escapeHtml(color)}" stroke="var(--line)" stroke-width="2.200">${[0, 72, 144, 216, 288].map((turn) => `<circle cy="-6.200" r="4.800" transform="rotate(${turn})"/>`).join('')}</g><circle r="3.400" fill="#f0b03f"/></svg>`;
 
+// Not enough flowers.
+function shake(...els) {
+  for (const el of els) {
+    el.classList.remove('nope');
+    void el.offsetWidth; // from the start again
+    el.classList.add('nope');
+  }
+}
+
 features.add('shop', {
   // purse: what was earned here, less what was spent here. Below 0 if you spent flowers from a linked purse.
   // wornAt: when you last changed what it wears. grown: ms toward the next flower, at a computer.
-  mine: { purse: 0, owned: [], worn: {}, wornAt: 0, grown: 0 },
+  // day: the last one that brought a flower.
+  mine: { purse: 0, owned: [], worn: {}, wornAt: 0, grown: 0, day: '' },
   since: null,
 
   start() {
@@ -82,7 +94,7 @@ features.add('shop', {
     for (const [slot, id] of Object.entries(worn)) if (!owned.includes(id)) delete worn[slot];
     // The first time, whatever you've already planted counts. In the demo, enough to try it out.
     const purse = saved ? Math.floor(Number.isFinite(saved.purse) ? saved.purse : 0) : features.world.kept ? number(features.world.planted?.()) : 25;
-    this.mine = { purse, owned, worn, wornAt: number(saved?.wornAt), grown: number(saved?.grown) };
+    this.mine = { purse, owned, worn, wornAt: number(saved?.wornAt), grown: number(saved?.grown), day: typeof saved?.day === 'string' ? saved.day : '' };
     this.addButton();
   },
   keep() {
@@ -95,10 +107,11 @@ features.add('shop', {
   },
   // What the other device needs to know, and what it said.
   ledger() {
-    const { purse, owned, worn, wornAt } = this.mine;
-    return { purse, owned, worn, wornAt };
+    const { purse, owned, worn, wornAt, day } = this.mine;
+    return { purse, owned, worn, wornAt, day };
   },
-  heard({ owned, worn, wornAt }) {
+  heard({ owned, worn, wornAt, day }) {
+    if (day === shopDay()) this.mine.day = day; // it's had today's flower
     const ids = Object.values(GOODS).flatMap((goods) => Object.keys(goods));
     this.mine.owned = [...new Set([...this.mine.owned, ...owned.filter((id) => ids.includes(id))])];
     const newer = wornAt > this.mine.wornAt;
@@ -131,24 +144,26 @@ features.add('shop', {
     this.addButton();
     if (openedBubble?.el.matches('.shop-bubble')) openedBubble.refresh();
   },
+  // On the phone page, where phone.js drew the flower.
   planted() {
-    this.earn(); // on the phone page: phone.js drew the flower
-  },
-  won() {
-    this.sprout(features.me()); // whoever you beat
+    if (this.mine.day === shopDay()) return; // the computer's had today's
+    this.mine.day = shopDay();
+    this.earn();
   },
   tick(now) {
     const me = features.me();
     if (!me || features.world.planted) return; // the phone page grows its own
     const awake = !['away', 'afk'].includes(me.activity.kind);
-    if (awake && this.since !== null) this.mine.grown += Math.min(now - this.since, 5000);
+    const done = this.mine.day === shopDay();
+    if (awake && !done && this.since !== null) this.mine.grown += Math.min(now - this.since, 5000);
     this.since = awake ? now : null;
     if (now - (this.savedAt ?? 0) > 60_000) {
       this.savedAt = now;
       this.keep();
     }
-    if (this.mine.grown < SHOP_GROW) return;
+    if (done || this.mine.grown < SHOP_GROW) return;
     this.mine.grown = 0;
+    this.mine.day = shopDay();
     this.sprout(me);
   },
   // It comes up beside your dachi, stands there a moment, and goes in the purse.
@@ -165,13 +180,25 @@ features.add('shop', {
     setTimeout(() => el.remove(), SHOP_PLANT);
   },
 
+  // How much of a flower there is so far, up to 1: today's is in.
+  nextPart() {
+    if (this.mine.day === shopDay()) return 1;
+    return features.world.planted ? features.world.toward?.() ?? 0 : Math.min(this.mine.grown / SHOP_GROW, 1);
+  },
+  nextFlower() {
+    if (this.mine.day === shopDay()) return 'you got today’s flower. more tomorrow!';
+    const minutes = Math.ceil(((1 - this.nextPart()) * SHOP_GROW) / 60_000);
+    const left = [minutes >= 60 && `${Math.floor(minutes / 60)}h`, minutes % 60 && `${minutes % 60}m`].filter(Boolean).join(' ');
+    return `today’s flower: ${left} to go`;
+  },
+
   // ---------- the shop ----------
   menu(items, asked) {
     const me = features.me();
     if (!this.usable() || !me || !upright(me) || (asked && asked !== me)) return items;
     ICONS.shop = '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>';
     const at = items.findIndex((item) => item === null);
-    return items.toSpliced(at < 0 ? items.length : at, 0, { tile: true, label: 'Shop', icon: 'shop', color: 'green', run: () => setTimeout(() => this.open(me)) });
+    return items.toSpliced(at < 0 ? items.length : at, 0, { label: 'Shop', icon: 'shop', color: 'green', run: () => setTimeout(() => this.open(me)) });
   },
   // The phone page has no right-click, so there it's a button with what's in your purse.
   addButton() {
@@ -195,7 +222,14 @@ features.add('shop', {
     openBubble(me, 'shop-bubble', (el, bubble) => {
       const { owned, worn } = this.mine;
       const purse = this.total();
-      el.innerHTML = `<h2>flower shop <span class="shop-purse">${flowerSvg(me.color)}${purse}</span></h2><div class="shop-goods"></div><p></p>`;
+      el.innerHTML = `<h2><span class="shop-purse">${flowerSvg(me.color)}${purse}</span><span class="shop-next"><i><b></b></i>${flowerSvg(me.color)}</span></h2><div class="shop-goods"></div>`;
+      const part = this.nextPart();
+      const next = el.querySelector('.shop-next');
+      next.title = this.nextFlower();
+      next.setAttribute('role', 'img');
+      next.setAttribute('aria-label', next.title);
+      next.classList.toggle('done', part >= 1);
+      next.querySelector('b').style.width = `${Math.round(part * 100)}%`;
       const list = el.querySelector('.shop-goods');
       for (const [slot, goods] of Object.entries(GOODS)) {
         for (const [id, [label, price]] of Object.entries(goods)) {
@@ -204,17 +238,17 @@ features.add('shop', {
           const button = document.createElement('button');
           button.className = has ? 'owned' : price > purse ? 'dear' : '';
           button.setAttribute('aria-pressed', String(on));
-          button.title = label;
           button.append(dachiPicture(me.color, { data: { [slot]: id } }));
           const tag = document.createElement('span');
-          if (has) tag.textContent = on ? 'wearing' : 'wear';
-          else if (asking === id) tag.textContent = 'buy it?';
-          else tag.innerHTML = `${flowerSvg(me.color)}${price}`;
+          if (has) tag.innerHTML = svgIcon(on ? PICTURES.check : PICTURES.hanger);
+          else tag.innerHTML = `${flowerSvg(me.color)}${price}${asking === id ? svgIcon(PICTURES.check) : ''}`;
+          button.classList.toggle('asking', asking === id);
           button.append(tag);
-          button.setAttribute('aria-label', `${label}, ${has ? tag.textContent : `${price} flowers`}`);
+          button.title = `${label}: ${has ? (on ? 'take it off' : 'wear it') : price > purse ? `${price - purse} more to go` : asking === id ? 'click again to buy it' : `${price} flowers`}`;
+          button.setAttribute('aria-label', button.title);
           button.addEventListener('click', () => {
             if (has) this.wear(slot, on ? null : id);
-            else if (price > purse) return this.tell(bubble, `${price - purse} more ${price - purse === 1 ? 'flower' : 'flowers'} for ${label}`);
+            else if (price > purse) return shake(tag, el.querySelector('.shop-purse'));
             else if (asking !== id) asking = id;
             else {
               asking = null;
@@ -227,15 +261,11 @@ features.add('shop', {
           list.append(button);
         }
       }
-      this.tell(bubble, features.world.planted ? 'every flower you plant goes in your purse too' : 'a flower for every 30 minutes you’re here, and for winning games');
       const footer = document.createElement('div');
       footer.className = 'shop-footer';
       for (const name of features.all.keys()) footer.append(features.try(name, 'shopFooter', [me]) ?? '');
       el.append(footer);
     });
-  },
-  tell(bubble, text) {
-    bubble.el.querySelector('p').textContent = text;
   },
   buy(slot, id) {
     const bought = buyGood({ ...this.mine, purse: this.total() }, slot, id);
@@ -258,4 +288,4 @@ features.add('shop', {
   },
 });
 
-if (typeof module !== 'undefined') module.exports = { GOODS, buyGood, cleanWorn };
+if (typeof module !== 'undefined') module.exports = { SHOP_GROW, GOODS, buyGood, cleanWorn };

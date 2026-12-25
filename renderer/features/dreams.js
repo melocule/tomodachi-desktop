@@ -95,9 +95,10 @@ features.add('dreams', {
 
   look(guy, dream) {
     openBubble(guy, 'dream-bubble', (el, bubble) => {
-      el.innerHTML = `<div class="dream dream-${dream.scene}" aria-hidden="true"></div><p></p>`;
-      el.querySelector('p').textContent = tellDream(dream, guy.name, dream.friend?.name);
+      el.innerHTML = `<div class="dream dream-${dream.scene}" role="img"></div>`;
       const stage = el.firstChild;
+      stage.title = tellDream(dream, guy.name, dream.friend?.name);
+      stage.setAttribute('aria-label', stage.title);
       const things = dream.scene === 'moon' ? 3 : dream.scene === 'haunt' ? 8 : 7;
       for (let i = 0; i < things; i++) {
         const thing = document.createElement('span');
@@ -116,9 +117,7 @@ features.add('dreams', {
         actor.style.setProperty('--i', i);
         stage.append(actor);
       });
-      const join = document.createElement('button');
-      join.className = 'green';
-      join.textContent = 'join the dream';
+      const join = pictureButton('play', 'join the dream', 'green');
       join.addEventListener('click', () => this.play(guy, dream, bubble));
       el.append(join);
     }, { may: (one) => this.asleep(one) });
@@ -128,9 +127,13 @@ features.add('dreams', {
     const { el } = bubble;
     const { how, goal, ring, hook } = DREAM_PLAY[dream.scene];
     const s = newPlay(dream.scene);
-    el.innerHTML = `<div class="dream dream-play dream-${dream.scene}"><span class="dream-score"></span><span class="dream-hearts"></span><i class="dream-time"></i></div><p></p>`;
+    el.innerHTML = `<div class="dream dream-play dream-${dream.scene}"><span class="dream-score"></span><span class="dream-hearts"></span><i class="dream-time"></i></div><div class="dream-how" role="img"></div>`;
     const doIt = features.world.planted ? how.replace('click', 'tap').replace('your mouse', 'your finger').replace('move the mouse', 'slide your finger') : how; // on the phone page
-    el.querySelector('p').textContent = `${doIt}. ${goal} ${PLAY.goal} before ${guy.name} wakes up`;
+    // What to do, what to go for, and what to stay away from.
+    const told = el.querySelector('.dream-how');
+    told.title = `${doIt}. ${goal} ${PLAY.goal} before ${guy.name} wakes up`;
+    told.setAttribute('aria-label', told.title);
+    told.innerHTML = `<b>${svgIcon(PICTURES[how.includes('click') ? 'click' : 'move'])}</b><b class="good">${this.thing(dream)}</b><b class="bad">${svgIcon(DREAM_BAD[dream.scene])}</b>`;
     const stage = el.firstChild;
     if (dream.scene === 'moon') stage.insertAdjacentHTML('afterbegin', '<span class="dream-ground"></span>');
     if (hook) stage.insertAdjacentHTML('beforeend', '<span class="dream-hook"></span>');
@@ -214,7 +217,7 @@ features.add('dreams', {
     }
     if (s.hook) stage.querySelector('.dream-hook').style.height = `${14 + s.hook.down}px`;
     stage.querySelector('.dream-ring')?.classList.toggle('beat', s.time - s.beat < 140);
-    const score = `${s.got} of ${PLAY.goal}`;
+    const score = `${s.got}/${PLAY.goal}`;
     if (stage.querySelector('.dream-score').textContent !== score) stage.querySelector('.dream-score').textContent = score;
     const hearts = stage.querySelector('.dream-hearts');
     if (hearts.childElementCount !== Math.max(0, s.hearts)) hearts.innerHTML = svgIcon(CHAT_ICONS.heart).repeat(Math.max(0, s.hearts));
@@ -226,18 +229,19 @@ features.add('dreams', {
     bubble.stay();
     const { el } = bubble;
     el.firstChild.classList.add(won ? 'won' : 'lost');
-    el.querySelector('p').textContent = won ? `best dream ever! wake ${guy.name} up to hear about it` : `it’s turning into a bad dream. ${s.got} of ${PLAY.goal}. ${guy.name} may hold it against you`;
+    const told = el.querySelector('.dream-how');
+    told.title = won ? `best dream ever! wake ${guy.name} up to hear about it` : `it’s turning into a bad dream. ${s.got} of ${PLAY.goal}. ${guy.name} may hold it against you`;
+    told.setAttribute('aria-label', told.title);
+    told.innerHTML = `<b class="${won ? 'good' : 'bad'}">${svgIcon(won ? CHAT_ICONS.heart : PICTURES.storm)}</b>`;
     const buttons = document.createElement('div');
     buttons.className = 'dream-buttons';
-    const button = (text, color, run) => {
-      const one = document.createElement('button');
-      one.className = color;
-      one.textContent = text;
+    const button = (picture, text, color, run) => {
+      const one = pictureButton(picture, text, color);
       one.addEventListener('click', run);
       buttons.append(one);
     };
-    if (!won) button('try again', 'green', () => this.play(guy, dream, bubble));
-    button(`wake ${guy.name} up`, won ? 'green' : 'orange', () => {
+    if (!won) button('again', 'try again', 'green', () => this.play(guy, dream, bubble));
+    button('bell', `wake ${guy.name} up`, won ? 'green' : 'orange', () => {
       bubble.close();
       this.wake(guy, dream, won);
     });

@@ -65,8 +65,8 @@ and gets hungry again as time goes by.
 **Hats, glasses and scarves** unlock like its other traits, and friends see them.
 
 **The flower shop** sells hats, cat ears, halos, tiaras, unicorn horns and wings, for flowers. On the phone page every
-flower you plant also puts one in your purse. At a computer your dachi plants one for every 30 minutes you're there, and
-one when you win a game. Buying doesn't pick any flowers from the field. Right-click your own dachi for the shop, or tap
+flower you plant also puts one in your purse. At a computer your dachi plants one for you. A flower is a good day's work:
+4 hours of being there, breaks aside, and one a day at most between your phone and your computer. The shop says how long is left. Buying doesn't pick any flowers from the field. Right-click your own dachi for the shop, or tap
 the flower in the corner of the phone page. Your phone and your computer share one purse if they go by the
 same name in the same group, or if you right-click your dachi, pick **Use my phone too** and scan the QR code. A name is no secret, so
 a friend determined to look in your purse could; with the QR code they can't. Friends see
@@ -82,7 +82,7 @@ the bottom of the shop.)
 
 Each of these is a file of its own in `renderer/features/`, with a switch for everyone in [`on.js`](renderer/features/on.js).
 
-**Right-click any dachi** for the menu:
+**Right-click any dachi** for the menu. It's all pictures; the line at the bottom names the one you're pointing at:
 
 - **Personality** shows what it's like. **Food** and **Game** are next to it, and on your own dachi, **Shop** and **Features**.
 
@@ -135,7 +135,7 @@ what your phone says. Yours are told apart from friends' by the QR code above or
 and a computer with the same name count as one person.
 
 The time of day is mowed into the page's field, like the clock on a lock screen. The field starts out bare. Every
-30 minutes you stay on the page without leaving grows you a flower in your dachi's body color, and every
+4 hours on the page, breaks aside, grow you a flower (one a day at most) in your dachi's body color, and every
 24 hours you're away takes one back. Drag your own flowers wherever you like. Everyone on the phone page sees everyone's. Your flowers are kept in your
 browser, so clearing its data loses them, and friends' phones only learn of new ones while you're both in the room.
 

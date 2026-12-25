@@ -101,7 +101,7 @@ features.add('snacks', {
     if (!guy || !this.can(guy)) return items;
     ICONS.snack = '<path d="M4 9h16q0 9-8 11Q4 18 4 9zM8 9q0-5 4-5t4 5"/>';
     const at = items.findIndex((item) => item === null);
-    return items.toSpliced(at < 0 ? items.length : at, 0, { tile: true, label: 'Food', icon: 'snack', color: 'orange', run: () => setTimeout(() => this.open(guy)) });
+    return items.toSpliced(at < 0 ? items.length : at, 0, { label: 'Food', icon: 'snack', color: 'orange', run: () => setTimeout(() => this.open(guy)) });
   },
   full(guy) {
     return tummy(this.eaten.get(guy.id) ?? [], Date.now());
@@ -110,16 +110,14 @@ features.add('snacks', {
     openBubble(guy, 'snack-tray', (el, bubble) => {
       const tried = this.tried[guy.name] ?? [];
       const full = this.full(guy);
-      el.innerHTML = '<h2></h2><div class="snack-menu"></div><div class="snack-tummy"></div><p></p>';
-      const who = guy.id === features.world.self ? 'your dachi' : guy.name;
-      el.querySelector('h2').textContent = `what’s for ${who}?`;
+      el.innerHTML = '<div class="snack-menu"></div><div class="snack-tummy" role="img"></div>';
       for (const id of menuFor(new Date(), tried.filter((one) => tasteOf(guy.name, one) === 'love'))) {
         const button = document.createElement('button');
         const taste = tried.includes(id) ? tasteOf(guy.name, id) : null;
         button.title = `${SNACKS[id].label}${taste ? `: ${TASTES[taste].note}` : ''}`;
         button.setAttribute('aria-label', button.title);
         button.disabled = full >= SNACK_FULL;
-        button.innerHTML = `${svgIcon(SNACKS[id].icon)}<span>${SNACKS[id].label}</span>${taste ? `<i>${chatPicture(TASTES[taste].say[0])}</i>` : ''}`;
+        button.innerHTML = `${svgIcon(SNACKS[id].icon)}${taste ? `<i>${chatPicture(TASTES[taste].say[0])}</i>` : ''}`;
         button.addEventListener('click', () => {
           bubble.close();
           this.give(guy, id);
@@ -127,7 +125,9 @@ features.add('snacks', {
         el.querySelector('.snack-menu').append(button);
       }
       el.querySelector('.snack-tummy').innerHTML = Array.from({ length: SNACK_FULL }, (_, i) => `<b class="${i < full ? 'eaten' : ''}"></b>`).join('');
-      el.querySelector('p').textContent = full >= SNACK_FULL ? `${who} is full. try again in a bit` : full ? 'a new menu every day' : `${who} is hungry`;
+      const said = full >= SNACK_FULL ? 'full. try again in a bit' : `${full} of ${SNACK_FULL} eaten`;
+      el.querySelector('.snack-tummy').title = said;
+      el.querySelector('.snack-tummy').setAttribute('aria-label', said);
     });
   },
   // Your own, with an empty tummy, asks now and then.
@@ -144,8 +144,7 @@ features.add('snacks', {
   // The phone page has no right-click: it's at the bottom of the shop.
   shopFooter(me) {
     if (!features.world.planted || features.world.follows()) return undefined;
-    const button = document.createElement('button');
-    button.textContent = 'food';
+    const button = pictureButton('food', 'food');
     button.addEventListener('click', () => this.open(me));
     return button;
   },

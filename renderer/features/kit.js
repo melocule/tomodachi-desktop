@@ -41,6 +41,38 @@ function makePicks(name, { slots, agents = {}, pretend = [] }) {
 // ---------- pictures ----------
 const svgIcon = (drawing) => `<svg viewBox="0 0 24 24" aria-hidden="true">${drawing}</svg>`;
 
+// Buttons are pictures wherever a picture will do. What they say is there to point at (title) and to hear (aria-label).
+const PICTURES = {
+  drawn: '<circle cx="12" cy="12" r="9"/><path d="M8.500 11v1.500M15.500 11v1.500" stroke-width="3"/>',
+  camera: '<path d="M3 8h4.500L9 5h6l1.500 3H21v11H3z"/><circle cx="12" cy="13" r="3.500"/>',
+  undo: '<path d="M8 4L3.500 8.500 8 13M4 8.500h9.500a5.500 5.500 0 0 1 0 11H9"/>',
+  again: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500V8h-4.500"/>',
+  check: '<path d="M4.500 12.500L10 18 19.500 7"/>',
+  cross: '<path d="M6 6l12 12M18 6L6 18"/>',
+  play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>',
+  food: '<path d="M4 9h16q0 9-8 11Q4 18 4 9zM8 9q0-5 4-5t4 5"/>',
+  game: '<path d="M4 4h16v16H4z"/><path d="M8.500 8.500v.1M15.500 15.500v.1M12 12v.1" stroke-width="3.400"/>',
+  moon: '<path d="M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z"/>',
+  eyes: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/>',
+  hanger: '<path d="M9.500 7a2.500 2.500 0 1 1 2.500 2.500V11L3 17.500h18L12 11"/>',
+  swap: '<path d="M4 8h14l-3.500-3.500M20 16H6l3.500 3.500"/>',
+  sliders: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',
+  phone: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>',
+  computer: '<path d="M5 5h14v10H5zM2.500 19h19"/>',
+  bell: '<circle cx="12" cy="13" r="7"/><path d="M12 9.500V13l2.500 1.500M4 5.500L6.500 3M20 5.500L17.500 3"/>',
+  storm: '<path d="M7 14a4 4 0 0 1 .5-8 5.500 5.500 0 0 1 10.300 1.500A3.500 3.500 0 0 1 17.500 14M12.500 11l-2.500 4.500h4L11.500 20"/>',
+  click: '<path d="M9 9l10 4-4.500 1.800L12.700 19z"/><path d="M9 3v2.500M3 9h2.500M4.800 4.800l1.700 1.700"/>',
+  move: '<path d="M12 3v18M3 12h18M9.500 5.500L12 3l2.500 2.500M9.500 18.500L12 21l2.500-2.500M5.500 9.500L3 12l2.500 2.500M18.500 9.500L21 12l-2.500 2.500"/>',
+};
+function pictureButton(name, label, color = '') {
+  const button = document.createElement('button');
+  button.className = `picture ${color}`;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.innerHTML = svgIcon(PICTURES[name]);
+  return button;
+}
+
 // A small dachi that isn't anyone's, to show an animation on. pose: { classes, data } to put on it.
 function dachiPicture(color, { classes = '', data = {} } = {}) {
   const el = document.createElement('div');
@@ -162,8 +194,9 @@ function openBubble(guy, className, draw, { may = upright, quiet = false } = {})
 function typeBox(bubble, { hint, most }, use) {
   const form = document.createElement('form');
   form.className = 'type-box';
-  form.innerHTML = '<input class="exact" spellcheck="false" autocomplete="off" autocapitalize="off"><button class="green">ok</button>';
+  form.innerHTML = '<input class="exact" spellcheck="false" autocomplete="off" autocapitalize="off"><button class="green picture" aria-label="ok"></button>';
   const input = form.firstChild;
+  form.lastChild.innerHTML = svgIcon(PICTURES.check);
   input.maxLength = most;
   input.placeholder = hint;
   input.setAttribute('aria-label', hint);

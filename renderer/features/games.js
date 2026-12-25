@@ -28,48 +28,49 @@ features.add('games', {
     if (!guy || !upright(guy) || guy.activity.kind === 'meeting') return items;
     ICONS.game = '<path d="M4 4h16v16H4z"/><path d="M8.500 8.500v.1M15.500 15.500v.1M12 12v.1" stroke-width="3.400"/>';
     const at = items.findIndex((item) => item === null);
-    return items.toSpliced(at < 0 ? items.length : at, 0, { tile: true, label: 'Game', icon: 'game', color: 'blue', run: () => setTimeout(() => this.play(guy)) });
+    return items.toSpliced(at < 0 ? items.length : at, 0, { label: 'Game', icon: 'game', color: 'blue', run: () => setTimeout(() => this.play(guy)) });
   },
   // The phone page has no right-click: it's at the bottom of the shop.
   shopFooter(me) {
     if (!features.world.planted || features.world.follows()) return undefined;
-    const button = document.createElement('button');
-    button.textContent = 'game';
+    const button = pictureButton('game', 'game');
     button.addEventListener('click', () => this.play(me));
     return button;
   },
   play(guy, game = Math.random() < 0.5 ? 'shadow' : 'cups') {
-    const state = { round: 0, right: 0, used: [], timers: [] };
+    const state = { round: 0, right: 0, marks: [], used: [], timers: [] };
     const bubble = openBubble(guy, 'game-bubble', (el) => {
-      el.innerHTML = '<h2></h2><div class="game-stage"></div><p></p>';
+      el.innerHTML = '<div class="game-stage"></div><div class="game-rounds" role="status"></div>';
     });
     if (bubble) this[game](guy, bubble, state);
   },
   // Still being played? (Its bubble may have closed.)
   on: (bubble) => openedBubble === bubble,
-  tell(bubble, title, note) {
-    bubble.el.querySelector('h2').textContent = title;
-    bubble.el.querySelector('p').textContent = note;
+  // A mark for each round: right, wrong, or still to come. said: the same in words, for a screen reader.
+  tell(bubble, { marks }, said) {
+    const row = bubble.el.querySelector('.game-rounds');
+    row.innerHTML = Array.from({ length: GAME_ROUNDS }, (_, i) => `<i class="${i in marks ? (marks[i] ? 'right' : 'wrong') : i === marks.length ? 'now' : ''}">${i in marks ? svgIcon(marks[i] ? PICTURES.check : PICTURES.cross) : ''}</i>`).join('');
+    row.setAttribute('aria-label', said);
   },
   round: ({ round }) => `round ${round + 1} of ${GAME_ROUNDS}`,
   answer(guy, bubble, state, right, next) {
     state.right += right;
     state.round += 1;
-    this.tell(bubble, right ? 'yes!' : 'nope', `${state.right} right so far`);
+    state.marks.push(right);
+    this.tell(bubble, state, `${right ? 'yes!' : 'nope'} ${state.right} right so far`);
     setTimeout(() => {
       if (!this.on(bubble)) return;
       if (state.round < GAME_ROUNDS) next();
       else this.finish(guy, bubble, state);
     }, 1100);
   },
-  finish(guy, bubble, { right }) {
+  finish(guy, bubble, state) {
+    const { right } = state;
     const won = right >= 2;
     bubble.el.querySelector('.game-stage').innerHTML = '';
-    bubble.el.querySelector('.game-stage').append(dachiPicture(guy.color, { classes: won ? 'glee' : '', data: { ...guy.el.dataset } }));
-    this.tell(bubble, won ? 'you win!' : `${guy.name} wins!`, `${right} of ${GAME_ROUNDS}`);
-    const again = document.createElement('button');
-    again.className = 'green';
-    again.textContent = 'again';
+    bubble.el.querySelector('.game-stage').append(dachiPicture(guy.color, { classes: won ? 'glee' : 'sad', data: { ...guy.el.dataset } }));
+    this.tell(bubble, state, `${won ? 'you win!' : `${guy.name} wins!`} ${right} of ${GAME_ROUNDS}`);
+    const again = pictureButton('again', 'again', 'green');
     again.addEventListener('click', () => this.play(guy));
     bubble.el.append(again);
     if (!won) return;
@@ -81,7 +82,7 @@ features.add('games', {
   shadow(guy, bubble, state) {
     const { answer, choices } = shadowRound(state.used);
     state.used.push(answer);
-    this.tell(bubble, 'what’s this shadow?', this.round(state));
+    this.tell(bubble, state, `what’s this shadow? ${this.round(state)}`);
     const stage = bubble.el.querySelector('.game-stage');
     stage.innerHTML = `<span class="game-shadow">${svgIcon(CHAT_ICONS[answer])}</span><div class="game-choices"></div>`;
     let done = false;
@@ -103,7 +104,7 @@ features.add('games', {
   cups(guy, bubble, state) {
     const stage = bubble.el.querySelector('.game-stage');
     stage.innerHTML = '<div class="game-cups"></div>';
-    this.tell(bubble, 'keep an eye on it', this.round(state));
+    this.tell(bubble, state, `keep an eye on it. ${this.round(state)}`);
     const under = Math.floor(Math.random() * 3);
     const speed = GAME_SWAP_MS[state.round];
     const cups = [0, 1, 2].map((spot) => {
@@ -121,8 +122,9 @@ features.add('games', {
     const step = (i) => {
       if (!this.on(bubble)) return;
       if (i === swaps.length) {
-        this.tell(bubble, 'which one?', this.round(state));
+        this.tell(bubble, state, `which one? ${this.round(state)}`);
         for (const { cup } of cups) cup.disabled = false;
+        stage.firstChild.classList.add('asking');
         return;
       }
       const [from, to] = swaps[i].map((spot) => cups.find((one) => one.spot === spot));
@@ -134,6 +136,7 @@ features.add('games', {
     };
     for (const one of cups) {
       one.cup.addEventListener('click', () => {
+        stage.firstChild.classList.remove('asking');
         for (const { cup } of cups) cup.disabled = true;
         for (const { cup, right } of cups) cup.classList.toggle('up', right || cup === one.cup);
         this.answer(guy, bubble, state, one.right, () => this.cups(guy, bubble, state));

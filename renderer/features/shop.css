@@ -110,9 +110,29 @@
   gap: 8px;
 }
 .shop-footer button {
-  width: auto;
-  margin: 8px 0 0;
-  padding: 4px 14px;
+  margin: 10px 0 0;
   background: #fff;
-  font-size: 12px;
 }
+.shop-footer button.linked { background: var(--green); }
+/* How far today's flower is. */
+.shop-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.shop-next i {
+  width: 90px;
+  height: 10px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+.shop-next b {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.shop-next:not(.done) .shop-flower { opacity: 0.35; }
+.shop-goods button > span svg:not(.shop-flower) { width: 16px; height: 16px; stroke-width: 2.6; }
+.shop-goods button.asking { background: var(--yellow); }

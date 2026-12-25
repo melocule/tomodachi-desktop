@@ -375,3 +375,20 @@
 .dream-play.lost { filter: saturate(0.35) brightness(0.8); }
 .dream-play.won .dream-player .guy.preview { animation: dream-hop 0.6s ease-out infinite; }
 .dream-told svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dream-how {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.dream-how b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid transparent;
+  border-radius: 11px;
+}
+.dream-how svg { width: 22px; height: 22px; }
+.dream-how .good { border-color: var(--line); background: var(--green); }
+.dream-how .bad { border-color: var(--line); background: var(--red); }

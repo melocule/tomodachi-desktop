@@ -1,6 +1,6 @@
 // "Features" in the right-click menu: a switch for each of these, just for you on this device. It's on top of on.js,
 // which is for everyone. Features only start with the app, so it starts over when you close the list. (On the phone page
-// that would cost you your 30 minutes toward a flower, so there it waits until the next time you open it.)
+// that would take you out of the group for a moment, so there it waits until the next time you open it.)
 const SETTINGS = [
   ['its personality', { unlocks: 'new traits and votes', card: 'personality card', temperament: 'temperament', quirks: 'its own animations', glance: 'photo heads look around', eyes: 'other eyes', topics: 'favorite topics', catchphrases: 'catchphrases', influence: 'friends rub off' }],
   ['by themselves', { thoughts: 'thoughts', smalltalk: 'small talk', pastimes: 'pastimes', music: 'share your music', reading: 'share your book', dreams: 'dreams', squabbles: 'squabbles', band: 'the band', news: 'the dachi news' }],
@@ -18,8 +18,7 @@ features.add('settings', {
   // The phone page has no right-click: it's at the bottom of the shop.
   shopFooter(me) {
     if (!features.world.planted) return undefined;
-    const button = document.createElement('button');
-    button.textContent = 'features';
+    const button = pictureButton('sliders', 'features');
     button.addEventListener('click', () => this.open(me));
     return button;
   },

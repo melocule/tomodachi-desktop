@@ -143,15 +143,15 @@ function menuItems(mine) {
   const choice = (label, icon, color, run) => ({ label, icon, color, run });
   const items = [];
   if (group) {
-    const note = connected ? `${[...people].filter(([id, f]) => id !== me.id && f.activity.kind !== 'distracted' && !f.dropped).length + 1} online` : channel ? 'Connecting…' : 'Offline';
-    items.push({ note, on: connected });
+    const here = [...people].filter(([id, f]) => id !== me.id && f.activity.kind !== 'distracted' && !f.dropped).length + 1;
+    items.push(connected ? { note: String(here), title: `${here} online`, on: true } : { note: channel ? '…' : '–', title: channel ? 'connecting' : 'offline', on: false });
   }
   if (mine) items.push(choice('Hide my dachi', 'hide', 'violet', () => setMeHidden(true)));
   if (meHidden) items.push(choice('Show my dachi', 'show', 'yellow', showMe));
   items.push(
     allHidden
-      ? choice('Show everyone', 'show', 'yellow', () => setAllHidden(false))
-      : choice('Hide everyone', 'hide', 'violet', () => setAllHidden(true)),
+      ? choice('Show everyone', 'showAll', 'yellow', () => setAllHidden(false))
+      : choice('Hide everyone', 'hideAll', 'violet', () => setAllHidden(true)),
     null,
   );
   const openGroup = (action) => () => window.tomodachi?.openGroup(action);

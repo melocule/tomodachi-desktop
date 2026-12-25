@@ -44,7 +44,7 @@ function readLedger(raw, me, known) {
   const count = (n) => Number.isSafeInteger(n) && Math.abs(n) < 1e6;
   if (!raw || typeof raw.id !== 'string' || raw.id === me || !count(raw.purse) || !Number.isFinite(raw.at) || !Array.isArray(raw.owned)) return null;
   if (known && raw.at <= known.at) return null;
-  return { id: raw.id, at: raw.at, purse: raw.purse, owned: raw.owned.filter((id) => typeof id === 'string'), worn: raw.worn ?? {}, wornAt: Number.isFinite(raw.wornAt) ? raw.wornAt : 0 };
+  return { id: raw.id, at: raw.at, purse: raw.purse, owned: raw.owned.filter((id) => typeof id === 'string'), worn: raw.worn ?? {}, wornAt: Number.isFinite(raw.wornAt) ? raw.wornAt : 0, day: typeof raw.day === 'string' ? raw.day : '' };
 }
 
 const toText = (bytes) => btoa(String.fromCharCode(...bytes));
@@ -183,9 +183,9 @@ features.add('link', {
     if (code) this.use(code);
   },
   shopFooter(me) {
-    const button = document.createElement('button');
     const there = features.world.planted ? 'computer' : 'phone';
-    button.textContent = this.mine.other ? `linked with your ${there}` : `share flowers with your ${there}`;
+    const button = pictureButton(there, this.mine.other ? `linked with your ${there}` : `share flowers with your ${there}`);
+    button.classList.toggle('linked', Boolean(this.mine.other));
     button.addEventListener('click', () => {
       if (!this.canShow() || this.mine.other) return this.open(me);
       openedBubble?.close();

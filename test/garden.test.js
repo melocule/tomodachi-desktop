@@ -9,10 +9,23 @@ const five = { seed: 123456789, grown: 5, lost: 0, seenAt: 0 };
 const here = { kind: 'phone' };
 const away = { kind: 'distracted' };
 
-test('the field starts bare, and every 30 minutes earns a flower', async () => {
-  const { newFlowers, standing, earned, grow } = await gardenPromise;
+test('the field starts bare, and 4 hours, breaks aside, earn a flower: one a day', async () => {
+  const { newFlowers, standing, stay, cleanToward, GROW_MS, grow } = await gardenPromise;
   assert.equal(standing(newFlowers(0), 0).length, 0);
-  assert.deepEqual([0, 30 * MIN - 1, 30 * MIN, 61 * MIN].map(earned), [0, 0, 1, 2]);
+  assert.equal(GROW_MS, 4 * HOUR);
+  let [toward, came] = [cleanToward(null), []];
+  const work = (ms, day) => {
+    const next = stay(toward, ms, day);
+    toward = cleanToward(JSON.parse(JSON.stringify(next.toward))); // closed and opened again
+    came.push(next.flower);
+  };
+  work(3 * HOUR, 'Mon');
+  work(HOUR - MIN, 'Tue'); // yesterday's still counts
+  work(MIN, 'Tue');
+  work(9 * HOUR, 'Tue');
+  work(3 * HOUR, 'Wed');
+  work(HOUR, 'Wed');
+  assert.deepEqual(came, [false, false, true, false, false, true]);
   assert.equal(standing(grow(newFlowers(0)), 0).length, 1);
 });
 

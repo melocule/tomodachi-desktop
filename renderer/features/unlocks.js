@@ -292,7 +292,7 @@ features.add('unlocks', {
       if (!offer) return;
       const slot = this.slot(offer.slot);
       const votes = this.votes(guy);
-      el.innerHTML = '<h2></h2><div class="unlock-choices"></div><p></p>';
+      el.innerHTML = '<h2></h2><div class="unlock-choices"></div>';
       el.querySelector('h2').textContent = slot.ask(yours ? 'your dachi' : guy.name);
       const list = el.querySelector('.unlock-choices');
       for (const id of offer.options) {
@@ -322,14 +322,10 @@ features.add('unlocks', {
       if (yours && slot.word) list.after(typeBox(bubble, { hint: 'or type your own', most: WORD_MOST }, (text) => cleanWord(text) && this.pick(`w:${cleanWord(text)}`)));
       const card = features.get('card');
       if (yours && card?.rows(guy).some((row) => row.slot)) {
-        const other = document.createElement('button');
-        other.className = 'unlock-other';
-        other.textContent = 'or change something it has';
+        const other = pictureButton('swap', 'or change something it has', 'unlock-other');
         other.addEventListener('click', () => card.open(guy));
         el.append(other);
       }
-      const friends = features.world.guys().some((other) => !other.npc && other.id !== features.world.self);
-      el.querySelector('p').textContent = yours ? (friends ? 'friends can vote. you decide' : 'pick one') : `vote for one. ${guy.name} decides`;
     });
   },
 });
