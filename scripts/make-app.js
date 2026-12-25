@@ -59,7 +59,7 @@ async function make() {
   fs.symlinkSync('/Applications', path.join(inside, 'Applications'));
   const dmg = path.join(root, 'dist', DMG);
   fs.mkdirSync(path.dirname(dmg), { recursive: true });
-  run('hdiutil', 'create', '-volname', NAME, '-srcfolder', inside, '-ov', '-format', 'ULFO', dmg);
+  run('hdiutil', 'create', '-volname', NAME, '-srcfolder', inside, '-ov', '-format', 'ULMO', dmg);
   fs.rmSync(temp, { recursive: true });
   console.log(`${path.relative(root, dmg)}: ${Math.round(fs.statSync(dmg).size / 1e6)} MB`);
 }
