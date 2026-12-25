@@ -73,7 +73,7 @@ features.add('dreams', {
     const friend = features.world.guys().find((other) => other.id === this.lastChat[guy.id]);
     const dream = dreamUp({ likes, friend: friend && { name: friend.name, color: friend.color, id: friend.id } });
     const el = document.createElement('button');
-    el.className = 'dream-cloud';
+    el.className = 'dream-cloud by-head';
     el.setAttribute('aria-label', `look at ${guy.name}'s dream`);
     el.innerHTML = this.thing(dream);
     el.addEventListener('click', (e) => {

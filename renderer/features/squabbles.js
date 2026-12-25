@@ -56,7 +56,7 @@ features.add('squabbles', {
     Object.assign(this.now, { stage: 'sulk', since: performance.now() });
     for (const guy of this.now.pair) {
       const cloud = document.createElement('div');
-      cloud.className = 'sulk';
+      cloud.className = 'sulk by-head';
       cloud.innerHTML = svgIcon('<path d="M4 13q3-9 6-3t-3 5 1-10 6 1-3 9 0-11 7 2-2 6"/>');
       guy.el.append(cloud);
     }

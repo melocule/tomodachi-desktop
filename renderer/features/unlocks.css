@@ -2,8 +2,8 @@
 .unlock-star {
   position: absolute;
   z-index: 2;
-  left: 43px;
-  bottom: 56px;
+  left: calc(43px + var(--head-x, 0px));
+  bottom: calc(56px + var(--head-y, 0px));
   display: flex;
   align-items: center;
   height: 19px;
@@ -96,8 +96,8 @@
 .star-hint {
   position: absolute;
   z-index: 2;
-  left: 50%;
-  bottom: 82px;
+  left: calc(30px + var(--head-x, 0px));
+  bottom: calc(82px + var(--head-y, 0px));
   padding: 3px 11px 4px;
   border: 2px solid var(--line);
   border-radius: 999px;

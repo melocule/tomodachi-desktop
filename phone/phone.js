@@ -315,6 +315,7 @@ function frame(now) {
   last = now;
   for (const guy of guys.values()) if (guy !== walk?.guy) guy.tick(now, dt);
   if (!$('room').hidden && !walk) features.tick(now);
+  window.followHeads(guys.values());
   if (walk) stepAway(now);
   if (Date.now() - lastFrame > ASLEEP_MS) {
     startFocus();

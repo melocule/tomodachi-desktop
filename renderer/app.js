@@ -543,6 +543,7 @@ function frame(now) {
   last = now;
   for (const guy of guys.values()) guy.tick(now, dt);
   features.tick(now);
+  followHeads(guys.values());
   requestAnimationFrame(frame);
 }
 render();

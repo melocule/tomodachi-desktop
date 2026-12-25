@@ -86,7 +86,7 @@ features.add('news', {
     if (!this.paper) return shown?.remove();
     if (shown) return;
     const button = document.createElement('button');
-    button.className = 'news-paper';
+    button.className = 'news-paper by-head';
     button.setAttribute('aria-label', 'the dachi news');
     button.innerHTML = svgIcon(NEWS_PAPER);
     button.addEventListener('click', (e) => {

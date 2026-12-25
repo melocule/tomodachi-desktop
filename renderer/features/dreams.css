@@ -1,9 +1,10 @@
-/* The cloud over a sleeper (dreams.js), clear of its snore bubble. */
+/* The cloud over a sleeper's head (dreams.js). */
 .dream-cloud {
   position: absolute;
   z-index: 2;
-  left: -14px;
-  bottom: 60px;
+  left: calc(30px + var(--head-x, 0px));
+  bottom: calc(86px + var(--head-y, 0px));
+  translate: -50% 0;
   display: grid;
   padding: 5px 9px;
   border: 2px solid var(--line);
@@ -12,9 +13,6 @@
   box-shadow: none;
   pointer-events: auto;
   animation: say-pop 0.4s ease-out, dream-float 3.4s 0.4s ease-in-out infinite;
-}
-.guy.left .dream-cloud {
-  left: 46px;
 }
 .dream-cloud::before,
 .dream-cloud::after {
@@ -25,13 +23,13 @@
   background: inherit;
 }
 .dream-cloud::before {
-  left: 4px;
+  left: calc(50% - 3px);
   bottom: -9px;
   width: 5px;
   height: 5px;
 }
 .dream-cloud::after {
-  left: -2px;
+  left: calc(50% + 3px);
   bottom: -15px;
   width: 2px;
   height: 2px;
@@ -49,12 +47,17 @@
 .guy.has-bubble .dream-cloud {
   display: none;
 }
+/* The puffs lead down to its face, past the ball of a hat. */
+.guy:not(.left) .dream-cloud::before { left: calc(50% - 7px); }
+.guy:not(.left) .dream-cloud::after { left: calc(50% - 12px); }
+.guy[data-hat] .dream-cloud { margin: 0 0 9px 10px; }
+.guy[data-hat]:not(.left) .dream-cloud { margin-left: -10px; }
 /* Pointing at the cloud isn't asking who it is. */
 .guy:has(.dream-cloud:hover) .tag {
   opacity: 0;
 }
 @keyframes dream-float {
-  50% { translate: 0 -3px; }
+  50% { translate: -50% -3px; }
 }
 
 /* Looking inside: a small stage. */

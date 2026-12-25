@@ -181,7 +181,7 @@ features.add('unlocks', {
     if (!guy) return;
     const press = features.world.planted ? 'tap' : 'click';
     const el = document.createElement('span');
-    el.className = 'star-hint';
+    el.className = 'star-hint by-head';
     el.textContent = kind(guy) === 'mine' ? `${press} the star: it levelled up` : `${press} the star to vote for ${guy.name}`;
     guy.el.append(el);
     this.hint = { el, until: now + HINT_MS };
@@ -260,7 +260,7 @@ features.add('unlocks', {
     }
     if (!star) {
       star = document.createElement('button');
-      star.className = 'unlock-star';
+      star.className = 'unlock-star by-head';
       star.setAttribute('aria-label', 'something new to choose');
       star.innerHTML = `${svgIcon(UNLOCK_STAR)}<b></b>`;
       star.addEventListener('click', (e) => {

@@ -277,6 +277,27 @@ function toGround(e, el) {
   const zoom = Number.parseFloat(getComputedStyle(el.parentElement).zoom) || 1;
   return { x: e.clientX / zoom, up: (window.innerHeight - e.clientY) / zoom - GROUND };
 }
+// What floats by a head (.say, and anything with class by-head) goes wherever the head does: lying down, nodding, leaning.
+// --head-x and --head-y are how far it is from where it is on a dachi that stands straight, in the dachi's own px. Call it
+// after they've moved.
+const HEAD_AT = { x: 30, y: 49 };
+const BOX = 110; // .guy's width in style.css
+function followHeads(some) {
+  for (const { el } of some) {
+    if (!el.querySelector(':scope > :is(.say, .by-head)')) continue;
+    const box = el.getBoundingClientRect();
+    const head = el.querySelector('.face-hit').getBoundingClientRect();
+    const scale = box.width / BOX;
+    if (!scale || !head.width) continue; // not on screen
+    const x = ((head.left + head.right) / 2 - box.left) / scale - HEAD_AT.x;
+    const y = (box.bottom - (head.top + head.bottom) / 2) / scale - HEAD_AT.y;
+    if (Math.abs(x - (el.headX ?? 0)) < 0.1 && Math.abs(y - (el.headY ?? 0)) < 0.1) continue;
+    [el.headX, el.headY] = [x, y];
+    el.style.setProperty('--head-x', `${x.toFixed(1)}px`);
+    el.style.setProperty('--head-y', `${y.toFixed(1)}px`);
+  }
+}
+
 // Whatever's open closes with Escape, the last one first. Returns how to stop waiting for it.
 const closers = [];
 function closeOnEscape(close) {

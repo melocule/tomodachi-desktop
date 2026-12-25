@@ -2,8 +2,8 @@
 .news-paper {
   position: absolute;
   z-index: 2;
-  left: -6px;
-  bottom: 56px;
+  left: calc(-6px + var(--head-x, 0px));
+  bottom: calc(56px + var(--head-y, 0px));
   display: grid;
   padding: 2px;
   border: 2px solid var(--line);

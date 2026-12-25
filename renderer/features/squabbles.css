@@ -1,8 +1,8 @@
 /* A little scribble over one that's sulking (squabbles.js). */
 .sulk {
   position: absolute;
-  left: 19px;
-  bottom: 72px;
+  left: calc(19px + var(--head-x, 0px));
+  bottom: calc(72px + var(--head-y, 0px));
   width: 22px;
   color: #363333;
   pointer-events: none;

@@ -884,8 +884,8 @@ body {
 }
 .say {
   position: absolute;
-  left: 30px;
-  bottom: 82px;
+  left: calc(30px + var(--head-x, 0px)); /* followHeads in guys.js */
+  bottom: calc(82px + var(--head-y, 0px));
   display: flex;
   align-items: center;
   gap: 3px;
