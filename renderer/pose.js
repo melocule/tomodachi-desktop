@@ -54,7 +54,7 @@ for (const state of STATES) {
   el.dataset.state = state;
   el.innerHTML = `<div class="tag"><b>${POSE_STATES[state].label}</b></div>
     <div class="rig">${CHIBI_SVG.replaceAll('__N__', state)}
-      <div class="laptop"><div class="lid"><div class="screen"></div></div><div class="base"></div></div>
+      ${LAPTOP}
     </div>`;
   applyFace(el);
   el.style.setProperty('--c', '#f4d27a');

@@ -30,7 +30,7 @@ test('every page and app screen is drawn whole, and only moves in ways style.css
   for (const [name, svg] of screens) {
     assert.match(svg, /^<svg/, name);
     assert.doesNotMatch(svg, /undefined|NaN|\[object/, name);
-    for (const [, classes] of svg.matchAll(/class="([^"]+)"/g)) for (const one of classes.split(' ')) assert.ok(css.includes(`.${one}`), `${name}: ${one}`);
+    for (const [, classes] of svg.matchAll(/class="([^"]+)"/g)) for (const one of classes.split(' ')) assert.ok(one === 'logo-of' || css.includes(`.${one}`), `${name}: ${one}`);
   }
 });
 
@@ -51,4 +51,19 @@ test('someone whose app we cannot know gets a desktop, which no hostname can ask
   assert.match(sitePreview.desktop(), /^<svg/);
   assert.doesNotMatch(sitePreview.desktop(), /undefined|NaN/);
   assert.equal(sitePreview('desktop'), '');
+});
+
+test("a logo isn't mirrored when the dachi faces right, and what's in it isn't turned back twice", () => {
+  // The page is flipped then, and .mark flips its own part back (style.css): so each logo needs exactly one.
+  for (const [name, svg] of [...sitePreview.apps().map((app) => [app, sitePreview.app(app)]), ...sitePreview.all().map((host) => [host, sitePreview(host)])]) {
+    const open = [];
+    for (const [tag, close, attributes] of svg.matchAll(/<(\/?)g\b([^>]*)>/g)) {
+      if (close) open.pop();
+      else open.push(attributes);
+      const marks = open.filter((one) => one.includes('class="mark"')).length;
+      assert.ok(marks <= 1, `${name}: turned back twice`);
+      if (!close && /class="logo-of"/.test(attributes)) assert.ok(svg.slice(svg.indexOf(tag) + tag.length).startsWith('<g class="mark">'), `${name}: its logo is mirrored`);
+    }
+  }
+  assert.match(sitePreview.app('Notion'), /class="logo-of"/);
 });
