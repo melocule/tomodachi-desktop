@@ -119,3 +119,8 @@
 .guy:has(.dream-told) .star-hint {
   display: none;
 }
+.unlock-other {
+  display: block;
+  margin: 8px auto 0;
+  font-size: 12px;
+}

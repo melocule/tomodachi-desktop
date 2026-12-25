@@ -1,5 +1,6 @@
 // "Personality" in the right-click menu: a card above a dachi with everything that has been chosen about it.
-// On your own, click one to choose again (that needs the unlocks feature).
+// On your own, there's how far it is to its next level too. Levelling up is the reward: with one to spend, click something to
+// choose it over again (unlocks.js).
 const CARD_ICON = '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500q0-7 7.500-7t7.500 7z"/>';
 
 const HEART_DWELL = 350; // ms the mouse has to stay on the heart, as for the colors and the camera (look.js)
@@ -63,21 +64,22 @@ features.add('card', {
       el.innerHTML = '<h2></h2><div class="card-rows"></div>';
       el.querySelector('h2').textContent = guy.name;
       const unlocks = features.get('unlocks');
-      const fresh = yours && unlocks?.of(guy).offer;
+      const ready = yours && Boolean(unlocks?.ready()); // it has levelled up
+      const fresh = ready && unlocks.of(guy).offer;
       if (!rows.length && !fresh) {
         const none = document.createElement('p');
-        none.textContent = yours ? 'nothing yet. a star shows up by its head when there’s something to choose' : 'nothing yet';
+        none.textContent = yours ? 'nothing yet. a star shows up by its head when it levels up' : 'nothing yet';
         el.append(none);
       }
       for (const { slot, option, note, undo } of rows) {
-        const change = yours && slot && features.get('unlocks');
+        const change = ready && slot;
         const row = document.createElement(change ? 'button' : 'div');
         row.className = 'card-row';
         row.innerHTML = `<span class="card-picture">${option.pose ? '' : svgIcon(option.icon)}</span><span>${escapeHtml(option.label)}${note ? `<small>${escapeHtml(note)}</small>` : ''}</span>`;
         if (option.pose) row.firstChild.append(dachiPicture(guy.color, option.pose));
         if (change) {
-          row.title = 'choose again';
-          row.addEventListener('click', () => features.get('unlocks').reopen(slot));
+          row.title = 'change this one';
+          row.addEventListener('click', () => unlocks.change(slot));
         }
         if (yours && undo) {
           const button = document.createElement('button');
@@ -99,10 +101,18 @@ features.add('card', {
         row.addEventListener('click', () => unlocks.open(guy));
         el.querySelector('.card-rows').append(row);
       }
-      if (yours && unlocks && rows.length) {
-        const hint = document.createElement('p');
-        hint.textContent = 'click one to change it';
-        el.append(hint);
+      if (yours && unlocks && !features.world.follows()) {
+        const { level, part } = unlocks.progress();
+        const grown = document.createElement('div');
+        grown.className = 'card-level';
+        grown.innerHTML = '<b></b><i><span></span></i><p></p>';
+        grown.querySelector('b').textContent = `level ${level}`;
+        grown.querySelector('span').style.width = `${Math.round(part * 100)}%`;
+        const changeable = ready && rows.some(({ slot }) => slot);
+        grown.querySelector('p').textContent = ready
+          ? `it levelled up! ${fresh ? 'pick a new trait' : ''}${fresh && changeable ? ', or ' : ''}${changeable ? 'click one it has to change it' : ''}`
+          : 'level up to choose or change a trait. spend time together, chat, share snacks, and win games and dreams';
+        el.append(grown);
       }
     }, { quiet });
   },

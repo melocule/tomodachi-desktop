@@ -35,12 +35,12 @@ new. This is only on your screen, and never sent to anyone.
 them as to anyone; an agent that's thinking makes a little more time for a friend. Your friends can't see your agents,
 so they don't see any of this either.
 
-**Your dachi grows a personality.** Every so often a ⭐ shows up by its head: there's something new to choose. Click
-it and a menu opens right above it: what it's like, how it stands, walks, says hello, celebrates and sleeps, and what
+**Your dachi grows a personality.** Now and then it levels up, and a ⭐ shows up by its head. Each level is one reward: choose
+something new about it, or change something it has. Click it and a menu opens right above it: what it's like, how it stands, walks, says hello, celebrates and sleeps, and what
 it likes to talk about (or type your own). **Friends see the star and the menu too, and can vote.** Their faces show up
-under what they voted for, and you decide. The first comes after a minute, and then they get rarer; time awake and
-chats bring them on. Your friends see the personality you gave it. Right-click any dachi and pick **Personality** to
-see everything about it, and on your own, to choose again. Or point at your own dachi's body, and then at the heart on its chest.
+under what they voted for, and you decide. The first comes after a minute, and then they get rarer; time awake, chats,
+snacks, and won games and dreams bring them on (only so many a day). Your friends see the personality you gave it. Right-click any dachi and pick **Personality** to
+see everything about it, and on your own, how far it is to its next level. Or point at your own dachi's body, and then at the heart on its chest.
 
 **Yours does what you do.** Open a book in Apple's Books or Kindle and it stands there reading it, with the real cover. Put
 music on, in Spotify, Apple's Music or a browser (YouTube Music, Spotify, SoundCloud...), and it dances and hums; two who both have music on may dance together, and three or

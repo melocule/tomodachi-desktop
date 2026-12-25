@@ -20,7 +20,7 @@ test('with no features, every hook leaves things as they were', () => {
   features.all = all;
 });
 
-const { unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT } = require('../renderer/features/unlocks.js');
+const { progress, unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT } = require('../renderer/features/unlocks.js');
 const { TEMPERAMENTS } = require('../renderer/features/temperament.js');
 const { QUIRKS } = require('../renderer/features/quirks.js');
 const { TOPIC_SLOTS, topicLines } = require('../renderer/features/topics.js');
@@ -451,4 +451,16 @@ test('the wide photo is used only with the face it belongs to', () => {
   assert.equal(cleanWide({ wide, of: sumOf(face) }, face), wide);
   assert.equal(cleanWide({ wide, of: sumOf(face) }, `${face}DDDD`), '');
   for (const bad of [null, 7, {}, { wide: 'https://example.com/a.jpg', of: sumOf(face) }, { wide: wide + 'A'.repeat(20_000), of: sumOf(face) }]) assert.equal(cleanWide(bad, face), '');
+});
+
+test('levels: the bar fills from one to the next, for good', () => {
+  assert.deepEqual(progress(0), { level: 0, part: 0 });
+  let was = 0;
+  for (let points = 0; points < 6000; points += 0.5) {
+    const { level, part } = progress(points);
+    assert.equal(level, unlockedBy(points));
+    assert.ok(part >= 0 && part < 1 && level + part >= was, `${points}`);
+    was = level + part;
+  }
+  assert.deepEqual(progress(GROW_AT[2]), { level: 3, part: 0 });
 });

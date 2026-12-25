@@ -1,4 +1,5 @@
-// Your dachi grows up a little at a time. Every so often there's something new to choose about it: a star
+// Your dachi grows up a little at a time: it levels up from being around, and from chats, snacks, games and dreams. Each
+// level is one reward, and that's the only way to choose anything about it: something new, or something it has over again. A star
 // pops up by its head, and clicking it opens a menu of choices right above it. Friends see the star
 // too, on their screens, and can open the same menu and vote. You see the votes as they come in, and
 // it's you who picks.
@@ -10,6 +11,8 @@ const GROW_MINUTE = 1; // for each minute it's awake
 const GROW_CHAT = 5; // for each chat it has
 const GROW_FED = 3; // and each snack
 const GROW_WON = 4; // and each game you win with it
+const GROW_CHATS = 10; // a day that count
+const GROW_SNACKS = 5;
 const GROW_AT = [1, 15, 45, 90, 180, 300, 480, 700, 1000, 1350, 1750]; // each brings one more choice
 const GROW_AFTER = 450; // and then one every so many
 const OFFER_MOST = 4; // choices at a time
@@ -18,6 +21,13 @@ const unlockedBy = (points) => {
   const last = GROW_AT[GROW_AT.length - 1];
   return GROW_AT.filter((at) => points >= at).length + (points > last ? Math.floor((points - last) / GROW_AFTER) : 0);
 };
+
+// How far along it is: { level, part: 0 to 1 of the way to the next }.
+function progress(points) {
+  const level = unlockedBy(points);
+  const at = (n) => (n <= 0 ? 0 : n <= GROW_AT.length ? GROW_AT[n - 1] : GROW_AT.at(-1) + (n - GROW_AT.length) * GROW_AFTER);
+  return { level, part: Math.min(1, Math.max(0, (points - at(level)) / (at(level + 1) - at(level)))) };
+}
 
 // The next thing to choose: { slot, options: [ids] }, or null once it has everything. chosen(slot): what it has.
 function nextOffer(slots, chosen, random = Math.random) {
@@ -64,7 +74,7 @@ const HINT_MS = 14_000; // how long the first star says what it's for
 const UNLOCK_STAR = '<path d="M12 2.800l2.8 5.900 6.4.8-4.700 4.500 1.200 6.400L12 17.200l-5.700 3.200 1.200-6.400L2.800 9.500l6.400-.8z" fill="var(--yellow)"/>';
 
 features.add('unlocks', {
-  mine: { points: 0, given: 0, offer: null, votes: {} },
+  mine: { points: 0, given: 0, offer: null, votes: {}, rolled: {}, today: {} }, // rolled: slot -> what this reward has offered for it, so looking again doesn't change it
   since: null, // when it was last counted as awake
   hinted: {}, // mine, theirs: whether you've been told what a star is for
   hint: null, // { el, until }
@@ -74,10 +84,28 @@ features.add('unlocks', {
     const saved = features.load('unlocks');
     const number = (n) => (Number.isFinite(n) && n >= 0 ? n : 0);
     const { offer, votes } = cleanUnlocks(saved, this.allSlots());
-    this.mine = { points: number(saved?.points), given: number(saved?.given), offer: offer && { ...offer, again: Boolean(saved.offer.again) }, votes };
+    this.mine = { points: number(saved?.points), given: number(saved?.given), offer, votes, rolled: {}, today: saved?.today ?? {} };
+    // One without a reward behind it is from when choosing again was free.
+    if (offer && this.ready()) this.mine.rolled[offer.slot] = offer;
+    else this.mine.offer = null;
   },
   save() {
-    features.save('unlocks', this.mine);
+    const { rolled, ...kept } = this.mine;
+    features.save('unlocks', kept);
+  },
+  // Whether it has levelled up and there's a reward to choose.
+  ready() {
+    return !features.world.follows() && unlockedBy(this.mine.points) > this.mine.given;
+  },
+  progress() {
+    return progress(this.mine.points);
+  },
+  // Only so many of a kind count in a day.
+  grow(kind, points, most) {
+    const day = new Date().toDateString();
+    if (this.mine.today.day !== day) this.mine.today = { day };
+    this.mine.today[kind] = (this.mine.today[kind] ?? 0) + 1;
+    if (this.mine.today[kind] <= most) this.mine.points += points;
   },
   share() {
     const { offer, votes } = this.mine;
@@ -124,7 +152,7 @@ features.add('unlocks', {
         this.savedAt = now;
         this.save();
       }
-      if (!this.mine.offer && unlockedBy(this.mine.points) > this.mine.given) {
+      if (!this.mine.offer && this.ready()) {
         const slots = this.allSlots();
         this.setOffer(nextOffer(slots, (slot) => this.chosen(me, slot)));
       }
@@ -149,23 +177,23 @@ features.add('unlocks', {
     }
     if (openedBubble) return;
     const kind = (guy) => (guy.id === features.world.self ? 'mine' : 'theirs');
-    const guy = guys.find((one) => !this.hinted[kind(one)] && this.of(one).offer && upright(one) && one.el.querySelector('.unlock-star'));
+    const guy = guys.find((one) => !this.hinted[kind(one)] && this.has(one) && upright(one) && one.el.querySelector('.unlock-star'));
     if (!guy) return;
     const press = features.world.planted ? 'tap' : 'click';
     const el = document.createElement('span');
     el.className = 'star-hint';
-    el.textContent = kind(guy) === 'mine' ? `${press} the star to pick a trait` : `${press} the star to vote for ${guy.name}`;
+    el.textContent = kind(guy) === 'mine' ? `${press} the star: it levelled up` : `${press} the star to vote for ${guy.name}`;
     guy.el.append(el);
     this.hint = { el, until: now + HINT_MS };
     this.hinted = { ...this.hinted, [kind(guy)]: true };
     features.save('hints', this.hinted);
   },
   chatted(...pair) {
-    if (pair.some((guy) => guy.id === features.world.self)) this.mine.points += GROW_CHAT;
+    if (pair.some((guy) => guy.id === features.world.self)) this.grow('chats', GROW_CHAT, GROW_CHATS);
   },
 
   fed(guy) {
-    if (guy.id === features.world.self) this.mine.points += GROW_FED;
+    if (guy.id === features.world.self) this.grow('snacks', GROW_FED, GROW_SNACKS);
   },
   won(guy) {
     if (guy.id === features.world.self) this.mine.points += GROW_WON;
@@ -174,26 +202,27 @@ features.add('unlocks', {
     if (openedBubble?.guy === guy) openedBubble.close();
   },
 
-  setOffer(offer, { again = false } = {}) {
+  setOffer(offer) {
     if (!offer?.options.length) return;
-    this.mine.offer = { id: Math.random().toString(36).slice(2, 10), ...offer, again };
+    this.mine.offer = this.mine.rolled[offer.slot] ??= { id: Math.random().toString(36).slice(2, 10), ...offer };
     this.save();
     features.world.changed();
   },
-  // From the personality card: choose this one over again. Friends get to vote again too.
-  reopen(id) {
+  // From the personality card: spend the reward on choosing this one over again. Friends get to vote again too.
+  change(id) {
     const me = features.me();
     const slots = this.allSlots();
     const slot = slots.find((s) => s.slot === id);
-    if (!me || !slot) return;
-    this.setOffer(offerFor(slot, slots, (s) => this.chosen(me, s)), { again: true });
+    if (!me || !slot || !this.ready()) return;
+    this.setOffer(offerFor(slot, slots, (s) => this.chosen(me, s)));
     this.open(me);
   },
   pick(option) {
     const { offer } = this.mine;
-    if (!offer) return;
-    if (!offer.again) this.mine.given += 1;
+    if (!offer || !this.ready()) return;
+    this.mine.given += 1;
     this.mine.offer = null;
+    this.mine.rolled = {};
     this.save();
     features.try(this.slot(offer.slot).feature, 'pick', [offer.slot, option]); // which tells friends
     features.world.changed();
@@ -216,11 +245,15 @@ features.add('unlocks', {
     return tally(this.idOf(guy), offer, people);
   },
 
+  // Something to choose, or, once it has one of everything, a reward to change something with.
+  has(guy) {
+    return Boolean(this.of(guy).offer) || (guy.id === features.world.self && this.ready() && Boolean(features.get('card')));
+  },
   // The star by its head, with how many have voted.
   showStar(guy) {
     const { offer } = this.of(guy);
     let star = guy.el.querySelector('.unlock-star');
-    if (!offer) {
+    if (!this.has(guy)) {
       star?.remove();
       if (openedBubble?.guy === guy && openedBubble.el.matches('.unlock-menu')) openedBubble.close();
       return;
@@ -232,15 +265,16 @@ features.add('unlocks', {
       star.innerHTML = `${svgIcon(UNLOCK_STAR)}<b></b>`;
       star.addEventListener('click', (e) => {
         e.stopPropagation(); // not a poke
-        this.open(guy);
+        if (this.of(guy).offer) this.open(guy);
+        else features.get('card').open(guy);
       });
       guy.el.append(star);
     }
-    const count = [...this.votes(guy).values()].flat().length;
+    const count = offer ? [...this.votes(guy).values()].flat().length : 0;
     const text = count ? String(count) : '';
     if (star.lastChild.textContent !== text) star.lastChild.textContent = text;
     star.classList.toggle('voted', Boolean(this.mine.votes[guy.id]));
-    if (openedBubble?.guy === guy && openedBubble.el.matches('.unlock-menu')) {
+    if (offer && openedBubble?.guy === guy && openedBubble.el.matches('.unlock-menu')) {
       const seen = JSON.stringify([offer.id, [...this.votes(guy)].map(([id, who]) => [id, who.map((w) => w.id)])]);
       if (seen !== openedBubble.seen) openedBubble.refresh();
       openedBubble.seen = seen;
@@ -282,10 +316,18 @@ features.add('unlocks', {
         list.append(button);
       }
       if (yours && slot.word) list.after(typeBox(bubble, { hint: 'or type your own', most: WORD_MOST }, (text) => cleanWord(text) && this.pick(`w:${cleanWord(text)}`)));
+      const card = features.get('card');
+      if (yours && card?.rows(guy).some((row) => row.slot)) {
+        const other = document.createElement('button');
+        other.className = 'unlock-other';
+        other.textContent = 'or change something it has';
+        other.addEventListener('click', () => card.open(guy));
+        el.append(other);
+      }
       const friends = features.world.guys().some((other) => !other.npc && other.id !== features.world.self);
       el.querySelector('p').textContent = yours ? (friends ? 'friends can vote. you decide' : 'pick one') : `vote for one. ${guy.name} decides`;
     });
   },
 });
 
-if (typeof module !== 'undefined') module.exports = { unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT };
+if (typeof module !== 'undefined') module.exports = { progress, unlockedBy, nextOffer, offerFor, cleanUnlocks, tally, GROW_AT };

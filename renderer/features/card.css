@@ -90,3 +90,28 @@ button.card-row:hover {
 .guy.look-heart .heart-spot { scale: 1.35; }
 .guy.look-heart .heart-lines { opacity: 1; }
 .card-new { background: #fff3c4; }
+
+/* How far it is to its next level. */
+.card-level {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  align-items: center;
+  margin-top: 8px;
+  width: 0; /* as wide as what's above it */
+  min-width: 100%;
+}
+.card-level b { font-size: 13px; }
+.card-level i {
+  height: 10px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+.card-level i span {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+}
+.card-level p { grid-column: 1 / -1; margin: 0; }
