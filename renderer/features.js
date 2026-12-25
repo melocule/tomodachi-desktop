@@ -27,6 +27,8 @@
 //   tag(guy)             something to add to its name tag
 //   drawnFace(guy)       something to change about your drawn head, for the bubble over it: an element (look.js)
 //   photo(face, wide)    you took a selfie: the round one, and a square one with more around it
+//   laptop(guy)          you clicked its laptop; true if that did something
+//   slacking()           true if you're on something that isn't work
 //   person()             the same on your phone and laptop, if they're linked: see link.js
 //   pretend(before, i)   what demo friend number i shares
 const EXTRAS_MOST = 26_000; // characters: more than this from a friend is ignored. A book's cover is most of it, and then a selfie
@@ -50,6 +52,7 @@ const features = {
   // planted(): on the phone page, how many flowers you've grown there.
   // kept: whether to remember things. changed(): friends should hear. takeKeys(on): let the page be typed into.
   // everyone(): what everybody shared, your other device too. follows(): this is a phone, and your laptop decides.
+  // whose(id): the id of the dachi someone's device belongs to, on this screen.
   world: { everyone: () => [], follows: () => false, self: 'me', name: 'me', myId: () => 'me', guys: () => [], kept: false, changed() {}, takeKeys() {}, planted: null },
   ticked: -Infinity,
   broken: new Set(),

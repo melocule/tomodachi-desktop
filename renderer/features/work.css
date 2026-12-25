@@ -1,0 +1,97 @@
+/* What's on a laptop, distracting or not (work.js). */
+.guy.sit:not(.small) .laptop {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.work-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.work-buttons button {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  border-radius: 17px;
+}
+.work-buttons button.white { background: #fff; }
+.work-buttons button > svg { width: 30px; height: 30px; }
+.work-nope > svg:first-child { width: 28px; height: 28px; }
+.work-bubble > output {
+  display: block;
+  height: 16px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+.work-buttons .red { background: #fff; }
+.work-buttons .red:hover { background: #ffe9e7; }
+.work-buttons .red[aria-pressed='true'] { background: #ffc4be; }
+.work-nope {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 42px;
+}
+.work-nope > svg:last-child {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 42px;
+  height: 42px;
+}
+.work-nope > svg:last-child * {
+  stroke: #e8442e;
+  stroke-width: 2.4;
+}
+.work-list {
+  display: grid;
+  grid-template-columns: repeat(5, 58px);
+  gap: 7px;
+  max-height: min(290px, calc(100vh - 220px));
+  overflow-y: auto;
+  padding: 2px;
+}
+.work-list button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 58px;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  border-radius: 15px;
+  background: #fff;
+}
+.work-list button[aria-pressed='false'] { opacity: 0.35; }
+.work-site {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 27px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.work-site svg { width: 100%; height: 100%; }
+.work-site svg[viewBox='0 0 24 24'] { width: 25px; height: 25px; }
+.work-site img { width: 24px; height: 24px; }
+.work-list small {
+  overflow: hidden;
+  max-width: 52px;
+  font-size: 9.5px;
+  line-height: 12px;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .work-list { grid-template-columns: repeat(4, 58px); }
+}

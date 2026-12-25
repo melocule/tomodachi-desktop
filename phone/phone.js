@@ -48,6 +48,7 @@ let group = isGroup(savedGroup) ? savedGroup : null;
 const me = { name: load('phone:name') || '', activity: { kind: 'phone', label: 'focused' }, since: Date.now() };
 let friends = new Map(); // everyone else in the group, your own laptop too
 let people = new Map(); // one for each person, you too: what's on screen (renderer/people.js)
+let owner = new Map(); // anyone's id -> the id of the dachi they are here
 let known = demo ? {} : window.loadPeople(); // whose phone is whose
 let away = null; // you've said you're on a 'break', or 'gone' for now
 const savedFlowers = load('phone:flowers');
@@ -68,6 +69,7 @@ features.setUp({
   planted: () => flowers.grown,
   toward: () => toward.ms / GROW_MS,
   everyone: () => [...friends],
+  whose: (id) => (id === myKeys?.me ? 'me' : owner.get(id) ?? id),
   follows: () => Boolean(laptopLook()),
   changed: () => {
     dressMe();
@@ -78,7 +80,7 @@ features.setUp({
 // You have one dachi, so on your phone it looks the way your laptop has it, also when that's off. What you do here (your
 // votes, your purse) is still yours. If the laptop hasn't been around for days, the phone goes its own way again.
 const LOOK_MS = 3 * 24 * 60 * 60_000;
-const HERE_TOO = ['unlocks', 'shop', 'link'];
+const HERE_TOO = ['unlocks', 'shop', 'link', 'work'];
 let look = (!demo && load('phone:look')) || null; // { at, color, face, extras }
 function laptopLook() {
   return look && Date.now() - look.at < LOOK_MS ? look : null;
@@ -92,7 +94,7 @@ function dressMe() {
   me.custom = demo ? '#c3b1f7' : like?.color; // lavender in the demo, unlike the pretend friends, so you can tell which flowers are yours
   if (!like) return;
   me.extras = window.cleanExtras({ ...like.extras });
-  me.extras = { ...me.extras, unlocks: own.unlocks, shop: own.shop ?? like.extras?.shop, link: own.link };
+  me.extras = { ...me.extras, unlocks: own.unlocks, shop: own.shop ?? like.extras?.shop, link: own.link, work: own.work };
   for (const name of HERE_TOO) if (me.extras[name] === undefined) delete me.extras[name];
 }
 // Your laptop's in the group: look like it does. True if that's news.
@@ -150,7 +152,7 @@ function render() {
   const mine = { ...me, phone: true };
   const one = window.onePerPerson([['me', mine], ...friends], known, 'me');
   window.learnPeople(known, one.known, guys, !demo);
-  ({ people, known } = one);
+  ({ people, known, owner } = one);
   const everyone = new Map(people);
   if (away === 'gone') everyone.delete('me');
   if (lookLike(one.laptop)) {
@@ -215,7 +217,7 @@ function growFlowers() {
   const now = Date.now();
   const ms = Math.min(now - stayedAt, 5000); // a phone that was asleep in between doesn't count
   stayedAt = now;
-  if ($('room').hidden || document.hidden || away) return;
+  if ($('room').hidden || document.hidden || away || features.ask('slacking')) return;
   const next = stay(toward, ms, new Date(now).toDateString());
   toward = next.toward;
   if (!demo && (next.flower || now - towardSavedAt > 30_000)) {

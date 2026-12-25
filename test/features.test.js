@@ -45,6 +45,7 @@ const { PLAY, DREAM_PLAY, newPlay, stepPlay } = require('../renderer/features/dr
 const { swing, tether, pullTip } = require('../renderer/features/dangle.js');
 const { soundPids, browsersIn, songInTitle, songOf, tabScript } = require('../browser-music.js');
 const { glancePlan, glanceAt, turned, cleanWide, sumOf } = require('../renderer/features/glance.js');
+const { siteOf, mergeLists, isDistracting, isWork, onTheList, cleanSaid } = require('../renderer/features/work.js');
 const { EYES, eyesFrom, eyesCode, cleanEyes, eyeParts, LASHES_MOST } = require('../renderer/features/eyes.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
@@ -538,4 +539,46 @@ test('no two scripts on a page use the same name', () => {
 test('a flower takes as long on a computer as on the phone page', async () => {
   const { GROW_MS } = await import('../phone/garden.js');
   assert.equal(SHOP_GROW, GROW_MS);
+});
+
+test('what counts as work: not social media or YouTube, nor what the group put on the list', () => {
+  const web = (host) => ({ kind: 'web', host });
+  const work = (activity, list = {}) => isWork(activity, list);
+  for (const host of ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'old.reddit.com', 'x.com', 'instagram.com', 'twitter.com', 'youtu.be']) assert.equal(work(web(host)), false, host);
+  for (const host of ['music.youtube.com', 'docs.google.com', 'github.com', 'netflix.com', 'notx.com', '']) assert.equal(work(web(host)), true, host);
+  assert.equal(work({ kind: 'app', app: 'Figma' }), true);
+  assert.equal(work({ kind: 'app', app: 'TikTok' }), false);
+  assert.equal(work({ kind: 'app', app: 'YouTube' }, { 'youtube.com': -100 }), true); // the app goes with the site
+  assert.equal(work({ kind: 'meeting' }), true);
+  for (const kind of ['idle', 'afk', 'away', 'incognito', 'phone', 'distracted']) assert.equal(work({ kind }), false, kind);
+  // Reported: that host, and not everything under it.
+  const list = { 'google.com': 100, 'netflix.com': 100, 'app:Steam': 100, 'youtube.com': -100 };
+  assert.equal(work(web('google.com'), list), false);
+  assert.equal(work(web('docs.google.com'), list), true);
+  assert.equal(work({ kind: 'app', app: 'Steam' }, list), false);
+  assert.equal(work(web('m.youtube.com'), list), true); // taken off
+  assert.deepEqual(onTheList(list).slice(0, 3), ['google.com', 'netflix.com', 'app:Steam']);
+  assert.ok(!onTheList(list).includes('youtube.com'));
+});
+
+test('the list: the last word on a site wins, whoever passes it on, and nonsense never gets in', () => {
+  const now = 1000 * 60_000;
+  const [a, b] = [{ 'netflix.com': 500, 'youtube.com': -700 }, { 'netflix.com': -600, 'youtube.com': 650, 'twitch.tv': 300 }];
+  const merged = { 'netflix.com': -600, 'youtube.com': -700, 'twitch.tv': 300 };
+  assert.deepEqual(mergeLists([a, b], now), merged);
+  assert.deepEqual(mergeLists([b, a, merged], now), merged);
+  assert.deepEqual(mergeLists([{ 'a.com': 99_999_999 }], now), { 'a.com': 1000 }); // a clock that's ahead
+  assert.deepEqual(mergeLists([null, [], 'x', { '<img src=x>': 5, 'ok.com': 'yes', 'b.com': 0.5, 'app:<b>': 5 }], now), {});
+  assert.equal(isDistracting(siteOf({ kind: 'web', host: 'constructor' }), {}), false);
+  const many = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`s${i}.com`, i + 1]));
+  assert.equal(Object.keys(mergeLists([many], now)).length, 60);
+});
+
+test('props and the rest: only what makes sense, and not from yesterday', () => {
+  const now = 1e12;
+  const one = { id: 'a', to: 'ben', what: 'slack', site: 'netflix.com', at: now - 1000 };
+  assert.deepEqual(cleanSaid([one], now), [one]);
+  assert.deepEqual(cleanSaid([{ ...one, site: '<b>' }], now), [{ ...one, site: '' }]);
+  assert.deepEqual(cleanSaid([{ ...one, what: 'rude' }, { ...one, to: 5 }, { ...one, at: now - 13 * 60 * 60_000 }, null], now), []);
+  for (const bad of [null, 'x', {}, 5]) assert.deepEqual(cleanSaid(bad, now), []);
 });

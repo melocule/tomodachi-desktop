@@ -199,10 +199,11 @@ function chatAfterDrop(dropped, everyone) {
 
 class Chat {
   // hello: they started it themselves, to meet. casual: themselves too, but they know each other.
-  // both: they walked up to each other.
-  constructor(a, b, spot, { hello = false, casual = false, both = false } = {}) {
+  // both: they walked up to each other. script: what they say, if it isn't up to them.
+  constructor(a, b, spot, { hello = false, casual = false, both = false, script: told = null } = {}) {
     this.hello = hello;
     this.casual = casual;
+    this.told = Boolean(told);
     this.pair = [a, b];
     this.spot = { x: spot, depth: b.depth };
     this.asleep = b.mode === 'sleep'; // then it only waves: nobody answers, and nothing is said
@@ -216,8 +217,8 @@ class Chat {
       b.setMode('chat');
       b.el.classList.toggle('left', spot < b.x);
     }
-    const script = this.asleep ? [] : hello ? helloScript(a, b) : chatScript(a, b, { level: levelBetween(a, b), hour: new Date().getHours() });
-    const lines = script.length && !hello ? features.change('lines', script, a, b) : script;
+    const script = this.asleep ? [] : told ? told : hello ? helloScript(a, b) : chatScript(a, b, { level: levelBetween(a, b), hour: new Date().getHours() });
+    const lines = script.length && !hello && !told ? features.change('lines', script, a, b) : script;
     const steps = [{ at: 0, run: () => this.wave(a) }];
     const reply = both ? 0 : CHAT_REPLY;
     if (!this.asleep) steps.push({ at: reply, run: () => this.wave(b) });
@@ -281,7 +282,7 @@ class Chat {
   }
 
   finish() {
-    if (!this.asleep) this.note();
+    if (!this.asleep && !this.told) this.note();
     this.done = true;
   }
 

@@ -26,6 +26,7 @@ const FEATURES_ON = {
   reading: true, // it reads when you do, with your book's own cover
   glance: true, // a selfie head looks around now and then, tilting as it does
   eyes: true, // a choice of eyes for a drawn head, free
+  work: true, // click a laptop to call what's on it distracting, or to give props; only work grows flowers
 };
 
 if (typeof module !== 'undefined') module.exports = { FEATURES_ON };

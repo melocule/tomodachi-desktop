@@ -401,6 +401,7 @@ class Guy {
       }
       if (e.target.closest('.face-hit')) return;
       if (this.wantsClick()) this.answer();
+      else if (e.target.closest('.laptop')) features.ask('laptop', this);
       else this.poke(e);
     });
   }
@@ -777,9 +778,13 @@ class Guy {
   // Walk over to say hello. Whoever it's meeting carries on until it's nearly there, or comes too.
   // Returns false if that's off: they're busy now, so another time.
   tickErrand(now, dt) {
-    const { to, both, casual } = this.errand; // casual: they know each other, it's just for a chat
-    if (!crowd.has(to) || !canGreet(this) || !canGreet(to)) {
+    // casual: they know each other, it's just for a chat. script: it has something to say (features/work.js), so it runs over
+    // there, and said() is for when it does.
+    const { to, both, casual, script, said } = this.errand;
+    const ready = script ? canTell : canGreet;
+    if (!crowd.has(to) || !ready(this) || !ready(to)) {
       this.errand = null;
+      this.el.classList.remove('run');
       this.nextDecision = now;
       return false;
     }
@@ -787,12 +792,15 @@ class Guy {
     this.seat = null;
     if (Math.hypot(to.x - this.x, to.depth - this.depth) < HELLO_NEAR) {
       this.errand = to.errand = null;
-      new Chat(this, to, chatSpot(this, placeOf(to), this.bounds()), { hello: !casual, casual, both });
+      this.el.classList.remove('run');
+      new Chat(this, to, chatSpot(this, placeOf(to), this.bounds()), { hello: !casual, casual, both, script });
+      said?.();
       return true;
     }
     this.el.classList.toggle('walk', !this.el.classList.contains('show-tag')); // its tag is showing: hold still
     if (this.el.classList.contains('show-tag')) return true;
-    ({ x: this.x, depth: this.depth } = stepToward(this, to, this.pace * dt));
+    this.el.classList.toggle('run', Boolean(script));
+    ({ x: this.x, depth: this.depth } = stepToward(this, to, (script ? RUN.run : this.pace) * dt));
     if (Math.abs(to.x - this.x) >= 2) this.el.classList.toggle('left', to.x < this.x);
     return true;
   }

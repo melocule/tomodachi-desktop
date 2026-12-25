@@ -45,6 +45,7 @@ features.setUp({
   guys: () => [...guys.values()].filter((guy) => !guy.hidden),
   kept: !demo,
   everyone: () => [...friends],
+  whose: (id) => (id === group?.me ? me.id : owner.get(id) ?? id),
   changed: () => {
     me.extras = features.news();
     me.person = features.ask('person');
@@ -56,6 +57,7 @@ features.setUp({
 me.extras = features.news();
 let friends = new Map(); // id -> { name, color, activity }: everyone else in the group, your own phone too
 let people = new Map(); // id -> the same, one for each person, you too (people.js). This is what's on screen
+let owner = new Map(); // anyone's id -> the id of the dachi they are here
 let known = demo ? {} : loadPeople(); // whose phone is whose
 const bots = new Map();
 const vanishQuietly = new Set(); // ids to remove without a ghost (e.g. an app that was never open)
@@ -64,7 +66,7 @@ function render() {
   if (!allHidden && !meHidden) peeking = false;
   const one = onePerPerson([[me.id, me], ...friends], known, me.id);
   learnPeople(known, one.known, guys, !demo);
-  ({ people, known } = one);
+  ({ people, known, owner } = one);
   const everyone = new Map([...people, ...bots]);
   for (const [id, person] of everyone) {
     const isNew = !guys.has(id);

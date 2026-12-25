@@ -2,7 +2,7 @@
 // something doesn't pick any flowers: the field on the phone page stays as you left it, and flowers that wilt there
 // don't leave your purse.
 //
-// A flower is a good day's work: 4 hours of being there, breaks aside, and one a day at most. On the phone page that's with the page
+// A flower is a good day's work: 4 hours of it, breaks aside (what counts as work is up to work.js), and one a day at most. On the phone page that's with the page
 // open (phone/garden.js). At a computer your dachi plants one where it stands, and puts it in its purse. With one purse for both,
 // it's one a day between them.
 // The phone and the computer each have their own purse, until you link them: see link.js.
@@ -153,7 +153,7 @@ features.add('shop', {
   tick(now) {
     const me = features.me();
     if (!me || features.world.planted) return; // the phone page grows its own
-    const awake = !['away', 'afk'].includes(me.activity.kind);
+    const awake = this.counts(me);
     const done = this.mine.day === shopDay();
     if (awake && !done && this.since !== null) this.mine.grown += Math.min(now - this.since, 5000);
     this.since = awake ? now : null;
@@ -165,6 +165,10 @@ features.add('shop', {
     this.mine.grown = 0;
     this.mine.day = shopDay();
     this.sprout(me);
+  },
+  counts({ activity }) {
+    const work = features.get('work');
+    return work ? work.working(activity) : !['away', 'afk'].includes(activity.kind);
   },
   // It comes up beside your dachi, stands there a moment, and goes in the purse.
   sprout(me) {
@@ -187,6 +191,7 @@ features.add('shop', {
   },
   nextFlower() {
     if (this.mine.day === shopDay()) return 'you got today’s flower. more tomorrow!';
+    if (features.ask('slacking')) return 'today’s flower: only work grows it';
     const minutes = Math.ceil(((1 - this.nextPart()) * SHOP_GROW) / 60_000);
     const left = [minutes >= 60 && `${Math.floor(minutes / 60)}h`, minutes % 60 && `${minutes % 60}m`].filter(Boolean).join(' ');
     return `today’s flower: ${left} to go`;
@@ -229,6 +234,7 @@ features.add('shop', {
       next.setAttribute('role', 'img');
       next.setAttribute('aria-label', next.title);
       next.classList.toggle('done', part >= 1);
+      next.classList.toggle('waiting', part < 1 && Boolean(features.ask('slacking')));
       next.querySelector('b').style.width = `${Math.round(part * 100)}%`;
       const list = el.querySelector('.shop-goods');
       for (const [slot, goods] of Object.entries(GOODS)) {

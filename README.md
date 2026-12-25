@@ -66,11 +66,16 @@ and gets hungry again as time goes by.
 
 **The flower shop** sells hats, cat ears, halos, tiaras, unicorn horns and wings, for flowers. On the phone page every
 flower you plant also puts one in your purse. At a computer your dachi plants one for you. A flower is a good day's work:
-4 hours of being there, breaks aside, and one a day at most between your phone and your computer. The shop says how long is left. Buying doesn't pick any flowers from the field. Right-click your own dachi for the shop, or tap
+4 hours of it, breaks aside, and one a day at most between your phone and your computer. The shop says how long is left. Buying doesn't pick any flowers from the field. Right-click your own dachi for the shop, or tap
 the flower in the corner of the phone page. Your phone and your computer share one purse if they go by the
 same name in the same group, or if you right-click your dachi, pick **Use my phone too** and scan the QR code. A name is no secret, so
 a friend determined to look in your purse could; with the QR code they can't. Friends see
 what yours wears, not what's in your purse.
+
+**Only work grows flowers.** Social media and YouTube don't count, nor does having nothing open. Click the screen of anyone's
+laptop (tap it, on the phone page) to say that what's on it is distracting, or to give them props: your dachi runs over and tells
+theirs, on everyone's screen, and if they're away it waits until they're back. What you call distracting goes on the whole group's
+list. Click your own laptop for what you're on yourself, and the list button to see everything on it or take something off.
 
 **And the rest:** teach yours something it always says (poke it to hear it). **Play a game** with one from its right-click
 menu: win, and your dachi's next trait is a little closer. Once in a long while two fall out over a rice ball, sulk, and make up; drop one by the other to help. The next

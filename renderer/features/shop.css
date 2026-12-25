@@ -136,3 +136,4 @@
 .shop-next:not(.done) .shop-flower { opacity: 0.35; }
 .shop-goods button > span svg:not(.shop-flower) { width: 16px; height: 16px; stroke-width: 2.6; }
 .shop-goods button.asking { background: var(--yellow); }
+.shop-next.waiting b { background: repeating-linear-gradient(115deg, #c9ccd3 0 5px, #e6e8ec 5px 10px); }
