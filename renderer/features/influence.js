@@ -26,6 +26,13 @@ function rubOff({ chats, theirs, mine, refused }, random = Math.random) {
   return null;
 }
 
+// Who it's from, as a little head in their color; grey if they're not around.
+function headOf(name) {
+  const head = headSvg();
+  head.style.setProperty('--c', features.world.guys().find((guy) => guy.name === name)?.color ?? '#d9d6e0');
+  return head.outerHTML;
+}
+
 features.add('influence', {
   mine: { topics: [], quirk: null, chats: {}, refused: [] }, // topics: [{ topic, from }], quirk: { slot, id, from }
 
@@ -98,7 +105,7 @@ features.add('influence', {
         this.mine.refused.push(topic);
         this.keep();
       };
-      more.push({ option, note: from ? `from ${from}` : 'from a friend', undo });
+      more.push({ option, note: from ? `from ${from}` : 'from a friend', badge: headOf(from), undo });
     }
     if (quirk && this.isQuirk(quirk)) {
       const option = features.get('quirks').slots.find(({ slot }) => slot === quirk.slot).options.find(({ id }) => id === quirk.id);

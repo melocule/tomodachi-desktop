@@ -292,8 +292,8 @@ features.add('unlocks', {
       if (!offer) return;
       const slot = this.slot(offer.slot);
       const votes = this.votes(guy);
-      el.innerHTML = '<h2></h2><div class="unlock-choices"></div>';
-      el.querySelector('h2').textContent = slot.ask(yours ? 'your dachi' : guy.name);
+      el.innerHTML = `${slot.about ? `<div class="unlock-about">${svgIcon(slot.about)}</div>` : ''}<div class="unlock-choices" role="group"></div>`;
+      el.querySelector('.unlock-choices').setAttribute('aria-label', slot.ask(yours ? 'your dachi' : guy.name));
       const list = el.querySelector('.unlock-choices');
       for (const id of offer.options) {
         const option = slot.options.find((o) => o.id === id);
@@ -309,7 +309,9 @@ features.add('unlocks', {
           head.style.setProperty('--c', voter.color);
           voters.append(head);
         }
-        button.append(picture, option.label, voters);
+        button.append(picture, needsWords(slot, option) ? option.label : '', voters);
+        button.title = option.label;
+        button.setAttribute('aria-label', option.label);
         const mine = this.mine.votes[guy.id]?.[1] === id;
         if (!yours) button.setAttribute('aria-pressed', String(mine));
         button.addEventListener('click', () => {

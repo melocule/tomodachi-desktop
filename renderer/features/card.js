@@ -44,7 +44,7 @@ features.add('card', {
       for (const slot of picks ? slots : []) {
         const id = picks[slot.slot];
         const option = slot.options.find((o) => o.id === id) ?? (id && slot.wordOption?.(id));
-        if (option) rows.push({ slot: slot.slot, order: slot.order, option });
+        if (option) rows.push({ slot: slot.slot, order: slot.order, option, said: needsWords(slot, option) });
       }
     }
     rows.sort((a, b) => a.order - b.order);
@@ -73,14 +73,21 @@ features.add('card', {
         none.innerHTML = svgIcon(UNLOCK_STAR);
         el.append(none);
       }
-      for (const { slot, option, note, undo } of rows) {
+      // Their picture says it all, unless what it picked is words.
+      const words = ({ said, option }) => said || isWord(option.id);
+      for (const one of rows.toSorted((a, b) => words(b) - words(a))) {
+        const { slot, option, note, badge, undo } = one;
         const change = ready && slot;
         const row = document.createElement(change ? 'button' : 'div');
-        row.className = 'card-row';
-        row.innerHTML = `<span class="card-picture">${option.pose ? '' : svgIcon(option.icon)}</span><span>${escapeHtml(option.label)}${note ? `<small>${escapeHtml(note)}</small>` : ''}</span>`;
+        row.className = `card-row${words(one) ? '' : ' tile'}`;
+        row.innerHTML = `<span class="card-picture">${option.pose ? '' : svgIcon(option.icon)}</span>${words(one) ? `<span>${escapeHtml(option.label)}</span>` : ''}${badge ? `<span class="card-badge">${badge}</span>` : ''}`;
+        row.title = [option.label, note].filter(Boolean).join(', ');
+        row.setAttribute('aria-label', row.title);
+        if (!change) row.setAttribute('role', 'img');
         if (option.pose) row.firstChild.append(dachiPicture(guy.color, option.pose));
         if (change) {
-          row.title = 'change this one';
+          row.title = `${option.label}: change this one`;
+          row.setAttribute('aria-label', row.title);
           row.insertAdjacentHTML('beforeend', `<span class="card-swap">${svgIcon(PICTURES.swap)}</span>`);
           row.addEventListener('click', () => unlocks.change(slot));
         }
@@ -104,7 +111,7 @@ features.add('card', {
         row.title = 'pick a new trait';
         row.setAttribute('aria-label', row.title);
         row.addEventListener('click', () => unlocks.open(guy));
-        el.querySelector('.card-rows').append(row);
+        el.querySelector('.card-rows').prepend(row);
       }
       if (yours && unlocks && !features.world.follows()) {
         const { level, part } = unlocks.progress();

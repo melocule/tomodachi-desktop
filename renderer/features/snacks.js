@@ -190,7 +190,7 @@ features.add('snacks', {
   // The strong feelings you've found out about.
   card(rows, guy) {
     const found = (this.tried[guy.name] ?? []).map((id) => [id, tasteOf(guy.name, id)]).filter(([, taste]) => taste === 'love' || taste === 'yuck');
-    return [...rows, ...found.map(([id, taste]) => ({ option: { ...SNACKS[id], id }, note: TASTES[taste].note }))];
+    return [...rows, ...found.map(([id, taste]) => ({ option: { ...SNACKS[id], id }, note: TASTES[taste].note, badge: svgIcon(taste === 'love' ? CHAT_ICONS.heart : PICTURES.cross) }))];
   },
 });
 

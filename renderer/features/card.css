@@ -131,3 +131,43 @@ button.card-row:hover {
   overflow-y: auto;
   padding: 2px;
 }
+/* A picture that needs no words: small, in a row of them. */
+.card-rows {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 316px;
+  max-width: 100%;
+}
+.card-row { position: relative; }
+.card-row:not(.tile, .card-new) { flex: 1 1 145px; }
+.card-row.tile {
+  justify-content: center;
+  min-width: 0;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+}
+.card-badge, .card-row.tile .card-swap {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+}
+.card-row.tile .card-swap { right: auto; left: -3px; background: var(--yellow); }
+.card-badge svg { width: 13px; height: 13px; position: static; }
+.card-row.tile .card-swap svg { width: 11px; height: 11px; stroke-width: 3; }
+.card-row.tile .card-undo {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  margin: 0;
+}
+.card-row.card-new { flex: 1 1 100%; justify-content: center; height: 48px; padding: 0; }
+.card-rows { padding: 5px; }

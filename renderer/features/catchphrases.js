@@ -4,7 +4,7 @@ const PHRASE_CHANCE = 0.45; // of a chat starting with it
 const PHRASE_ICON = '<path d="M3.500 4.500h17v12H11l-4.500 4v-4h-3z" fill="var(--blue)"/><path d="M8 8.500v5M12 8.500v5M16 8.500v3M16 13.600v.1"/>';
 const phrase = (id, label) => ({ id, label, icon: PHRASE_ICON });
 const PHRASES = [
-  { slot: 'phrase', order: 6.5, ask: (name) => `what does ${name} always say?`, word: true,
+  { slot: 'phrase', order: 6.5, said: true, about: PHRASE_ICON, ask: (name) => `what does ${name} always say?`, word: true,
     options: [phrase('gooo', 'let’s gooo'), phrase('hehe', 'hehe'), phrase('nice', 'nice nice nice'), phrase('ohno', 'oh no'), phrase('five', 'five more minutes'), phrase('snack', 'is it snack time?')],
     wordOption: (id) => (isWord(id) ? { id, label: wordOf(id), icon: PHRASE_ICON } : undefined) },
 ];

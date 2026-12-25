@@ -3,7 +3,7 @@
 const calmFace = (more) => `<circle cx="12" cy="12" r="9" fill="var(--yellow)"/>${more}`;
 const TEMPERAMENTS = [
   {
-    slot: 'energy', order: 1, ask: (name) => `how much energy does ${name} have?`,
+    slot: 'energy', order: 1, said: true, ask: (name) => `how much energy does ${name} have?`,
     options: [
       { id: 'zippy', label: 'zippy', pace: 1.4, rest: 0.6, icon: '<path d="M13.500 2.500L5 13.500h5.500L9.500 21.500 19 10h-6z" fill="var(--yellow)"/>' },
       { id: 'steady', label: 'steady', pace: 1, rest: 1, icon: '<path d="M12 20.500V10M12 12Q5 12.500 4 5.500q7-.5 8 6.500M12 10q0-6.500 8-6.500.5 7-8 8.500z" fill="var(--green)"/>' },
@@ -11,7 +11,7 @@ const TEMPERAMENTS = [
     ],
   },
   {
-    slot: 'company', order: 4, ask: (name) => `how is ${name} with others?`,
+    slot: 'company', order: 4, said: true, ask: (name) => `how is ${name} with others?`,
     options: [
       { id: 'chatty', label: 'chatty', alone: 0.45, icon: '<path d="M3.500 5h13v9H9l-3.500 3.500V14h-2z" fill="var(--pink)"/><path d="M19 9h2v9h-2v3l-3-3h-4.500"/>' },
       { id: 'warm', label: 'warm-hearted', alone: 0.7, icon: '<path d="M12 20Q2.500 13.500 3.500 8.300 5 4 8.800 4.500 11 5 12 7.600 13 5 15.200 4.500 19 4 20.500 8.300 21.500 13.500 12 20z" fill="var(--red)"/>' },
@@ -20,7 +20,7 @@ const TEMPERAMENTS = [
     ],
   },
   {
-    slot: 'spirit', order: 8, ask: (name) => `what is ${name} like, deep down?`,
+    slot: 'spirit', order: 8, said: true, ask: (name) => `what is ${name} like, deep down?`,
     options: [
       { id: 'silly', label: 'silly', say: 'laugh', icon: calmFace('<path d="M7.400 10l1.600-1.800 1.600 1.800M13.400 10l1.600-1.800 1.600 1.800M7.500 13.500h9"/><path d="M12 13.500h3.500v3q-1.700 2.500-3.500 0z" fill="var(--red)"/>') },
       { id: 'dreamy', label: 'dreamy', say: 'moon', icon: '<path d="M14.500 3Q8.500 9.500 19.500 16.500 15 21.800 9 19.800 3 17 3.800 10.500 5.500 3.500 14.500 3z" fill="var(--violet)"/><path d="M18.500 4v4M16.500 6h4"/>' },

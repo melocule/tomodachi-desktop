@@ -92,6 +92,19 @@
     width: auto;
   }
 }
+.unlock-about {
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+}
+.unlock-about svg { width: 34px; height: 34px; }
+.feature-bubble button.unlock-other {
+  display: grid;
+  margin: 10px auto 0;
+  background: #fff;
+}
+.unlock-voters:empty { display: none; }
+.unlock-choices button { justify-content: center; }
 /* What the first star is for. */
 .star-hint {
   position: absolute;

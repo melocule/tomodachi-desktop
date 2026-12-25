@@ -3,12 +3,14 @@
 
 // ---------- choices ----------
 // A feature made of things to choose. slots: [{ slot, order, ask, options: [{ id, label, icon or pose }], word }].
-// ask(name) is the question; word: you can also type your own (kept as "w:..."). agents: what the AI agents
+// ask(name) is the question, for a screen reader; about: a picture for it, if the choices don't speak for themselves. said: the
+// choices are words, so they're written out; otherwise their picture is all there is. word: you can also type your own (kept as "w:..."). agents: what the AI agents
 // have, by dachi id. pretend: what demo friends have.
 const WORD_MOST = 20; // characters
 const cleanWord = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, WORD_MOST).trim();
 const isWord = (id) => typeof id === 'string' && id.startsWith('w:') && id.length > 2 && cleanWord(id.slice(2)) === id.slice(2);
 const wordOf = (id) => id.slice(2);
+const needsWords = (slot, option) => Boolean(slot?.said) || isWord(option.id);
 
 function cleanPicks(slots, raw) {
   const picks = {};
