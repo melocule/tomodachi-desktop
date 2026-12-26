@@ -19,7 +19,7 @@ if (process.env.HIDDEN) app.setPath('userData', `${app.getPath('userData')}-${pr
 
 const POLL_MS = 3000;
 const QUIT_ANYWAY_MS = 12000; // if the page never says it's done saying goodbye
-const PHONE_URL = 'https://melocule.github.io/tomodachi-desktop/phone/'; // the page phones join on (phone/)
+const PHONE_URL = 'https://melocule.github.io/dachi-desktop/phone/'; // the page phones join on (phone/)
 const EDGE_MS = 100; // how often to look for the mouse at the screen's bottom edge, while dachi are hidden
 
 // AI agents shown as NPC chibis. Their hooks (scripts/claude-hook.sh) write {state, at} to
