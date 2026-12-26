@@ -11,6 +11,9 @@ const { sessionsState, readSessions, seenMemory } = require('./agent-state');
 const { findStickers, noteWord } = require('./stickers');
 const { edgeWatcher, overlayArea } = require('./edge');
 
+// It used to be called Tomodachi Desktop, and everyone's dachi is saved under that name. The room's name and the keys (group.js,
+// phone/pairing.js) and ~/.tomodachi keep it too: with another, nobody would find their group.
+app.setPath('userData', path.join(app.getPath('appData'), 'tomodachi-desktop'));
 // A hidden test copy gets its own data folder so it doesn't share storage with your main copy.
 if (process.env.HIDDEN) app.setPath('userData', `${app.getPath('userData')}-${process.env.NAME || 'friend'}`);
 
@@ -376,7 +379,7 @@ app.whenReady().then(() => {
   };
   setInterval(musicTick, 5000);
 
-  // Copy the page's warnings and errors into tomodachi.log, where they're otherwise invisible.
+  // Copy the page's warnings and errors into dachi.log, where they're otherwise invisible.
   win.webContents.on('did-fail-load', (_e, code, desc) => console.error('[page] failed to load:', code, desc));
   win.webContents.on('render-process-gone', (_e, d) => console.error('[page] crashed:', JSON.stringify(d)));
   win.webContents.on('console-message', (e) => {

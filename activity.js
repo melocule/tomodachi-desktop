@@ -124,7 +124,7 @@ async function appIcon(appPath) {
 }
 
 // Returns { url, incognito }. The first call per browser triggers a one-time macOS
-// "allow Tomodachi to control <browser>?" prompt.
+// "allow Dachi Desktop to control <browser>?" prompt.
 async function browserTab(app) {
   let script;
   if (CHROMIUM.includes(app)) {
@@ -224,7 +224,7 @@ function watchTyping(onChange) {
 
 // The song that's playing, as { title, artist }, or null: in Spotify or Apple's Music, or else in a browser (browser-music.js).
 // Only asks the two while they're open (asking
-// would open them). The first time for each, macOS asks "allow Tomodachi to control <app>?".
+// would open them). The first time for each, macOS asks "allow Dachi Desktop to control <app>?".
 const PLAYERS = ['Spotify', 'Music'];
 async function nowPlaying() {
   for (const player of PLAYERS) {

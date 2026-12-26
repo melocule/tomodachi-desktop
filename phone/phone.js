@@ -1,4 +1,4 @@
-// Tomodachi on a phone: the same room as the desktop app, in a web page. You join with a friend's invite
+// Dachi on a phone: the same room as the desktop app, in a web page. You join with a friend's invite
 // link or start a group yourself, see everyone's dachi, and they see yours. A web page can't tell what else
 // you do on your phone, only whether it's showing, so that's all it shares: "focused", or "distracted" once
 // you leave the page.

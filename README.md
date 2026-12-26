@@ -1,4 +1,4 @@
-# Tomodachi Desktop
+# Dachi Desktop
 
 Tiny chibi friends hang out along the bottom of your screen. Each one is a friend, and what
 they're doing mirrors what that friend is doing right now:
@@ -201,7 +201,7 @@ npm start
 Get the URL and publishable key from your Supabase project → Project Settings → API Keys. Never put the secret key in this app: it ships to every friend and bypasses all security rules. No tables or SQL needed (but see stickers below).
 
 `npm start` launches the app through macOS (like double-clicking it) so it gets its own camera and
-browser permissions; logs go to `tomodachi.log`. `npm run stop` quits every copy. `npm run dev` runs it in
+browser permissions; logs go to `dachi.log`. `npm run stop` quits every copy. `npm run dev` runs it in
 the terminal with live logs, but then macOS charges camera access to your terminal app instead.
 
 The first time you're in a browser, macOS asks whether Electron may control that browser, and the first

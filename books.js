@@ -1,7 +1,7 @@
 // What you're reading, for features/reading.js: the book that's open in Apple's Books or in Kindle, with its cover.
 //
 // Books and Kindle each keep a list of your books on this computer. The one you opened last is the one you're reading. The
-// first time, macOS may ask "allow Tomodachi to access data from other apps?". Only the title, the author and a small
+// first time, macOS may ask "allow Dachi Desktop to access data from other apps?". Only the title, the author and a small
 // picture of the cover go to friends. On reading websites, friends only see that you're reading, not what.
 const fs = require('node:fs');
 const os = require('node:os');

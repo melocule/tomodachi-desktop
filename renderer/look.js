@@ -332,11 +332,11 @@ function setUpLook(guy, { onColor, onFace, onHead, myPhoto, lastMixed, askCamera
     const fail = (what) => {
       if (gone()) return;
       bubble.innerHTML = '<p class="oops" role="status"></p>';
-      bubble.firstChild.textContent = `${what} Allow Electron in System Settings → Privacy & Security → Camera, then quit and reopen Tomodachi.`;
+      bubble.firstChild.textContent = `${what} Allow Dachi Desktop (or Electron) in System Settings → Privacy & Security → Camera, then quit and reopen Dachi Desktop.`;
       placeBubble();
     };
     try {
-      if (!(await askCamera())) return fail("macOS hasn't given Tomodachi camera access.");
+      if (!(await askCamera())) return fail("macOS hasn't given Dachi Desktop camera access.");
       if (gone()) return; // you've moved away since
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 640, facingMode: 'user' } });
       if (gone()) return stream.getTracks().forEach((track) => track.stop());
